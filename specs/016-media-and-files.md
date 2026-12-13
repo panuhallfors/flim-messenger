@@ -4,8 +4,8 @@ slug: media-and-files
 title: Media, files and other attachments
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -51,3 +51,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

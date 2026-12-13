@@ -4,7 +4,7 @@ slug: server-deployment
 title: Server deployment
 kind: technical
 status:
-  server: proposed
+  server: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -49,3 +49,4 @@ Design: [`007-server-deployment.design.md`](007-server-deployment.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: the no-history rules are for the relay and the link helper
+- 2026-12-13: accepted

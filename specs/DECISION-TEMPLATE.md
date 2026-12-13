@@ -4,8 +4,8 @@ slug: short-kebab-name
 title: Human title
 kind: product      # product | technical
 status:            # only the components involved: core, ios, android, server, site
-  core: proposed   # proposed | implementing | done | withdrawn | deferred
-  ios: proposed
+  core: draft      # draft | accepted | implementing | built | done | withdrawn | deferred
+  ios: draft
   android: deferred
 created: YYYY-MM-DD
 amends: []         # e.g. [011]
@@ -60,4 +60,4 @@ Optional. Steps for an AI agent to drive the real app, only for interaction that
 
 ## History
 
-- YYYY-MM-DD: proposed
+- YYYY-MM-DD: draft

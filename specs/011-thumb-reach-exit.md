@@ -4,7 +4,7 @@ slug: thumb-reach-exit
 title: Thumb-reach exit from a chat
 kind: product
 status:
-  ios: proposed
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -57,3 +57,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: no swiping back from the middle of a chat; gestures together added to Prove early
+- 2026-12-13: accepted

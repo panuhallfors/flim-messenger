@@ -4,8 +4,8 @@ slug: groups
 title: Groups
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -50,3 +50,4 @@ Design: [`014-groups.design.md`](014-groups.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

@@ -4,8 +4,8 @@ slug: settings
 title: Settings
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -53,3 +53,4 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 - 2026-12-13: added link previews to the settings
 - 2026-12-13: added the list of blocked people
 - 2026-12-13: the intent mentions the list of blocked people
+- 2026-12-13: accepted

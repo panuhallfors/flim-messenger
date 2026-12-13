@@ -4,8 +4,8 @@ slug: shared-core
 title: Shared core
 kind: technical
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -65,3 +65,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: added the licence check of dependencies, moved from decision 030
+- 2026-12-13: accepted

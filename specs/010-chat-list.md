@@ -4,8 +4,8 @@ slug: chat-list
 title: Chat list, search and new chat
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -50,3 +50,4 @@ Design: [`010-chat-list.design.md`](010-chat-list.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

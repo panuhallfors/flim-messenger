@@ -4,8 +4,8 @@ slug: app-store-readiness
 title: Ready for TestFlight and the App Store
 kind: technical
 status:
-  ios: proposed
-  site: proposed
+  ios: accepted
+  site: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -60,3 +60,4 @@ Check these on real devices or services as soon as the code allows, before build
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

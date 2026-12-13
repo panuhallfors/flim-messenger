@@ -4,8 +4,8 @@ slug: local-notifications
 title: Background refresh and notifications
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -60,3 +60,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: the notification of a voice message from Flim waits briefly for its title
 - 2026-12-13: added measuring the background refresh
+- 2026-12-13: accepted

@@ -44,7 +44,7 @@ A **decision** (`specs/NNN-slug.md`) is intent plus acceptance criteria. Its `.d
 - **Same intent and design, clearer wording:** edit in place and add a History line.
 - **Different intent or design, before any component has started implementing:** also edit in place, with a History line that says what changed.
 - **Different intent or design, after implementation has started:** a new decision with `amends:`. The old one is left as it was, even if it is now partly out of date.
-- "Started" means that any component is `implementing` or `done`. From then on, only these may change in the files: status, acceptance ticks, Verification, History, and wording that does not change the meaning.
+- "Started" means that any component is `implementing`, `built` or `done`. From then on, only these may change in the files: status, acceptance ticks, Verification, History, and wording that does not change the meaning.
 - A decision never asks for its own text to be filled in or updated later, such as dates, lists or values. What is decided later goes in the later decision.
 - Acceptance describes outcomes, not mechanism.
 - Platform notes (paths, types, toolkits) are not canonical. The rest of the design is.
@@ -53,7 +53,7 @@ A **decision** (`specs/NNN-slug.md`) is intent plus acceptance criteria. Its `.d
 
 Use `/decision` to write one, `/implement-decision` to build it and `/verify-decision` to confirm it.
 
-Status is per component (`core`, `ios`, `android`, `server`, `site`), in the decision and in `INDEX.md`. A component is `done` when its acceptance has been verified and the work is committed to `dev`.
+Status is per component (`core`, `ios`, `android`, `server`, `site`), in the decision and in `INDEX.md`. A decision starts as `draft` and becomes `accepted` when the user approves it. Only `accepted` components are implemented. A component becomes `implementing` when its own work starts, not earlier, and `built` when the code is written and the tests that can run without the Mac, a real phone or live Signal pass. Later decisions can build on it from then on. It is `done` when its acceptance has been verified and the work is committed to `dev`.
 
 ## Verification
 

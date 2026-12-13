@@ -4,8 +4,8 @@ slug: on-device-transcription
 title: Transcription on the phone
 kind: technical
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -53,3 +53,4 @@ Design: [`026-on-device-transcription.design.md`](026-on-device-transcription.de
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

@@ -49,6 +49,7 @@ Some things cannot be checked in a simulator: push, the notification extension's
 - In the decision: which tests ran, the results of real-device checks, and the date.
 - Tick an acceptance bullet only with evidence.
 - Set a component to `done` in the decision and `INDEX.md` when all its acceptance is verified and the work is committed to `dev`. Others stay as they are.
-- If something could not be verified, say so plainly and leave the status at `implementing`.
+- If something could not be verified, say so plainly and leave the status at `built`.
+- If verification shows that more than a small fix is needed, set the component back to `implementing`, with a History line, and say what is missing.
 
 Do not commit, push or open a pull request unless asked.

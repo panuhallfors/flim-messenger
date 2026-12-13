@@ -4,10 +4,10 @@ slug: doorbell
 title: Doorbell notifications and push relay
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
-  server: proposed
+  server: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -73,3 +73,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: added waiting for the title of a voice message
 - 2026-12-13: removed assumptions about force-quitting
+- 2026-12-13: accepted

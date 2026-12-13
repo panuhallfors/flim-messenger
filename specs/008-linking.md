@@ -4,11 +4,11 @@ slug: linking
 title: Linking to a Signal account
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
-  server: proposed
-  site: proposed
+  server: accepted
+  site: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -79,3 +79,4 @@ Check these on real devices or services as soon as the code allows, before build
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

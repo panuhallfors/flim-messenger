@@ -4,7 +4,7 @@ slug: app-identity
 title: App identity, icon and languages
 kind: product
 status:
-  ios: proposed
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -44,3 +44,4 @@ Design: [`005-app-identity.design.md`](005-app-identity.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

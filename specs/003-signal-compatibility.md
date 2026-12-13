@@ -4,10 +4,10 @@ slug: signal-compatibility
 title: Keeping up with Signal
 kind: technical
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
-  site: proposed
+  site: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -65,3 +65,4 @@ Check these on real devices or services as soon as the code allows, before build
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

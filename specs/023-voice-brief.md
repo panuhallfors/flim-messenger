@@ -4,9 +4,9 @@ slug: voice-brief
 title: Voice message title, summary and transcript
 kind: product
 status:
-core: proposed
-ios: proposed
-android: deferred
+  core: accepted
+  ios: accepted
+  android: deferred
 created: 2026-12-13
 amends: []
 ---
@@ -70,3 +70,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: no visible summary is sent before the user has chosen
 - 2026-12-13: new voice messages get summaries when Flim opens, others on request
+- 2026-12-13: accepted

@@ -18,9 +18,9 @@ Read first: the Decisions section in the top-level `AGENTS.md`, `specs/INDEX.md`
 ```
 Decision progress:
 - [ ] 1. Discover — context, and only the questions needed to pick a shape
-- [ ] 2. Draft — files and INDEX row, status proposed
+- [ ] 2. Draft — files and INDEX row, status `draft`
 - [ ] 3. Challenge — push back and edit the files until the user is happy
-- [ ] 4. Confirm — paths and anything still open
+- [ ] 4. Confirm — acceptance by the user, paths and anything still open
 ```
 
 ### 1. Discover
@@ -30,7 +30,7 @@ Ask only what you need to choose the number, slug, kind, components, and whether
 - **Outcome:** what becomes true for the user or the project?
 - **Scope:** one intent, or several that should be split?
 - **Non-goals:** what must stay out?
-- **Amending:** does it conflict with an earlier decision? Check that decision's status. If any component is `implementing` or `done`, leave it alone and write a new decision with `amends:`. Otherwise edit it in place. See `AGENTS.md`.
+- **Amending:** does it conflict with an earlier decision? Check that decision's status. If any component is `implementing`, `built` or `done`, leave it alone and write a new decision with `amends:`. Otherwise edit it in place. See `AGENTS.md`.
 - **Signal:** does it depend on how Signal's servers or official apps behave? Check that in Signal's public source, and write down what you found and when.
 - **Privacy:** does anything new leave the phone, or reach a Flim server? Check it against decision 001.
 
@@ -59,5 +59,7 @@ Do not rubber-stamp. Raise concrete objections, then edit the files with what wa
 - What happens offline, after a restart, with blocked people, in message requests, and when the message disappears?
 
 ### 4. Confirm
+
+When the user accepts the decision, set its `draft` components to `accepted` in the decision and `INDEX.md`, with a History line. Until then they stay `draft`.
 
 Report the paths, and any open issues or assumptions to prove. Do not commit unless asked.

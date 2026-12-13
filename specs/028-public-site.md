@@ -4,7 +4,7 @@ slug: public-site
 title: Public site
 kind: product
 status:
-  site: proposed
+  site: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -39,3 +39,4 @@ Design: [`028-public-site.design.md`](028-public-site.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

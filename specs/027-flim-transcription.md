@@ -4,8 +4,8 @@ slug: flim-transcription
 title: Flim's transcription service
 kind: technical
 status:
-  core: proposed
-  server: proposed
+  core: accepted
+  server: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -45,3 +45,4 @@ Design: [`027-flim-transcription.design.md`](027-flim-transcription.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

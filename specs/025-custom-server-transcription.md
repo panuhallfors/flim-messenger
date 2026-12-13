@@ -4,7 +4,7 @@ slug: custom-server-transcription
 title: Transcription with a custom server
 kind: technical
 status:
-  core: proposed
+  core: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -39,3 +39,4 @@ Design: [`025-custom-server-transcription.design.md`](025-custom-server-transcri
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted

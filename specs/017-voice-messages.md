@@ -4,8 +4,8 @@ slug: voice-messages
 title: Recording and playing voice messages
 kind: product
 status:
-  core: proposed
-  ios: proposed
+  core: accepted
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -52,3 +52,4 @@ Design: [`017-voice-messages.design.md`](017-voice-messages.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: added playback speed
+- 2026-12-13: accepted

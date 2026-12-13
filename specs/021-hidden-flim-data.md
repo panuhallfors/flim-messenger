@@ -4,7 +4,7 @@ slug: hidden-flim-data
 title: Hidden Flim data and knowing who uses Flim
 kind: technical
 status:
-  core: proposed
+  core: accepted
 created: 2026-12-13
 amends: []
 ---
@@ -53,3 +53,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: added working across versions
+- 2026-12-13: accepted

@@ -4,7 +4,7 @@ slug: visual-language
 title: Visual language
 kind: product
 status:
-  ios: proposed
+  ios: accepted
   android: deferred
 created: 2026-12-13
 amends: []
@@ -45,3 +45,4 @@ Design: [`006-visual-language.design.md`](006-visual-language.design.md)
 ## History
 
 - 2026-12-13: proposed
+- 2026-12-13: accepted
