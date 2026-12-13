@@ -65,11 +65,11 @@
     {
       "id": "no_legacy_fallbacks",
       "name": "No legacy endpoint/code/status fallbacks",
-      "description": "Do not add fallbacks for old endpoints, codes, or statuses unless explicitly asked.",
+      "description": "Do not add fallbacks for old endpoints, codes, or statuses unless explicitly asked. Backward compatibility between the apps and Flim's own servers is allowed.",
       "scope": "hunk",
       "gate": false,
-      "question": "Does this change add a fallback path for an old endpoint, response code, or status that is not required by the current task?",
-      "guidance": "True when the hunk adds compatibility branches for superseded URLs, error codes, HTTP statuses, or enum cases. Migration deletions or single current-path handling do not count. Treat as false if the change message or surrounding comments explicitly request the legacy fallback."
+      "question": "Does this change add a fallback path for an old endpoint, response code, or status that is not required by the current task, other than for backward compatibility between a Flim app and a Flim server?",
+      "guidance": "True when the hunk adds compatibility branches for superseded URLs, error codes, HTTP statuses, or enum cases. Migration deletions or single current-path handling do not count. Compatibility between Flim's apps (including the shared core) and Flim's own servers, so that differing released versions keep working together, does not count, on either side. Treat as false if the change message or surrounding comments explicitly request the legacy fallback."
     },
     {
       "id": "no_out_of_spec_fallbacks",
@@ -78,7 +78,7 @@
       "scope": "hunk",
       "gate": false,
       "question": "Does this change add a fallback that consults or uses something outside the stated spec or plan when the specified path is missing or fails?",
-      "guidance": "True when failure or absence of the specified path triggers alternate behaviour, data, or control flow not described in the decision, design, plan, or task. Explicit error handling that surfaces failure without substituting an out-of-scope path does not count."
+      "guidance": "True when failure or absence of the specified path triggers alternate behaviour, data, or control flow not described in the decision, design, plan, or task. Explicit error handling that surfaces failure without substituting an out-of-scope path does not count. Backward compatibility between Flim's apps (including the shared core) and Flim's own servers does not count."
     },
     {
       "id": "fix_root_cause_not_symptom",

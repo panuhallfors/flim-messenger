@@ -74,7 +74,7 @@ Status is per component (`core`, `ios`, `android`, `server`, `site`), in the dec
 - Dependencies on libsignal and libsignal-service-rs are pinned to exact versions (decision 003).
 - Swift: no `@unchecked Sendable` or `nonisolated(unsafe)`.
 - Prefer reuse to copied logic, constants or types.
-- No fallbacks for old endpoints, codes or statuses, and none outside the agreed decision or plan, unless asked for.
+- No fallbacks for old endpoints, codes or statuses, and none outside the agreed decision or plan, unless asked for. Backward compatibility between the apps and our own servers is allowed, since their versions can differ.
 - Fix the cause, not the symptom.
 
 # Persistent memory (Mem0)
