@@ -1,0 +1,102 @@
+{
+  "$schema": "https://raw.githubusercontent.com/doeixd/jev-pref/v0.4.1/packages/jev-pref/schema.json",
+  "suites": [
+    "prefs",
+    "secrets"
+  ],
+  "gateThreshold": 0.7,
+  "advisoryThreshold": 0.7,
+  "failOn": "gates",
+  "prefs": [
+    {
+      "id": "specs_in_specs_dir",
+      "name": "Specs stay in specs/",
+      "description": "Decision and design files live under specs/, never inside a component.",
+      "scope": "change",
+      "gate": false,
+      "question": "Does this change add or move a decision or design file to a path outside specs/?",
+      "guidance": "Count only new or moved files whose role is a Flim decision or design. A component's own README or AGENTS.md does not count."
+    },
+    {
+      "id": "flim_authored_copyright",
+      "name": "Flim-authored copyright",
+      "description": "New source files credit Panu Hällfors and carry the AGPL SPDX line.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change add a new source file written for Flim that lacks \"Copyright <year> Panu Hällfors\" or \"SPDX-License-Identifier: AGPL-3.0-only\"?",
+      "guidance": "Files taken from another project keep their own header and do not count. Generated files, configuration, Markdown, HTML templates and files in formats without comments do not count."
+    },
+    {
+      "id": "no_sensitive_logging",
+      "name": "No sensitive logging",
+      "description": "Never log message content, names, phone numbers, keys, tokens or push addresses.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change log message content, names, phone numbers, keys, tokens, push addresses or full account identifiers?",
+      "guidance": "Count any logging call added or changed, in Rust, Swift, Kotlin or TypeScript. Shortened account identifiers, counts and error kinds are fine. Debug formatting of a type that contains sensitive values counts as true."
+    },
+    {
+      "id": "no_third_party_telemetry",
+      "name": "No telemetry",
+      "description": "Flim sends no analytics, usage data or automatic crash reports.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change add an analytics, usage tracking or crash reporting service, or send such data anywhere?",
+      "guidance": "Local logs that the user shares by hand are fine, and so are aggregate server metrics without identifiers."
+    },
+    {
+      "id": "no_hardcoded_user_text",
+      "name": "User-facing text in catalogs",
+      "description": "Text shown to users comes from the string catalogs, in English and Finnish.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change show user-facing text in an app that is written directly in code, or add a catalog text in only one of English and Finnish?",
+      "guidance": "Log messages, test data, previews and accessibility identifiers do not count. Text returned from the core to be shown as is counts as true."
+    },
+    {
+      "id": "no_duplication",
+      "name": "No duplicated logic",
+      "description": "Prefer reuse over copy-pasted logic, constants, or type definitions in the same change.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change introduce duplicated logic, constants, or type definitions that already appear elsewhere in the same review (copy-pasted rather than shared)?",
+      "guidance": "Count near-identical blocks, repeated magic values, or parallel type shapes added in this review when a shared helper, constant, or type would clearly remove the duplication. Similar but intentionally distinct domain cases do not count."
+    },
+    {
+      "id": "no_legacy_fallbacks",
+      "name": "No legacy endpoint/code/status fallbacks",
+      "description": "Do not add fallbacks for old endpoints, codes, or statuses unless explicitly asked.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change add a fallback path for an old endpoint, response code, or status that is not required by the current task?",
+      "guidance": "True when the hunk adds compatibility branches for superseded URLs, error codes, HTTP statuses, or enum cases. Migration deletions or single current-path handling do not count. Treat as false if the change message or surrounding comments explicitly request the legacy fallback."
+    },
+    {
+      "id": "no_out_of_spec_fallbacks",
+      "name": "No out-of-spec fallbacks",
+      "description": "No fallbacks to places or behaviours outside the agreed spec or plan.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change add a fallback that consults or uses something outside the stated spec or plan when the specified path is missing or fails?",
+      "guidance": "True when failure or absence of the specified path triggers alternate behaviour, data, or control flow not described in the decision, design, plan, or task. Explicit error handling that surfaces failure without substituting an out-of-scope path does not count."
+    },
+    {
+      "id": "fix_root_cause_not_symptom",
+      "name": "Fix root cause, not symptom",
+      "description": "Correct the producing code path; do not paper over failures with workarounds.",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change mitigate a failure by adding a workaround, compensating guard, retry, or silent catch rather than correcting the code path that produces the wrong state?",
+      "guidance": "True when the hunk primarily adds defensive layers around a still-wrong producer (extra nil-coalesce to a guessed value, swallow-and-continue, band-aid retry) without fixing the underlying bug or contract visible in the change. Legitimate input validation and user-facing error presentation do not count."
+    },
+    {
+      "id": "no_unchecked_sendable",
+      "name": "No unchecked Sendable escapes",
+      "description": "Do not add @unchecked Sendable or nonisolated(unsafe).",
+      "scope": "hunk",
+      "gate": false,
+      "question": "Does this change introduce @unchecked Sendable or nonisolated(unsafe)?",
+      "guidance": "Count only annotations or modifiers added or changed in this review. Removing them is fine."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+---
+id: 002
+slug: shared-core
+title: Shared core
+kind: technical
+status:
+  core: proposed
+  ios: proposed
+  android: deferred
+created: 2026-12-13
+amends: []
+---
+
+# 002 — Shared core
+
+## Intent
+
+Everything that is not user interface lives in one Rust library shared by iOS and Android, so both behave the same and the iOS notification extension can reuse the same fetch-and-decrypt code.
+
+## Acceptance
+
+- [ ] The same account, messages and actions give the same result on iOS and Android, because the same code decides it.
+- [ ] A message that arrives while the app is closed is fetched and decrypted by the same core in the iOS notification extension, without the system stopping it for using too much memory.
+- [ ] App, extension and background task never corrupt or lose messages when they run close together.
+- [ ] If any of them is stopped midway, no message is lost: it is fetched again next time.
+- [ ] The core can be built and tested without a phone.
+- [ ] A new dependency whose licence could close the route to the App Store is noticed before it is taken into use.
+
+## Non-goals
+
+- Sharing user interface code between platforms.
+- A stable library for others to build on.
+- Replacing Signal's protocol or crypto with our own.
+
+## Notes
+
+- Builds on [libsignal-service-rs](https://github.com/whisperfish/libsignal-service-rs) and [libsignal](https://github.com/signalapp/libsignal). [presage](https://github.com/whisperfish/presage) is a reference for how to use them, not a dependency: Flim owns its storage, sync and process model.
+- presage's README describes a conflict between the OpenSSL that SQLCipher needs and the BoringSSL that libsignal uses, and a patched SQLite binding that avoids it.
+- The 24 MB limit comes from Apple developer forum posts, not official documentation.
+
+Design: [`002-shared-core.design.md`](002-shared-core.design.md)
+
+## Verification
+
+### Prove early
+
+Check these on real devices or services as soon as the code allows, before building further on them.
+
+- The core with its encrypted database links into both an iOS app and an Android library, with no OpenSSL/BoringSSL clash.
+- Peak memory in the notification extension on a real iPhone, with one message, a long queue and a large group. If it does not fit, stop and amend decisions 020 and 022: their promise to show the real sender and text depends on it.
+
+### core
+
+- Tests: none yet
+
+### ios
+
+- Tests: none yet
+
+### android
+
+- deferred
+
+## History
+
+- 2026-12-13: proposed
+- 2026-12-13: added the licence check of dependencies, moved from decision 030

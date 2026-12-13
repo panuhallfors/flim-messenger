@@ -1,0 +1,105 @@
+---
+layout: base.njk
+title: Privacy
+description: Flim privacy policy (draft) — app, notifications, linking and website.
+---
+<h1>Privacy</h1>
+<p class="lede-inline">
+  Plain-language draft for the Flim apps and flim.me. Not counsel-approved.
+  Flim is still being built, and this describes how it is designed to work.
+  Controller: Panu Hällfors —
+  <a href="mailto:{{ site.contactEmail }}">{{ site.contactEmail }}</a>.
+</p>
+
+<h2>The short version</h2>
+<p>
+  Your messages go between your phone and Signal, end-to-end encrypted. Flim’s
+  own servers don’t get them, with one exception that you choose yourself: if
+  you use Flim Summaries, your voice messages and a few messages around them are
+  sent there to be summarised. Flim has no analytics and no automatic crash
+  reports.
+</p>
+
+<h2>On your phone</h2>
+<p>
+  Flim stores your messages, contacts and keys encrypted on your phone. They are
+  not included in phone backups. Unlinking Flim in the app deletes them.
+</p>
+
+<h2>Signal</h2>
+<p>
+  Flim connects directly to Signal’s servers with your account. Signal handles
+  your account and messages under
+  <a href="https://signal.org/legal/">its own terms and privacy policy</a>.
+</p>
+
+<h2 id="links">Link previews</h2>
+<p>
+  When you write a link in a message, your phone fetches a preview from the page
+  you’re linking to. Whoever runs that page can see your IP address, but not your
+  message or who it is for. The people you write to don’t contact the linked page
+  unless they open the link. Flim’s servers are not involved. You can turn
+  previews off in Flim’s settings.
+</p>
+
+<h2 id="location">Sharing a location</h2>
+<p>
+  Flim uses your location only when you choose to share one. The map comes from
+  Apple on iPhone and from Google on Android, so they can see which area you look
+  at. The people you send it to get a Google Maps link and a picture of the map.
+  Google is contacted if they open the link.
+</p>
+
+<h2 id="notifications">Notifications</h2>
+<p>
+  When another Flim user writes to you, their app asks Flim’s push relay to wake
+  your phone. The push is empty: your phone then gets the message from Signal.
+</p>
+<ul>
+  <li><strong>The relay stores</strong> your phone’s push address and scrambled
+    random tokens, one for each chat that may wake your phone.</li>
+  <li><strong>It doesn’t get</strong> messages, names, phone numbers, your Signal
+    account, or who wrote to whom.</li>
+  <li><strong>It doesn’t keep</strong> any record of who was notified or when, or
+    IP addresses.</li>
+  <li><strong>Apple or Google</strong> delivers the push, and can see that your
+    phone received one.</li>
+</ul>
+
+<h2 id="linking">Linking with a second screen</h2>
+<p>
+  If Signal is on the same phone as Flim, a small Flim server helps with the
+  linking. It passes along one encrypted reply from Signal that it can’t read,
+  keeps it in memory for at most 10 minutes, and stores nothing.
+</p>
+
+<h2 id="transcription">Titles and summaries</h2>
+<p>
+  Nothing is transcribed until you choose how. Your choice also covers voice
+  messages that other people send you. “A few messages around it” below means the
+  text of those messages and the names of the people who wrote them.
+</p>
+<ul>
+  <li><strong>On this device:</strong> nothing leaves your phone.</li>
+  <li><strong>A service you choose:</strong> the voice message and a few messages
+    around it are sent to that service, under its terms.</li>
+  <li><strong>Flim Summaries:</strong> they are sent to Flim’s service in the EU,
+    which has its own <a href="/summaries/privacy">privacy policy</a>.</li>
+</ul>
+
+<h2>This website</h2>
+<p>
+  flim.me does <strong>not</strong> use cookies and does <strong>not</strong>
+  run site analytics. The web server may keep ordinary server logs (including
+  IP addresses) for operation and abuse resistance. The app checks this site at
+  most once a day for a newer version, without saying who you are.
+</p>
+
+<h2>Your rights</h2>
+<p>
+  You can ask for access, correction or deletion of data about you, object to or
+  restrict its processing, and complain to a supervisory authority. The relay
+  doesn’t know who its push addresses belong to, so the surest way to remove
+  yours is to unlink Flim in the app. Write to
+  <a href="mailto:{{ site.contactEmail }}">{{ site.contactEmail }}</a>.
+</p>

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(.secrets/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.local.env)",
+      "Read(.qwen/**)",
+      "Read(.cursor/mcp.json)",
+      "Read(*.p8)",
+      "Read(*.p12)",
+      "Read(*.pfx)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.mobileprovision)",
+      "Read(*.provisionprofile)",
+      "Read(*.jks)",
+      "Read(*.keystore)",
+      "Read(keystore.properties)",
+      "Read(google-services.json)",
+      "Read(GoogleService-Info.plist)",
+      "Read(*service-account*.json)",
+      "Read(*.tfstate)",
+      "Read(*.tfstate.*)",
+      "Read(*.tfvars)",
+      "Read(*.tfvars.json)",
+      "Read(*.tfplan)",
+      "Read(!*.example)"
+    ]
+  }
+}

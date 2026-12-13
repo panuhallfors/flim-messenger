@@ -1,0 +1,26 @@
+# Secrets: agents must not read these. Keep in step with .claude/settings.json.
+.secrets/**
+.env
+.env.*
+*.local.env
+.qwen/
+.cursor/mcp.json
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+!*.example

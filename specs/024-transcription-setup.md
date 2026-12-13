@@ -1,0 +1,54 @@
+---
+id: 024
+slug: transcription-setup
+title: Transcription setup
+kind: product
+status:
+  core: proposed
+  ios: proposed
+  android: deferred
+created: 2026-12-13
+amends: []
+---
+
+# 024 — Transcription setup
+
+## Intent
+
+The user chooses where voice messages become text: Flim's own service, a server they name, or their phone. Flim asks once after linking, and makes setup easy to find when it is missing.
+
+## Acceptance
+
+- [ ] Settings has Transcription as its first choice, showing which method is in use.
+- [ ] Before choosing, the user sees in plain words where the audio and the surrounding messages go with each method.
+- [ ] A method is used only after its setup is finished. Switching back to an earlier one does not need its setup again.
+- [ ] A person who has never used an API can set up a server of their own by following the screen, and a check shows that it works before it is used.
+- [ ] If the phone cannot do it itself, that choice is still visible and says why.
+- [ ] After linking, the user is asked to choose a method, and can skip it.
+- [ ] The first voice message seen without a method has a clear button for setting it up. After that, a quiet link remains.
+
+## Non-goals
+
+- How each method works (decisions 025–027).
+- Using a method without choosing it. There is no default.
+- Buying a subscription in the app. It is shown as coming later.
+
+Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
+
+## Verification
+
+### core
+
+- Tests: none yet
+
+### ios
+
+- Tests: none yet
+
+### android
+
+- deferred
+
+## History
+
+- 2026-12-13: proposed

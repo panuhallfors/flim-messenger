@@ -1,0 +1,82 @@
+# --- Secrets: never commit. Templates named *.example may be committed. ---
+.secrets/**
+!.secrets/**/*.example
+.env
+.env.*
+*.local.env
+!*.example
+
+# Signing and push keys, certificates, profiles
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+
+# --- Local tools and settings (may contain access keys) ---
+.claude/*
+!.claude/settings.json
+.cursor/
+.qwen/
+.orchestrator/
+.devcontainer/
+/shell.sh
+jev-pref.local.json
+
+# --- System and editors ---
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# --- Rust ---
+target/
+
+# --- iOS ---
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcframework/
+*.xcarchive/
+*.ipa
+*.dSYM/
+*.dSYM.zip
+
+# --- Android ---
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.aar
+
+# --- OpenTofu (state can contain secrets; .terraform.lock.hcl is committed) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
+# --- Website ---
+node_modules/
+_site/
+
+# --- Local data ---
+*.sqlite
+*.sqlite-*
+*.db
+*.log
