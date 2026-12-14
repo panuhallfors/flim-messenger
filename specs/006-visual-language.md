@@ -46,3 +46,4 @@ Design: [`006-visual-language.design.md`](006-visual-language.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-14: no look for iOS versions below 26

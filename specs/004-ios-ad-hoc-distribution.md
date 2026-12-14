@@ -56,3 +56,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-14: the design now says that Flim needs iOS 26 or later

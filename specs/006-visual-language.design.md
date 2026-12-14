@@ -168,7 +168,7 @@ Where a board and a decision disagree, the decision wins. Each screen's behaviou
 
 ## Platform notes
 
-- iOS: SwiftUI. Glass = `.glassEffect()` on iOS 26, `.ultraThinMaterial` + hairline stroke below; honour `accessibilityReduceTransparency` / `colorSchemeContrast`. Rainbow outline = `RoundedRectangle` stroked with a `LinearGradient`. Large title 30 pt is a custom header, not the system large title.
+- iOS: SwiftUI. Glass = `.glassEffect()`; honour `accessibilityReduceTransparency` / `colorSchemeContrast`. Rainbow outline = `RoundedRectangle` stroked with a `LinearGradient`. Large title 30 pt is a custom header, not the system large title.
 - Android: Compose / Material 3. Glass = translucent surface + blur where available, otherwise opaque `surface` with border. Same tokens and rules.
 
 ## Open issues
@@ -179,3 +179,4 @@ _(none)_
 
 - 2026-12-13: first write
 - 2026-12-13: updated the lists of missing and outdated boards
+- 2026-12-14: removed the glass fallback for iOS versions below 26, which Flim does not support (decision 004)

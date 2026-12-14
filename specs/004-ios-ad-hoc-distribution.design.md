@@ -14,6 +14,10 @@ Apple's App Store terms are widely considered incompatible with the AGPL, and li
 
 ## Product design
 
+### Which iPhones
+
+Flim needs **iOS 26** or later: iPhone 11 and later, and iPhone SE from 2020. This holds for every build of Flim for iPhone.
+
 ### Becoming a tester
 
 1. The tester sends their iPhone's identifier to Panu. A page on `flim.me` explains how to find it; that page is not linked to from the actual [flim.me](http://flim.me) website, but Panu can share the link to people who need it.
@@ -48,3 +52,4 @@ _(none)_
 
 - 2026-12-13: first write
 - 2026-12-13: the install page and build files are kept outside the repository and the public site
+- 2026-12-14: said which iPhones and iOS versions Flim needs
