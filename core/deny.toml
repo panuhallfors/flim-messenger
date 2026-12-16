@@ -24,7 +24,8 @@ allow = [
 ]
 confidence-threshold = 0.9
 exceptions = [
-  # libsignal and libsignal-service-rs, by name (decisions 002 and 030).
+  # Signal's and Whisperfish's AGPL code, by name. Each needs its owner's written
+  # permission for the App Store, which is what decision 030 asks for.
   { name = "libsignal-account-keys", allow = ["AGPL-3.0-only"] },
   { name = "libsignal-core", allow = ["AGPL-3.0-only"] },
   { name = "libsignal-debug", allow = ["AGPL-3.0-only"] },
@@ -36,14 +37,16 @@ exceptions = [
   { name = "zkcredential", allow = ["AGPL-3.0-only"] },
   { name = "poksho", allow = ["AGPL-3.0-only"] },
   { name = "libsignal-service", allow = ["AGPL-3.0-only"] },
-
-  # AWAITING APPROVAL. Signal's, pulled in by libsignal, but not named by 002 or 030.
+  # Also Signal's, from other repositories that libsignal uses. Decision 030's
+  # request to Signal names them.
   { name = "spqr", allow = ["AGPL-3.0-only"] },
   { name = "partial-default", allow = ["AGPL-3.0-only"] },
   { name = "partial-default-derive", allow = ["AGPL-3.0-only"] },
 
-  # AWAITING APPROVAL. MPL-2.0 is weak, per-file copyleft, so not "permissive".
-  # UniFFI is named by decision 002. hpke-rs is pulled in by libsignal.
+  # MPL-2.0 is weak, per-file copyleft, not "permissive". Approved by the
+  # project owner on 2026-12-16: it needs no permission for the App Store,
+  # only its source and notices (decision 030). UniFFI is named by decision 002;
+  # hpke-rs is pulled in by libsignal.
   { name = "uniffi", allow = ["MPL-2.0"] },
   { name = "uniffi_bindgen", allow = ["MPL-2.0"] },
   { name = "uniffi_core", allow = ["MPL-2.0"] },

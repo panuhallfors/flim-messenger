@@ -61,3 +61,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-16: the request to Signal names all Signal repositories in Flim, not only libsignal (`SparsePostQuantumRatchet`, `partial-default`). Code under MPL-2.0 (UniFFI, `hpke-rs`) needs no permission: only its source and notices (project owner's reading, 2026-12-16).

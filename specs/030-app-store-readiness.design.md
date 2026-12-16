@@ -18,19 +18,20 @@ The App Store and TestFlight both come with Apple's terms on top of Flim's licen
 
 | Whose code                        | What is needed                                                                                                                              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Signal: libsignal                 | Written permission to distribute it in Flim through the App Store and TestFlight                                                            |
+| Signal: libsignal and the other Signal repositories it uses                 | Written permission to distribute it in Flim through the App Store and TestFlight                                                            |
 | Whisperfish: libsignal-service-rs | Confirmation that their permission covers the whole library, or a new one from its copyright holders                                        |
 | Flim's own code                   | An additional permission under section 7 of the AGPL, published with the licence. Contributions are accepted only with the same permission. |
 | Other dependencies                | Nothing for permissive licences. Anything under GPL, LGPL or AGPL is replaced or gets its own permission.                                   |
 
 - The licence check in decision 002 makes sure that a new dependency cannot close this route unnoticed.
+- Code under MPL-2.0 needs no permission. The obligation is to keep its source available, which public crates already are, to keep its notices, and to publish any file of it that Flim changes. Flim changes none.
 - A permission must be in writing and from someone entitled to give it. It must cover this app and future versions, and TestFlight as well as the App Store.
 
 ### What to ask Signal
 
 One request covers:
 
-1. the licence exception for libsignal, with a suggested text
+1. the licence exception for libsignal, with a suggested text. It names every Signal repository whose code is in Flim: `libsignal` (with its crates `zkgroup`, `signal-crypto`, `poksho` and the others), `SparsePostQuantumRatchet` (`spqr`) and `partial-default`. Which they are is read from `core/Cargo.lock` when the request is written.
 2. whether Signal accepts an independent client that links as an extra device and identifies itself as Flim (decision 003)
 
 The second question matters here because Apple may ask an app built on another company's service to show that it is allowed to use it. A yes to the first question does not answer it.
