@@ -24,3 +24,5 @@ GoogleService-Info.plist
 *.tfvars.json
 *.tfplan
 !*.example
+# Signal's public root certificates, part of the vendored library
+!core/vendor/libsignal-service-rs/certs/*.pem

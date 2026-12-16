@@ -22,6 +22,8 @@ keystore.properties
 google-services.json
 GoogleService-Info.plist
 *service-account*.json
+# Signal's public root certificates, part of the vendored library
+!core/vendor/libsignal-service-rs/certs/*.pem
 
 # --- Local tools and settings (may contain access keys) ---
 .claude/*
@@ -43,6 +45,10 @@ jev-pref.local.json
 target/
 
 # --- iOS ---
+ios/Local.xcconfig
+ios/build/
+ios/Generated/
+ios/*.xcodeproj/
 xcuserdata/
 DerivedData/
 .build/
