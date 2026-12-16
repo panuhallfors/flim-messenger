@@ -21,8 +21,11 @@ Boards: S10, S11, S12. Opening and closing a chat is decision 011.
 - **Rows**, in one card: picture, name, time, two-line preview. Pinned chats first, then newest first.
 - **Preview**, first match wins: "Draft:" and the text, message request, missed call, latest message. In groups the sender's first name comes first. Voice messages show a microphone and the title, or "Voice message" without one.
 - **Unread:** a count, or a dot for a chat marked unread by hand. Muted chats show a mute icon, and their count is quieter.
-- **Note to Self** is an ordinary chat in the list.
-- **Archived chats** are not in the list, but search finds them. A new message brings the chat back to the list, unless the chat is muted and the user's Signal account is set to keep muted chats archived.
+- **Note to Self** is the chat with the user's own account, shown as an ordinary row.
+- **First link.** When the link is complete, including any messages that arrived while linking, Note to Self's latest activity becomes that moment. The row shows that time and an empty preview, with no unread mark. Nothing is sent, and no preview text is invented. The time is kept, so a restart leaves the row where it is.
+- **After that,** a message that arrives later sorts its own chat above it. A message in Note to Self replaces the time, and the chat rises with it. When no message remains, the first-link time is its activity again.
+- Linking again to the same account keeps the existing order (decision 009). A pinned Note to Self stays in the pinned group, in Signal's pin order.
+- **Archived chats** are not in the list, but search finds them. A new message brings the chat back to the list, unless the chat is muted and the user's Signal account is set to keep muted chats archived. An archived Note to Self stays out, the same as any other archived chat.
 - **Holding a row** opens a menu: mark as read, delete.
 - **Pinning, muting, archiving and marking as unread** are done in Signal. Flim shows them and follows changes (see decision 032).
 
@@ -35,6 +38,8 @@ The first one that exists is shown, everywhere in Flim:
 3. the person's own profile name
 4. their phone number, if Flim can see it
 5. their username
+
+Note to Self is the exception. Everywhere in Flim its title is Note to Self, in the user's language (decision 005).
 
 ### Bottom bar
 
@@ -55,7 +60,7 @@ Search field and the new chat button. They stay in place while the list scrolls.
 
 ### Nothing here yet
 
-Right after linking, the list says new messages will appear here, and that older ones are in Signal.
+When the list has no chats to show, it says new messages will appear here, and that older ones are in Signal. After the first link, Note to Self is already in the list.
 
 ## Open issues
 
@@ -66,3 +71,4 @@ _(none)_
 - 2026-12-13: first write
 - 2026-12-13: said when archived chats return
 - 2026-12-13: pinning, muting, archiving and marking as unread are done in Signal; added the order of names
+- 2026-12-16: on the first link, Note to Self is given the time linking finished and then follows the normal order; its title is Note to Self; the empty-list line remains for when no chat is shown
