@@ -52,13 +52,13 @@ Design: [`008-linking.design.md`](008-linking.design.md)
 
 Check these on real devices or services as soon as the code allows, before building further on them.
 
-- How long Flim can wait between Signal's reply and finishing the link. The helper's holding time must be shorter.
+- How long Flim can wait between Signal's reply and finishing the link. The helper's holding time must be shorter. Measured on 2026-12-16: 300 seconds works and 600 does not, so Signal's limit is about 5 minutes and the helper holds a reply for 4.
 - Signal accepts linking connections that come from a server address.
 - The full path on one iPhone: Flim, computer, Signal, back to Flim.
 
 ### core
 
-- Written: linking directly, and finishing a link from a reply someone else collected. Not yet run against a test account.
+- 2026-12-16, command-line tool and one iPhone account: linking directly worked. Linking through the helper worked with the link finished at once, 60 seconds and 300 seconds after Signal's reply. Finishing 600 seconds after Signal's reply failed (Signal answered "invalid device verification code"). The helper now holds a reply for 4 minutes (`d008_a_reply_is_let_go_after_the_hold`), and the core reports Signal's refusal as "link expired" (`d008_signal_refusing_an_old_reply_is_reported_as_link_expired`).
 
 ### ios
 
@@ -71,7 +71,8 @@ Check these on real devices or services as soon as the code allows, before build
 ### server
 
 - Tests (`servers/link-helper`, 2026-12-14, pass): `d008_the_reply_is_handed_over_once_to_the_holder_of_the_token`, `d008_the_newest_address_is_given`.
-- 2026-12-14: the helper got a linking address from Signal, from a development machine. Not yet checked from a data centre.
+- 2026-12-14: the helper got a linking address from Signal, from a development machine.
+- 2026-12-16: Signal also answered a linking connection from a data centre address (`check-signal.sh` on a small server, deleted afterwards).
 - Not yet: pairing with the page, limits per source address.
 
 ### site
@@ -83,3 +84,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-14: core and server implementing: the first slice, to check the assumptions above
+- 2026-12-16: the wait between Signal's reply and finishing was measured: 60 and 300 seconds work, 600 does not. The design now has the helper hold a reply for 4 minutes (was: up to 10 minutes from the start of the session), and says what the user sees when linking took too long. Edited in place at the project owner's instruction, although core and server were already implementing; the helper and the core were changed to match.

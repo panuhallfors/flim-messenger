@@ -26,6 +26,9 @@ pub enum Error {
     Send(Box<MessageSenderError>),
     #[error("stored data: {0}")]
     Json(#[from] serde_json::Error),
+    /// Signal refused the linking reply because it waited too long (decision 008).
+    #[error("the link took too long")]
+    LinkExpired,
     #[error("this device is not linked")]
     NotLinked,
     #[error("this device is already linked")]
@@ -54,6 +57,20 @@ macro_rules! boxed {
 boxed!(
     Protocol(libsignal_protocol::SignalProtocolError),
     Service(ServiceError),
-    Provisioning(ProvisioningError),
     Send(MessageSenderError)
 );
+
+impl From<ProvisioningError> for Error {
+    fn from(error: ProvisioningError) -> Self {
+        // Signal answers 403 to a reply it no longer accepts, and the codes are
+        // made by Flim, so a late reply is the only way to get it.
+        if matches!(
+            error,
+            ProvisioningError::ServiceError(ServiceError::InvalidDeviceVerificationCode)
+        ) {
+            Self::LinkExpired
+        } else {
+            Self::Provisioning(Box::new(error))
+        }
+    }
+}

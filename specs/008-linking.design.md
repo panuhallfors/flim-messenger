@@ -57,12 +57,13 @@ The page carries this text throughout: "This links Flim to your Signal account. 
 2. Flim scans it, makes its linking key pair, and sends the page its public key through the helper, encrypted and authenticated with the secret. The helper cannot read or swap it. Flim also sets a pick-up token for later.
 3. The helper opens a linking connection to Signal and passes the address to the page. It opens a new one every 45 seconds, and keeps the previous one until it closes.
 4. The page builds the Signal code from the address and Flim's public key.
-5. Signal's encrypted reply arrives at the helper. It is kept in memory until Flim picks it up with its token, then erased.
+5. Signal's encrypted reply arrives at the helper. It is kept in memory until Flim picks it up with its token, then erased. If Flim has not picked it up within 4 minutes, it is erased anyway, because Signal stops accepting a reply after about 5 minutes.
 6. Flim decrypts the reply with its private key, registers itself as a linked device directly with Signal, and the helper is no longer involved.
+7. If the reply is gone, or Signal refuses it as too old, Flim says that linking took too long and offers "Link again", which starts a new session with a new code. The core reports both as one reason, "link expired".
 
 ### Limits on the helper
 
-- Sessions exist only in memory, and end after 10 minutes or as soon as the reply is picked up.
+- Sessions exist only in memory, and end after 10 minutes, or as soon as the reply is picked up, or 4 minutes after the reply arrives. Whichever comes first.
 - One Flim and one reply per session.
 - Requests are limited per source address, in memory only.
 - It connects only to Signal's linking address and checks Signal's own certificate.

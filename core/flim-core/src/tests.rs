@@ -315,3 +315,14 @@ fn d021_newer_parts_are_skipped_and_wrong_fields_ignored() {
     assert!(FlimData::read(b"not protobuf \xff\xff").is_none());
     assert!(FlimData::read(b"").is_none());
 }
+
+#[test]
+fn d008_signal_refusing_an_old_reply_is_reported_as_link_expired() {
+    use crate::Error;
+    use libsignal_service::{provisioning::ProvisioningError, push_service::ServiceError};
+
+    let refused = ProvisioningError::ServiceError(ServiceError::InvalidDeviceVerificationCode);
+    assert!(matches!(Error::from(refused), Error::LinkExpired));
+    let other = ProvisioningError::MissingMessage;
+    assert!(matches!(Error::from(other), Error::Provisioning(_)));
+}

@@ -24,6 +24,9 @@ use crate::signal::{self, Event};
 
 /// A session ends after this, or as soon as the reply is picked up.
 const LIFETIME: Duration = Duration::from_secs(600);
+/// A reply is held this long after it arrives. Signal stops accepting it after
+/// somewhere between 300 and 600 seconds (decision 008).
+const HOLD: Duration = Duration::from_secs(240);
 /// A new code this often. The previous connection stays until Signal closes it.
 const RENEW: Duration = Duration::from_secs(45);
 /// Guards memory against a flood of sessions.
@@ -33,7 +36,8 @@ struct Session {
     token: String,
     created: Instant,
     address: Option<String>,
-    reply: Option<Vec<u8>>,
+    /// Signal's reply and when it arrived.
+    reply: Option<(Vec<u8>, Instant)>,
 }
 
 #[derive(Clone, Default)]
@@ -47,7 +51,12 @@ impl Sessions {
     }
 
     fn drop_old(&self) {
-        self.lock().retain(|_, s| s.created.elapsed() < LIFETIME);
+        self.lock().retain(|_, s| {
+            s.created.elapsed() < LIFETIME
+                && s.reply
+                    .as_ref()
+                    .is_none_or(|(_, arrived)| arrived.elapsed() < HOLD)
+        });
     }
 
     /// Adds a session and returns its id and pick-up token.
@@ -98,7 +107,7 @@ impl Sessions {
                 Event::Address(address) => session.address = Some(address),
                 // One reply per session.
                 Event::Reply(reply) => {
-                    session.reply.get_or_insert(reply);
+                    session.reply.get_or_insert((reply, Instant::now()));
                 }
             }
         }
@@ -159,7 +168,9 @@ async fn address(State(app): State<App>, Path(id): Path<Uuid>, headers: HeaderMa
 
 /// Signal's encrypted reply, handed over once. The session ends with it.
 async fn reply(State(app): State<App>, Path(id): Path<Uuid>, headers: HeaderMap) -> Response {
-    match app.sessions.with(id, &headers, |s| s.reply.clone()) {
+    match app.sessions.with(id, &headers, |s| {
+        s.reply.as_ref().map(|(reply, _)| reply.clone())
+    }) {
         Some(Some(reply)) => {
             app.sessions.lock().remove(&id);
             reply.into_response()
@@ -204,6 +215,42 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND);
         let (status, body) = get_with(&sessions, path.clone(), &token).await;
         assert_eq!((status, body.as_slice()), (StatusCode::OK, &b"first"[..]));
+        let (status, _) = get_with(&sessions, path, &token).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn d008_a_reply_is_let_go_after_the_hold() {
+        let sessions = Sessions::default();
+        let (id, token) = sessions.add().unwrap();
+        let path = format!("/v1/sessions/{id}/reply");
+        sessions.receive(id, Event::Reply(b"reply".to_vec()));
+
+        // The reply arrived just inside the hold, then just outside it.
+        let inside = Instant::now() - (HOLD - Duration::from_secs(5));
+        sessions
+            .lock()
+            .get_mut(&id)
+            .unwrap()
+            .reply
+            .as_mut()
+            .unwrap()
+            .1 = inside;
+        let (status, _) = get_with(&sessions, path.clone(), &token).await;
+        assert_eq!(status, StatusCode::OK);
+
+        let (id, token) = sessions.add().unwrap();
+        let path = format!("/v1/sessions/{id}/reply");
+        sessions.receive(id, Event::Reply(b"reply".to_vec()));
+        let outside = Instant::now() - (HOLD + Duration::from_secs(5));
+        sessions
+            .lock()
+            .get_mut(&id)
+            .unwrap()
+            .reply
+            .as_mut()
+            .unwrap()
+            .1 = outside;
         let (status, _) = get_with(&sessions, path, &token).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
