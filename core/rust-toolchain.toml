@@ -1,0 +1,4 @@
+[toolchain]
+# What libsignal v0.108.2 pins.
+channel = "1.98.1"
+components = ["rustfmt", "clippy"]

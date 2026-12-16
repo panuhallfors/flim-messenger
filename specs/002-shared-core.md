@@ -4,8 +4,8 @@ slug: shared-core
 title: Shared core
 kind: technical
 status:
-  core: accepted
-  ios: accepted
+  core: implementing
+  ios: implementing
   android: deferred
 created: 2026-12-13
 amends: []
@@ -51,11 +51,12 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (`core/flim-core`, 2026-12-14, pass): `d002_a_message_is_stored_and_seen_only_once`, `d002_a_message_that_cannot_be_stored_can_be_received_again`, `d002_an_unreadable_envelope_stores_nothing`. The licence check passes with exceptions that still await approval, see `core/deny.toml`.
+- Not yet: killing a process mid-fetch, two processes at once, a fake Signal server.
 
 ### ios
 
-- Tests: none yet
+- Proof app and extension written in Swift; not compiled. Waiting for the Mac: linking the core into the app, and memory in the extension on an iPhone.
 
 ### android
 
@@ -66,3 +67,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: added the licence check of dependencies, moved from decision 030
 - 2026-12-13: accepted
+- 2026-12-14: core and ios implementing: the first slice, to check the assumptions above

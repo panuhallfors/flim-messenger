@@ -4,7 +4,7 @@ slug: trust-and-requests
 title: Message requests, blocking and safety numbers
 kind: product
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -41,7 +41,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-14, pass): `d015_a_blocked_sender_is_not_stored`, `d015_the_list_is_not_replaced_before_it_has_arrived`.
+- Waiting for test accounts: whether accepting, blocking and unblocking take effect in Signal.
 
 ### ios
 
@@ -57,3 +58,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: added a list of blocked people
 - 2026-12-13: added checking that blocking and accepting reach Signal
 - 2026-12-13: accepted
+- 2026-12-14: core implementing: the first slice, to check the assumptions above

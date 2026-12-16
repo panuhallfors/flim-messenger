@@ -1,0 +1,38 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[workspace]
+members = ["flim-core", "flim-cli", "uniffi-bindgen"]
+exclude = ["vendor"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# Exact pins (decision 003). Cargo.lock is committed.
+[workspace.dependencies]
+libsignal-service = { path = "vendor/libsignal-service-rs", default-features = false }
+libsignal-protocol = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
+libsignal-core = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
+zkgroup = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
+rusqlite = { version = "=0.38.0", default-features = false }
+libsqlite3-sys = { version = "=0.36.0", features = ["bundled-sqlcipher-custom-crypto"] }
+uniffi = "=0.31.0"
+
+[patch.crates-io]
+# SQLCipher with a RustCrypto provider, so that no OpenSSL meets libsignal's BoringSSL (decision 002).
+libsqlite3-sys = { path = "vendor/sqlcipher/libsqlite3-sys" }
+
+# Unoptimised ML-KEM can overflow the stack while decrypting PQXDH pre-key messages.
+[profile.dev.package.libcrux-ml-kem]
+opt-level = 3
+
+# Small, because the notification extension has a tight memory limit (decision 002).
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = "debuginfo"

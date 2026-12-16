@@ -4,7 +4,7 @@ slug: local-data
 title: Data on the phone
 kind: product
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -37,7 +37,8 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-14, pass): `d009_the_database_is_encrypted_and_opens_only_with_its_key`, `d009_erasing_leaves_no_account_or_messages`.
+- Not yet: disappearing messages, media, unlinked from elsewhere.
 
 ### ios
 
@@ -51,3 +52,4 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-14: core implementing: the first slice, to check the assumptions above

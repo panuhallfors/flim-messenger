@@ -1,0 +1,70 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Licences only (decision 002): permissive ones pass; GPL, LGPL, AGPL, unknown
+# and missing ones fail. An exception needs the project owner's approval.
+
+[graph]
+targets = [
+  "aarch64-apple-ios",
+  "aarch64-apple-ios-sim",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+]
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.9
+exceptions = [
+  # libsignal and libsignal-service-rs, by name (decisions 002 and 030).
+  { name = "libsignal-account-keys", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-core", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-debug", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-net-grpc", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-protocol", allow = ["AGPL-3.0-only"] },
+  { name = "signal-crypto", allow = ["AGPL-3.0-only"] },
+  { name = "usernames", allow = ["AGPL-3.0-only"] },
+  { name = "zkgroup", allow = ["AGPL-3.0-only"] },
+  { name = "zkcredential", allow = ["AGPL-3.0-only"] },
+  { name = "poksho", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-service", allow = ["AGPL-3.0-only"] },
+
+  # AWAITING APPROVAL. Signal's, pulled in by libsignal, but not named by 002 or 030.
+  { name = "spqr", allow = ["AGPL-3.0-only"] },
+  { name = "partial-default", allow = ["AGPL-3.0-only"] },
+  { name = "partial-default-derive", allow = ["AGPL-3.0-only"] },
+
+  # AWAITING APPROVAL. MPL-2.0 is weak, per-file copyleft, so not "permissive".
+  # UniFFI is named by decision 002. hpke-rs is pulled in by libsignal.
+  { name = "uniffi", allow = ["MPL-2.0"] },
+  { name = "uniffi_bindgen", allow = ["MPL-2.0"] },
+  { name = "uniffi_core", allow = ["MPL-2.0"] },
+  { name = "uniffi_internal_macros", allow = ["MPL-2.0"] },
+  { name = "uniffi_macros", allow = ["MPL-2.0"] },
+  { name = "uniffi_meta", allow = ["MPL-2.0"] },
+  { name = "uniffi_pipeline", allow = ["MPL-2.0"] },
+  { name = "uniffi_udl", allow = ["MPL-2.0"] },
+  { name = "hpke-rs", allow = ["MPL-2.0"] },
+  { name = "hpke-rs-crypto", allow = ["MPL-2.0"] },
+]
+
+# AWAITING A STATEMENT from its author (decision 034). The crate declares no
+# licence and has no licence file; this rests only on the repository's root
+# licence, MIT (vendor/sqlcipher/LICENSE). Remove it when the author states a
+# licence, or when the crate is replaced.
+[[licenses.clarify]]
+name = "sqlcipher-crypto-provider"
+expression = "MIT"
+license-files = []
+
+[licenses.private]
+# Flim's own crates are AGPL.
+ignore = true

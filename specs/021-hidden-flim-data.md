@@ -4,7 +4,7 @@ slug: hidden-flim-data
 title: Hidden Flim data and knowing who uses Flim
 kind: technical
 status:
-  core: accepted
+  core: implementing
 created: 2026-12-13
 amends: []
 ---
@@ -47,10 +47,14 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-14, pass): `d021_a_hidden_message_shows_nothing_and_marks_a_flim_user`, `d021_a_visible_message_with_the_field_is_an_ordinary_message`, `d021_newer_parts_are_skipped_and_wrong_fields_ignored`.
+- The field is number 3546 of `DataMessage`.
+- Waiting for test accounts: that official apps show nothing, and the largest message accepted.
+- Not yet: automatic answers, the 90-day rule, groups where everyone uses Flim.
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: added working across versions
 - 2026-12-13: accepted
+- 2026-12-14: core implementing: the first slice, to check the assumptions above

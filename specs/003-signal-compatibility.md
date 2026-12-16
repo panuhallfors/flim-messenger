@@ -4,7 +4,7 @@ slug: signal-compatibility
 title: Keeping up with Signal
 kind: technical
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
   site: accepted
@@ -48,7 +48,7 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- 2026-12-14: Signal answered a linking connection from a client calling itself Flim. Linking and messaging under that name are still to be checked with test accounts.
 
 ### ios
 
@@ -66,3 +66,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-14: core implementing: the first slice, to check the assumptions above
