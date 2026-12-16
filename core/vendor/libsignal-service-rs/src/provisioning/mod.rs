@@ -196,9 +196,6 @@ pub async fn link_device<
         )
         .await?;
 
-    let registration_id = generate_registration_id(csprng);
-    let pni_registration_id = generate_registration_id(csprng);
-
     let provisioning_pipe = ProvisioningPipe::from_socket(ws, csprng);
     let provision_stream = provisioning_pipe.stream();
     pin_mut!(provision_stream);
@@ -221,186 +218,19 @@ pub async fn link_device<
             .await
             .ok_or(ProvisioningError::MissingMessage)??
     {
-        let aci_public_key = PublicKey::deserialize(
-            &message
-                .aci_identity_key_public
-                .ok_or(ProvisioningError::MissingPublicKey)?,
+        let registration = finish_link(
+            aci_store,
+            pni_store,
+            csprng,
+            push_service,
+            password,
+            device_name,
+            message,
         )
-        .map_err(ProvisioningError::invalid_public_key)?;
-        let aci_public_key = IdentityKey::new(aci_public_key);
-
-        let aci_private_key = PrivateKey::deserialize(
-            &message
-                .aci_identity_key_private
-                .ok_or(ProvisioningError::MissingPrivateKey)?,
-        )
-        .map_err(ProvisioningError::invalid_private_key)?;
-
-        let pni_public_key = PublicKey::deserialize(
-            &message
-                .pni_identity_key_public
-                .ok_or(ProvisioningError::MissingPublicKey)?,
-        )
-        .map_err(ProvisioningError::invalid_public_key)?;
-        let pni_public_key = IdentityKey::new(pni_public_key);
-
-        let pni_private_key = PrivateKey::deserialize(
-            &message
-                .pni_identity_key_private
-                .ok_or(ProvisioningError::MissingPrivateKey)?,
-        )
-        .map_err(ProvisioningError::invalid_private_key)?;
-
-        let profile_key = message
-            .profile_key
-            .ok_or(ProvisioningError::MissingProfileKey)?;
-
-        // Optional in the proto (field 13 deprecated, field 15 modern).
-        // Moved out — partial move, the remaining field accesses below are
-        // independent. presage prefers AEP if both are present.
-        let account_entropy_pool = message
-            .account_entropy_pool
-            .map(|s| s.parse())
-            .transpose()?;
-        let ephemeral_backup_key = message
-            .ephemeral_backup_key
-            .map(|key| {
-                key.try_into().map_err(|key: Vec<u8>| {
-                    ProvisioningError::InvalidEphemeralBackupKey(key.len())
-                })
-            })
-            .transpose()?;
-
-        let read_receipts = message.read_receipts;
-
-        let phone_number = message
-            .number
-            .ok_or(ProvisioningError::MissingPhoneNumber)?;
-
-        let phone_number = phone_number
-            .parse::<E164>()
-            .map_err(ProvisioningError::InvalidPhoneNumber)?;
-
-        let provisioning_code = message
-            .provisioning_code
-            .ok_or(ProvisioningError::MissingProvisioningCode)?;
-
-        let aci_key_pair =
-            IdentityKeyPair::new(aci_public_key, aci_private_key);
-        let pni_key_pair =
-            IdentityKeyPair::new(pni_public_key, pni_private_key);
-
-        // Signed + last-resort keys only; the one-time pools are filled by the
-        // first pre-key refresh once the device is linked and authenticated.
-        let (aci_signed_pre_key, aci_pq_last_resort_pre_key) =
-            crate::pre_keys::generate_signed_pre_keys(
-                aci_store,
-                csprng,
-                &aci_key_pair,
-            )
-            .await?;
-        aci_store
-            .store_signed_pre_key_bundle(
-                &aci_signed_pre_key,
-                &aci_pq_last_resort_pre_key,
-            )
-            .await?;
-
-        let (pni_signed_pre_key, pni_pq_last_resort_pre_key) =
-            crate::pre_keys::generate_signed_pre_keys(
-                pni_store,
-                csprng,
-                &pni_key_pair,
-            )
-            .await?;
-        pni_store
-            .store_signed_pre_key_bundle(
-                &pni_signed_pre_key,
-                &pni_pq_last_resort_pre_key,
-            )
-            .await?;
-
-        let encrypted_device_name = BASE64_RELAXED.encode(
-            encrypt_device_name(csprng, device_name, &aci_public_key)?
-                .encode_to_vec(),
-        );
-
-        let profile_key = ProfileKey::create(
-            profile_key
-                .as_slice()
-                .try_into()
-                .map_err(ProvisioningError::InvalidProfileKey)?,
-        );
-
-        let request = LinkRequest {
-            verification_code: provisioning_code,
-            account_attributes: LinkAccountAttributes {
-                registration_id,
-                pni_registration_id,
-                fetches_messages: true,
-                capabilities: LinkCapabilities::default(),
-                name: encrypted_device_name,
-            },
-            device_activation_request: DeviceActivationRequest {
-                aci_signed_pre_key: SignedPreKeyEntity::try_from(
-                    &aci_signed_pre_key,
-                )?,
-                pni_signed_pre_key: SignedPreKeyEntity::try_from(
-                    &pni_signed_pre_key,
-                )?,
-                aci_pq_last_resort_pre_key: KyberPreKeyEntity::try_from(
-                    &aci_pq_last_resort_pre_key,
-                )?,
-                pni_pq_last_resort_pre_key: KyberPreKeyEntity::try_from(
-                    &pni_pq_last_resort_pre_key,
-                )?,
-            },
-        };
-
-        let LinkResponse {
-            aci,
-            pni,
-            device_id,
-        } = push_service
-            .link_device(
-                &request,
-                HttpAuth {
-                    username: phone_number.to_string(),
-                    password: password.to_owned(),
-                },
-            )
-            .await?;
-
-        // The server accepted these keys; record them as the live ones.
-        aci_store
-            .mark_signed_pre_keys_active(
-                &aci_signed_pre_key,
-                &aci_pq_last_resort_pre_key,
-            )
-            .await?;
-        pni_store
-            .mark_signed_pre_keys_active(
-                &pni_signed_pre_key,
-                &pni_pq_last_resort_pre_key,
-            )
-            .await?;
+        .await?;
 
         tx.send(SecondaryDeviceProvisioning::NewDeviceRegistration(
-            NewDeviceRegistration {
-                phone_number,
-                service_ids: ServiceIds { aci, pni },
-                device_id,
-                registration_id,
-                pni_registration_id,
-                aci_private_key,
-                aci_public_key,
-                pni_private_key,
-                pni_public_key,
-                profile_key,
-                account_entropy_pool,
-                ephemeral_backup_key,
-                read_receipts,
-            },
+            registration,
         ))
         .await
         .expect("failed to send provisioning message in rx channel");
@@ -409,4 +239,203 @@ pub async fn link_device<
     }
 
     Ok(())
+}
+
+/// Registers this device with Signal from the primary's decrypted reply.
+///
+/// [`link_device`] calls this with the reply from its own provisioning socket.
+/// A caller whose socket is held by someone else calls it directly.
+pub async fn finish_link<
+    R: rand::Rng + rand::CryptoRng,
+    Aci: PreKeysStore,
+    Pni: PreKeysStore,
+>(
+    aci_store: &mut Aci,
+    pni_store: &mut Pni,
+    csprng: &mut R,
+    mut push_service: PushService,
+    password: &str,
+    device_name: &str,
+    message: ProvisionMessage,
+) -> Result<NewDeviceRegistration, ProvisioningError> {
+    let registration_id = generate_registration_id(csprng);
+    let pni_registration_id = generate_registration_id(csprng);
+
+    let aci_public_key = PublicKey::deserialize(
+        &message
+            .aci_identity_key_public
+            .ok_or(ProvisioningError::MissingPublicKey)?,
+    )
+    .map_err(ProvisioningError::invalid_public_key)?;
+    let aci_public_key = IdentityKey::new(aci_public_key);
+
+    let aci_private_key = PrivateKey::deserialize(
+        &message
+            .aci_identity_key_private
+            .ok_or(ProvisioningError::MissingPrivateKey)?,
+    )
+    .map_err(ProvisioningError::invalid_private_key)?;
+
+    let pni_public_key = PublicKey::deserialize(
+        &message
+            .pni_identity_key_public
+            .ok_or(ProvisioningError::MissingPublicKey)?,
+    )
+    .map_err(ProvisioningError::invalid_public_key)?;
+    let pni_public_key = IdentityKey::new(pni_public_key);
+
+    let pni_private_key = PrivateKey::deserialize(
+        &message
+            .pni_identity_key_private
+            .ok_or(ProvisioningError::MissingPrivateKey)?,
+    )
+    .map_err(ProvisioningError::invalid_private_key)?;
+
+    let profile_key = message
+        .profile_key
+        .ok_or(ProvisioningError::MissingProfileKey)?;
+
+    // Optional in the proto (field 13 deprecated, field 15 modern).
+    // Moved out — partial move, the remaining field accesses below are
+    // independent. presage prefers AEP if both are present.
+    let account_entropy_pool = message
+        .account_entropy_pool
+        .map(|s| s.parse())
+        .transpose()?;
+    let ephemeral_backup_key = message
+        .ephemeral_backup_key
+        .map(|key| {
+            key.try_into().map_err(|key: Vec<u8>| {
+                ProvisioningError::InvalidEphemeralBackupKey(key.len())
+            })
+        })
+        .transpose()?;
+
+    let read_receipts = message.read_receipts;
+
+    let phone_number = message
+        .number
+        .ok_or(ProvisioningError::MissingPhoneNumber)?;
+
+    let phone_number = phone_number
+        .parse::<E164>()
+        .map_err(ProvisioningError::InvalidPhoneNumber)?;
+
+    let provisioning_code = message
+        .provisioning_code
+        .ok_or(ProvisioningError::MissingProvisioningCode)?;
+
+    let aci_key_pair = IdentityKeyPair::new(aci_public_key, aci_private_key);
+    let pni_key_pair = IdentityKeyPair::new(pni_public_key, pni_private_key);
+
+    // Signed + last-resort keys only; the one-time pools are filled by the
+    // first pre-key refresh once the device is linked and authenticated.
+    let (aci_signed_pre_key, aci_pq_last_resort_pre_key) =
+        crate::pre_keys::generate_signed_pre_keys(
+            aci_store,
+            csprng,
+            &aci_key_pair,
+        )
+        .await?;
+    aci_store
+        .store_signed_pre_key_bundle(
+            &aci_signed_pre_key,
+            &aci_pq_last_resort_pre_key,
+        )
+        .await?;
+
+    let (pni_signed_pre_key, pni_pq_last_resort_pre_key) =
+        crate::pre_keys::generate_signed_pre_keys(
+            pni_store,
+            csprng,
+            &pni_key_pair,
+        )
+        .await?;
+    pni_store
+        .store_signed_pre_key_bundle(
+            &pni_signed_pre_key,
+            &pni_pq_last_resort_pre_key,
+        )
+        .await?;
+
+    let encrypted_device_name = BASE64_RELAXED.encode(
+        encrypt_device_name(csprng, device_name, &aci_public_key)?
+            .encode_to_vec(),
+    );
+
+    let profile_key = ProfileKey::create(
+        profile_key
+            .as_slice()
+            .try_into()
+            .map_err(ProvisioningError::InvalidProfileKey)?,
+    );
+
+    let request = LinkRequest {
+        verification_code: provisioning_code,
+        account_attributes: LinkAccountAttributes {
+            registration_id,
+            pni_registration_id,
+            fetches_messages: true,
+            capabilities: LinkCapabilities::default(),
+            name: encrypted_device_name,
+        },
+        device_activation_request: DeviceActivationRequest {
+            aci_signed_pre_key: SignedPreKeyEntity::try_from(
+                &aci_signed_pre_key,
+            )?,
+            pni_signed_pre_key: SignedPreKeyEntity::try_from(
+                &pni_signed_pre_key,
+            )?,
+            aci_pq_last_resort_pre_key: KyberPreKeyEntity::try_from(
+                &aci_pq_last_resort_pre_key,
+            )?,
+            pni_pq_last_resort_pre_key: KyberPreKeyEntity::try_from(
+                &pni_pq_last_resort_pre_key,
+            )?,
+        },
+    };
+
+    let LinkResponse {
+        aci,
+        pni,
+        device_id,
+    } = push_service
+        .link_device(
+            &request,
+            HttpAuth {
+                username: phone_number.to_string(),
+                password: password.to_owned(),
+            },
+        )
+        .await?;
+
+    // The server accepted these keys; record them as the live ones.
+    aci_store
+        .mark_signed_pre_keys_active(
+            &aci_signed_pre_key,
+            &aci_pq_last_resort_pre_key,
+        )
+        .await?;
+    pni_store
+        .mark_signed_pre_keys_active(
+            &pni_signed_pre_key,
+            &pni_pq_last_resort_pre_key,
+        )
+        .await?;
+
+    Ok(NewDeviceRegistration {
+        phone_number,
+        service_ids: ServiceIds { aci, pni },
+        device_id,
+        registration_id,
+        pni_registration_id,
+        aci_private_key,
+        aci_public_key,
+        pni_private_key,
+        pni_public_key,
+        profile_key,
+        account_entropy_pool,
+        ephemeral_backup_key,
+        read_receipts,
+    })
 }

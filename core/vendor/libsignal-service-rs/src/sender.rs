@@ -52,6 +52,7 @@ pub struct OutgoingPushMessages {
     pub timestamp: u64,
     pub messages: Vec<OutgoingPushMessage>,
     pub online: bool,
+    pub urgent: bool,
 }
 
 #[derive(serde::Deserialize, Debug)]
@@ -102,6 +103,7 @@ pub struct MessageSender<S> {
     aci_identity: IdentityKeyPair,
     pni_identity: Option<IdentityKeyPair>,
     device_id: DeviceId,
+    urgent: bool,
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -191,7 +193,14 @@ where
             aci_identity,
             pni_identity,
             device_id,
+            urgent: true,
         }
+    }
+
+    /// Whether the server should wake the recipient for what is sent from now
+    /// on. On by default, as in the official apps.
+    pub fn set_urgent(&mut self, urgent: bool) {
+        self.urgent = urgent;
     }
 
     /// Encrypts and uploads an attachment
@@ -647,6 +656,7 @@ where
                 timestamp,
                 messages,
                 online,
+                urgent: self.urgent,
             };
 
             let send = if recipient == self.local_aci {

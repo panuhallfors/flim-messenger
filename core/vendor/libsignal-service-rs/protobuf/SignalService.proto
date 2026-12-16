@@ -442,6 +442,10 @@ message DataMessage {
   optional UnpinMessage unpinMessage = 28;
   optional AdminDelete adminDelete = 29;
   // NEXT ID: 30
+
+  // Flim: data between Flim apps (decision 021). 3546 spells FLIM on a keypad,
+  // far outside the range Signal uses. Official apps skip the unknown field.
+  optional bytes flimData = 3546;
 }
 
 message NullMessage {

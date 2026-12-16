@@ -27,12 +27,13 @@ impl<C: WebSocketType> SignalWebSocket<C> {
         &mut self,
         messages: OutgoingPushMessages,
     ) -> Result<SendMessageResponse, ServiceError> {
-        let (destination, ephemeral, messages) = messages.into_parts()?;
+        let (destination, ephemeral, urgent, messages) =
+            messages.into_parts()?;
         let response = MessagesClient::new(self.grpc.authenticated()?)
             .send_message(SendAuthenticatedSenderMessageRequest {
                 destination: Some(destination.into()),
                 ephemeral,
-                urgent: true,
+                urgent,
                 messages: Some(messages),
             })
             .await?
@@ -45,10 +46,11 @@ impl<C: WebSocketType> SignalWebSocket<C> {
         &mut self,
         messages: OutgoingPushMessages,
     ) -> Result<SendMessageResponse, ServiceError> {
-        let (_destination, _ephemeral, messages) = messages.into_parts()?;
+        let (_destination, _ephemeral, urgent, messages) =
+            messages.into_parts()?;
         let response = MessagesClient::new(self.grpc.authenticated()?)
             .send_sync_message(SendSyncMessageRequest {
-                urgent: true,
+                urgent,
                 messages: Some(messages),
             })
             .await?
@@ -63,14 +65,15 @@ impl<C: WebSocketType> SignalWebSocket<C> {
     ) -> Result<SendMessageResponse, ServiceError> {
         use send_message_response::Response;
 
-        let (destination, ephemeral, messages) = messages.into_parts()?;
+        let (destination, ephemeral, urgent, messages) =
+            messages.into_parts()?;
         let response =
             MessagesAnonymousClient::new(self.grpc.unauthenticated())
                 .send_single_recipient_message(
                     SendSealedSenderMessageRequest {
                         destination: Some(destination.into()),
                         ephemeral,
-                        urgent: true,
+                        urgent,
                         messages: Some(messages),
                         authorization: Some(
                             send_sealed_sender_message_request::Authorization::UnidentifiedAccessKey(
@@ -171,13 +174,16 @@ impl ProofRequired {
 impl OutgoingPushMessages {
     fn into_parts(
         self,
-    ) -> Result<(ServiceId, bool, IndividualRecipientMessageBundle), ServiceError>
-    {
+    ) -> Result<
+        (ServiceId, bool, bool, IndividualRecipientMessageBundle),
+        ServiceError,
+    > {
         let OutgoingPushMessages {
             destination,
             timestamp,
             messages,
             online,
+            urgent,
         } = self;
         let messages = messages
             .into_iter()
@@ -220,6 +226,7 @@ impl OutgoingPushMessages {
         Ok((
             destination,
             online,
+            urgent,
             IndividualRecipientMessageBundle {
                 timestamp,
                 messages,

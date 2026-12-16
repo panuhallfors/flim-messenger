@@ -1,0 +1,120 @@
+--- a/src/sender.rs
++++ b/src/sender.rs
+@@ -52,6 +52,7 @@
+     pub timestamp: u64,
+     pub messages: Vec<OutgoingPushMessage>,
+     pub online: bool,
++    pub urgent: bool,
+ }
+ 
+ #[derive(serde::Deserialize, Debug)]
+@@ -102,6 +103,7 @@
+     aci_identity: IdentityKeyPair,
+     pni_identity: Option<IdentityKeyPair>,
+     device_id: DeviceId,
++    urgent: bool,
+ }
+ 
+ #[derive(thiserror::Error, Debug)]
+@@ -191,9 +193,16 @@
+             aci_identity,
+             pni_identity,
+             device_id,
++            urgent: true,
+         }
+     }
+ 
++    /// Whether the server should wake the recipient for what is sent from now
++    /// on. On by default, as in the official apps.
++    pub fn set_urgent(&mut self, urgent: bool) {
++        self.urgent = urgent;
++    }
++
+     /// Encrypts and uploads an attachment
+     ///
+     /// Contents are accepted as an owned, plain text Vec, because encryption happens in-place.
+@@ -647,6 +656,7 @@
+                 timestamp,
+                 messages,
+                 online,
++                urgent: self.urgent,
+             };
+ 
+             let send = if recipient == self.local_aci {
+--- a/src/websocket/sender.rs
++++ b/src/websocket/sender.rs
+@@ -27,12 +27,13 @@
+         &mut self,
+         messages: OutgoingPushMessages,
+     ) -> Result<SendMessageResponse, ServiceError> {
+-        let (destination, ephemeral, messages) = messages.into_parts()?;
++        let (destination, ephemeral, urgent, messages) =
++            messages.into_parts()?;
+         let response = MessagesClient::new(self.grpc.authenticated()?)
+             .send_message(SendAuthenticatedSenderMessageRequest {
+                 destination: Some(destination.into()),
+                 ephemeral,
+-                urgent: true,
++                urgent,
+                 messages: Some(messages),
+             })
+             .await?
+@@ -45,10 +46,11 @@
+         &mut self,
+         messages: OutgoingPushMessages,
+     ) -> Result<SendMessageResponse, ServiceError> {
+-        let (_destination, _ephemeral, messages) = messages.into_parts()?;
++        let (_destination, _ephemeral, urgent, messages) =
++            messages.into_parts()?;
+         let response = MessagesClient::new(self.grpc.authenticated()?)
+             .send_sync_message(SendSyncMessageRequest {
+-                urgent: true,
++                urgent,
+                 messages: Some(messages),
+             })
+             .await?
+@@ -63,14 +65,15 @@
+     ) -> Result<SendMessageResponse, ServiceError> {
+         use send_message_response::Response;
+ 
+-        let (destination, ephemeral, messages) = messages.into_parts()?;
++        let (destination, ephemeral, urgent, messages) =
++            messages.into_parts()?;
+         let response =
+             MessagesAnonymousClient::new(self.grpc.unauthenticated())
+                 .send_single_recipient_message(
+                     SendSealedSenderMessageRequest {
+                         destination: Some(destination.into()),
+                         ephemeral,
+-                        urgent: true,
++                        urgent,
+                         messages: Some(messages),
+                         authorization: Some(
+                             send_sealed_sender_message_request::Authorization::UnidentifiedAccessKey(
+@@ -171,13 +174,16 @@
+ impl OutgoingPushMessages {
+     fn into_parts(
+         self,
+-    ) -> Result<(ServiceId, bool, IndividualRecipientMessageBundle), ServiceError>
+-    {
++    ) -> Result<
++        (ServiceId, bool, bool, IndividualRecipientMessageBundle),
++        ServiceError,
++    > {
+         let OutgoingPushMessages {
+             destination,
+             timestamp,
+             messages,
+             online,
++            urgent,
+         } = self;
+         let messages = messages
+             .into_iter()
+@@ -220,6 +226,7 @@
+         Ok((
+             destination,
+             online,
++            urgent,
+             IndividualRecipientMessageBundle {
+                 timestamp,
+                 messages,
