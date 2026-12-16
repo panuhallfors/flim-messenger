@@ -4,10 +4,10 @@ slug: linking
 title: Linking to a Signal account
 kind: product
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
-  server: accepted
+  server: implementing
   site: accepted
 created: 2026-12-13
 amends: []
@@ -58,7 +58,7 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Written: linking directly, and finishing a link from a reply someone else collected. Not yet run against a test account.
 
 ### ios
 
@@ -70,7 +70,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### server
 
-- Tests: none yet
+- Tests (`servers/link-helper`, 2026-12-14, pass): `d008_the_reply_is_handed_over_once_to_the_holder_of_the_token`, `d008_the_newest_address_is_given`.
+- 2026-12-14: the helper got a linking address from Signal, from a development machine. Not yet checked from a data centre.
+- Not yet: pairing with the page, limits per source address.
 
 ### site
 
@@ -80,3 +82,4 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-14: core and server implementing: the first slice, to check the assumptions above

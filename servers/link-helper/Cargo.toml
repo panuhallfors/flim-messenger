@@ -1,0 +1,28 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[package]
+name = "link-helper"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# Its own workspace: it is built and released apart from the core.
+[workspace]
+
+[dependencies]
+axum = "0.8"
+base64 = "0.22"
+futures = "0.3"
+prost = "0.14"
+rand = "0.9"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+reqwest-websocket = "0.6"
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
