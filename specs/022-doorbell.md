@@ -5,7 +5,7 @@ title: Doorbell notifications and push relay
 kind: product
 status:
   core: accepted
-  ios: accepted
+  ios: implementing
   android: deferred
   server: accepted
 created: 2026-12-13
@@ -58,7 +58,7 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Proof extension written; not compiled. Waiting for the Mac and an iPhone: a push starts it and it stays connected for 20 seconds.
 
 ### android
 
@@ -74,3 +74,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: added waiting for the title of a voice message
 - 2026-12-13: removed assumptions about force-quitting
 - 2026-12-13: accepted
+- 2026-12-14: ios implementing: the first slice, to check the assumptions above

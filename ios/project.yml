@@ -1,0 +1,79 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# `xcodegen generate` makes Flim.xcodeproj from this. See README.md.
+name: Flim
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_INCLUDE_PATHS: $(SRCROOT)/Generated
+
+targetTemplates:
+  CoreUser:
+    platform: iOS
+    dependencies:
+      - framework: build/FlimCore.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+
+targets:
+  Flim:
+    type: application
+    templates: [CoreUser]
+    sources: [Flim, Shared, Generated/flim_core.swift]
+    dependencies:
+      - target: NotificationService
+    info:
+      path: build/Flim-Info.plist
+      properties:
+        CFBundleDisplayName: Flim
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, fi]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    entitlements:
+      path: build/Flim.entitlements
+      properties:
+        aps-environment: development
+        com.apple.security.application-groups: [group.me.flim]
+        keychain-access-groups: ["$(AppIdentifierPrefix)me.flim.shared"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.flim
+
+  NotificationService:
+    type: app-extension
+    templates: [CoreUser]
+    sources: [NotificationService, Shared, Generated/flim_core.swift]
+    info:
+      path: build/NotificationService-Info.plist
+      properties:
+        CFBundleDisplayName: Flim
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, fi]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    entitlements:
+      path: build/NotificationService.entitlements
+      properties:
+        com.apple.security.application-groups: [group.me.flim]
+        keychain-access-groups: ["$(AppIdentifierPrefix)me.flim.shared"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.flim.notifications
