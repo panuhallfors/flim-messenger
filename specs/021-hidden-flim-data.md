@@ -49,7 +49,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 - Tests (2026-12-14, pass): `d021_a_hidden_message_shows_nothing_and_marks_a_flim_user`, `d021_a_visible_message_with_the_field_is_an_ordinary_message`, `d021_newer_parts_are_skipped_and_wrong_fields_ignored`.
 - The field is number 3546 of `DataMessage`.
-- Waiting for test accounts: that official apps show nothing, and the largest message accepted.
+- 2026-12-16, one iPhone account, messages to its own Note to Self: a hidden message showed nothing on the iPhone or in Signal Desktop. A message to oneself arrives as a sync message, so this is weaker evidence than a message from another person. Android not checked.
+- 2026-12-16: Signal accepted a hidden message carrying 64 KiB in the field and refused 96 KiB. The limit of 32 KiB in the design is within what it accepts.
+- Still to check: a message from another person's account, and Android.
 - Not yet: automatic answers, the 90-day rule, groups where everyone uses Flim.
 
 ## History

@@ -48,7 +48,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- 2026-12-14: Signal answered a linking connection from a client calling itself Flim. Linking and messaging under that name are still to be checked with test accounts.
+- 2026-12-14: Signal answered a linking connection from a client calling itself Flim.
+- 2026-12-16, with one iPhone account (also linked to Signal Desktop), through the command-line tool: linking as "Flim test" worked; a message sent from Flim appeared on the iPhone and Desktop, and a message written there arrived in Flim. Not yet checked: messages to and from another person's account.
 
 ### ios
 

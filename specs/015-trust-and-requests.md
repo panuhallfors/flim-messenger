@@ -42,7 +42,8 @@ Check these on real devices or services as soon as the code allows, before build
 ### core
 
 - Tests (2026-12-14, pass): `d015_a_blocked_sender_is_not_stored`, `d015_the_list_is_not_replaced_before_it_has_arrived`.
-- Waiting for test accounts: whether accepting, blocking and unblocking take effect in Signal.
+- 2026-12-16: asking the main device for the block list and reading its answer worked (one entry).
+- Waiting for a second test account: whether accepting, blocking and unblocking take effect in Signal.
 
 ### ios
 
