@@ -40,7 +40,7 @@ Settings › "Unlink this device" explains what is removed and asks to confirm. 
 2. removes itself from the Signal account
 3. erases all local data and keys, and returns to the welcome screen
 
-If step 2 cannot be done because there is no connection, the erasing still happens, and the user is told to check Signal's list of linked devices. If step 1 cannot be done, Flim keeps only what it needs for removing the registration, and does it as soon as there is a connection. A Flim transcription account is signed out as well.
+If step 2 cannot be done because there is no connection, the erasing still happens, and the user is told to check Signal's list of linked devices. If step 1 cannot be done, Flim keeps only what it needs for removing the registration, and does it as soon as there is a connection. The transcription invitation code is not part of that: it is erased with the other keys.
 
 ### Unlinked from elsewhere
 
@@ -65,3 +65,4 @@ _(none)_
 - 2026-12-13: first write
 - 2026-12-13: gave the time after which Signal unlinks an unused device
 - 2026-12-13: the relay registration is removed also when Flim is unlinked from elsewhere, or later if there is no connection
+- 2026-12-16: unlinking drops the local Flim transcription invitation code; there is no server sign-out (decision 027)

@@ -47,10 +47,10 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 023 | [voice-brief](023-voice-brief.md) | accepted | accepted | deferred | — | — | Every voice message gets a title and summary, with the transcript a tap away; the sender's version is shared, hidden to Flim users and as a reply to others | [design](023-voice-brief.design.md) |
-| 024 | [transcription-setup](024-transcription-setup.md) | accepted | accepted | deferred | — | — | The user chooses Flim, a server of their own or this device; asked once after linking and once on the first voice message | [design](024-transcription-setup.design.md) |
+| 024 | [transcription-setup](024-transcription-setup.md) | accepted | accepted | deferred | — | — | The user chooses this device (recommended), a server of their own or Flim; asked once after linking and once on the first voice message | [design](024-transcription-setup.design.md) |
 | 025 | [custom-server-transcription](025-custom-server-transcription.md) | accepted | — | — | — | — | Transcribe and summarise through any OpenAI-compatible service the user names | [design](025-custom-server-transcription.design.md) |
 | 026 | [on-device-transcription](026-on-device-transcription.md) | accepted | accepted | deferred | — | — | Transcribe and summarise with the phone's own models; nothing leaves the device | [design](026-on-device-transcription.design.md) |
-| 027 | [flim-transcription](027-flim-transcription.md) | accepted | — | — | accepted | — | EU-hosted service with email accounts and promo plans; keeps no audio or text | [design](027-flim-transcription.design.md) |
+| 027 | [flim-transcription](027-flim-transcription.md) | accepted | — | — | accepted | — | EU-hosted ZDR service by invitation code; keeps no audio or text | [design](027-flim-transcription.design.md) |
 
 ## Wider release
 

@@ -20,7 +20,7 @@ Flim is an independent, open-source messenger for people who already have a Sign
 - [ ] Flim says plainly that it is independent of Signal, and does not use Signal's logo or present itself as Signal.
 - [ ] Anyone who gets Flim can also get the complete source of the version they have, including Flim's servers, under AGPL-3.0.
 - [ ] Flim sends no analytics, usage data or automatic crash reports.
-- [ ] Flim never charges for access to Signal. Anything paid is for Flim's own transcription service.
+- [ ] Flim never charges for access to Signal.
 - [ ] Flim's servers never receive message content, with one exception: voice messages and chat context, when the user has chosen Flim's own transcription service.
 
 ## Non-goals
@@ -49,3 +49,4 @@ Design: none
 
 - 2026-12-13: proposed
 - 2026-12-13: blocking and the list of blocked people are in Flim too (decisions 015, 019)
+- 2026-12-16: removed paid Flim transcription from the baseline (decision 027)

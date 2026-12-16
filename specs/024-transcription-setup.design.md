@@ -18,11 +18,11 @@ Boards: S05, S29, S61–S67. The contract all methods follow is in decision 023.
 
 Settings › Transcription opens the choice:
 
-| Method             | What the user is told                                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Flim**           | Flim's own service in the EU. The voice message and a few messages around it are sent there, and nothing is kept afterwards. |
-| **Custom server**  | A service you choose. The voice message and a few messages around it are sent there. Only use a service you trust.           |
-| **On this device** | Nothing leaves the phone. Quality is lower.                                                                                  |
+| Method             | What the user is told                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **On this device** | What Flim recommends. Nothing leaves the phone, so the voice message stays private. Quality depends on your phone's capabilities.                         |
+| **Custom server**  | A service you choose. The voice message and a few messages around it are sent there. Only use a service you trust.                                        |
+| **Flim**           | Flim's own service in the EU, with strict zero-data retention. The voice message and a few messages around it are sent there, and nothing is kept. Available only with an invitation code. |
 
 All three also say that this includes voice messages other people send to you.
 
@@ -30,31 +30,23 @@ All three also say that this includes voice messages other people send to you.
 - The method in use is marked, and tapping it shows its finished setup.
 - Switching keeps the other methods' setup.
 
-### Flim (S62–S65)
+### On this device
 
-1. **Email.**
-2. **Code** sent to it. A new one can be requested. A new address makes an account, and an existing one signs in.
-3. **Plan.** A promo code gives a free plan. Subscription and "Restore purchases" are visible but disabled, with "Coming later." A refused code says why.
-4. **Account:** email, plan, usage today, sign out, delete account.
-
-- An account that already has a plan skips step 3.
-- Leaving before a plan is in place does not turn the method on. Returning continues at step 3.
-- The account is the email address, and has nothing to do with the Signal account. The screen says so.
-- Signing out turns the method off.
+- Turned on with one confirmation, after the note that quality depends on the phone's capabilities.
+- If the phone cannot do it, the choice is disabled with the reason from decision 026. If the phone is still preparing, it says so.
 
 ### Custom server (S66, S67)
 
-The screen first explains, for someone who has never done this: Flim needs an account at a service that can listen to a voice message and write a short summary. Any service that works like OpenAI's is fine.
+The screen first explains, for someone who has never done this: Flim needs an account at a service that can listen to a voice message and write a short summary. Any service with an OpenAI-compatible API is fine.
 
 1. Open the service's page for **API keys**, create one, and paste it here. It is usually shown only once.
 2. Paste the **address** of its API.
 3. Copy the names of two **models**: one that listens and one that writes.
 
-| Example            | Where the key is                          | Address                        |
-| ------------------ | ----------------------------------------- | ------------------------------ |
-| OpenAI             | platform.openai.com/api-keys              | `https://api.openai.com/v1`    |
-| Cortecs (European) | cortecs.ai › Credentials › Create API key | `https://api.cortecs.ai/v1`    |
-| OpenRouter         | openrouter.ai/keys                        | `https://openrouter.ai/api/v1` |
+| Example            | Where the key is                          | Address                     |
+| ------------------ | ----------------------------------------- | --------------------------- |
+| Berget             | console.berget.ai                         | `https://api.berget.ai/v1`  |
+| Cortecs (European) | cortecs.ai › Credentials › Create API key | `https://api.cortecs.ai/v1` |
 
 - One address and one key cover both jobs. If the user gives a different address for the summary, a second key field appears, set to "same key". Nothing suggests that one company's key is sent to another unless the user chooses that.
 - A saved key is never shown again in full.
@@ -63,10 +55,15 @@ The screen first explains, for someone who has never done this: Flim needs an ac
   - It fails: the fields stay, and the reason is shown with decision 023's texts. An earlier working setup stays in use.
   - Leaving the screen cancels the check.
 
-### On this device
+### Flim (S62–S65)
 
-- Turned on with one confirmation, after the note about quality.
-- If the phone cannot do it, the choice is disabled with the reason from decision 026. If the phone is still preparing, it says so.
+1. **Invitation code.** The user pastes it. A check confirms it with Flim's service (decision 027) and does not send a voice message.
+2. **In use:** the method is on. The screen can remove the code, which turns the method off.
+
+- An unknown code and a revoked one are told apart, and the method stays off.
+- A saved code is never shown again in full.
+- Leaving before the check succeeds does not turn the method on.
+- There is no email account, plan, or purchase.
 
 ### Asking after linking (S05)
 
@@ -82,7 +79,7 @@ The screen first explains, for someone who has never done this: Flim needs an ac
 
 ## Platform notes
 
-- Keys and the Flim session are kept in the Keychain or Keystore, never in ordinary settings. Two keys are stored separately.
+- Keys and the Flim invitation code are kept in the Keychain or Keystore, never in ordinary settings. Two custom-server keys are stored separately.
 - None of this is synced to the Signal account.
 
 ## Open issues
@@ -93,3 +90,5 @@ _(none)_
 
 - 2026-12-13: first write
 - 2026-12-13: after setup, older voice messages get a summary only on request
+- 2026-12-16: on this device first and recommended; Berget then Cortecs as examples; Flim by invitation code only; no plans or in-app sales
+- 2026-12-16: an unknown invitation code and a revoked one are told apart; a saved code is not shown again in full

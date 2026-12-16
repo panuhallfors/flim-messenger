@@ -165,6 +165,9 @@ Where a board and a decision disagree, the decision wins. Each screen's behaviou
 - S40, S41: no Mute (015, 014)
 - S55, S56: no call length (018)
 - S29 "Own messages - variant A+D (dark)" is an earlier study, not a screen
+- S61: method order and copy (024: on this device first and recommended, then custom, then Flim)
+- S62–S65: Flim setup is an invitation code, not email, plan or purchases (024, 027)
+- S66: custom-server examples are Berget then Cortecs (024)
 
 ## Platform notes
 
@@ -180,3 +183,4 @@ _(none)_
 - 2026-12-13: first write
 - 2026-12-13: updated the lists of missing and outdated boards
 - 2026-12-14: removed the glass fallback for iOS versions below 26, which Flim does not support (decision 004)
+- 2026-12-16: S61, S62–S65 and S66 differ from decisions 024 and 027 until redrawn

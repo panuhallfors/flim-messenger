@@ -80,7 +80,7 @@ The reviewer cannot use Flim without a Signal account on a phone. The notes ther
 - an explanation that Flim is independent, open source, and links as an extra device
 - Signal's written answer, if there is one
 
-Accounts for Flim's transcription service can be deleted in the app (decision 027), as Apple requires of apps with accounts.
+Flim's transcription service has no account in the app (decision 027), so there is nothing to delete for it under Apple's account rules.
 
 ## Platform notes
 
@@ -97,3 +97,4 @@ _(none)_
 
 - 2026-12-13: first write
 - 2026-12-13: the licence check moved to decision 002
+- 2026-12-16: reviewer notes no longer mention deleting a Flim transcription account (decision 027)

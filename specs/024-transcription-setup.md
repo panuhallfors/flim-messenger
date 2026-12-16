@@ -15,12 +15,12 @@ amends: []
 
 ## Intent
 
-The user chooses where voice messages become text: Flim's own service, a server they name, or their phone. Flim asks once after linking, and makes setup easy to find when it is missing.
+The user chooses where voice messages become text: their phone, a server they name, or Flim's own service. Flim recommends the phone, asks once after linking, and makes setup easy to find when it is missing.
 
 ## Acceptance
 
 - [ ] Settings has Transcription as its first choice, showing which method is in use.
-- [ ] Before choosing, the user sees in plain words where the audio and the surrounding messages go with each method.
+- [ ] Before choosing, the user sees in plain words where the audio and the surrounding messages go with each method, and that the phone is what Flim recommends.
 - [ ] A method is used only after its setup is finished. Switching back to an earlier one does not need its setup again.
 - [ ] A person who has never used an API can set up a server of their own by following the screen, and a check shows that it works before it is used.
 - [ ] If the phone cannot do it itself, that choice is still visible and says why.
@@ -31,7 +31,6 @@ The user chooses where voice messages become text: Flim's own service, a server 
 
 - How each method works (decisions 025–027).
 - Using a method without choosing it. There is no default.
-- Buying a subscription in the app. It is shown as coming later.
 
 Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 
@@ -53,3 +52,4 @@ Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-16: on this device first and recommended; Flim behind an invitation code; no subscriptions or in-app sales

@@ -13,22 +13,23 @@ permalink: /summaries/privacy/
 
 <h2>The short version</h2>
 <p>
-  We keep what the account needs (your email and plan state). We keep IP
-  addresses for rate limiting and troubleshooting for <strong>30 days</strong>,
-  not linked to message content. We do <strong>not</strong> keep voice audio,
-  chat context, transcripts, titles, or summaries after the request finishes.
+  Access is by invitation code. We store a hash of each code, not the code
+  itself, and we do not collect email addresses. We keep IP addresses for rate
+  limiting and troubleshooting for <strong>30 days</strong>, not linked to
+  message content. We do <strong>not</strong> keep voice audio, chat context,
+  transcripts, titles, or summaries after the request finishes (strict
+  zero-data retention).
 </p>
 
 <h2>What we store</h2>
 <ul>
-  <li><strong>Account email</strong> — so we can send sign-in codes and recognise your account. Kept while the account exists.</li>
-  <li><strong>Session, plan, allowance, promo redemptions</strong> (and later store-purchase references if those ship) — kept while needed for the account.</li>
+  <li><strong>Hashes of invitation codes</strong>, and whether each is revoked — so the service can accept or refuse a code. A revoked hash is kept so that code stays revoked. If a hash is removed, daily backups drop it within 14 days.</li>
   <li><strong>IP addresses</strong> — for rate limiting and troubleshooting, retained about 30 days, not tied to message contents.</li>
 </ul>
 
 <p>
-  The account data above is backed up every day. Backups are kept for 14 days, so
-  a deleted account is gone from them after that.
+  Invitation-code hashes are backed up every day. Backups are kept for 14 days,
+  so a removed hash is gone from them after that.
 </p>
 
 <h2>What we process but do not keep</h2>
@@ -44,23 +45,23 @@ permalink: /summaries/privacy/
 <p>
   Processing stays in the EU as far as this service is concerned: hosting and
   database on UpCloud in Finland; inference through Cortecs with EU-only
-  routing.
+  routing and providers that neither store the content nor train on it.
 </p>
 
 <h2>Sub-processors</h2>
 <ul>
   <li><strong>UpCloud</strong> — hosting and managed database (Finland).</li>
   <li><strong>Cortecs</strong> — EU-routed transcription and summary models.</li>
-  <li><strong>Resend</strong> — sending sign-in emails.</li>
 </ul>
 
 <h2>Your rights</h2>
 <p>
-  You can ask for access, correction, or deletion of account data, and lodge a
-  complaint with a supervisory authority. Contact
+  You can ask for access, correction, or deletion of data we hold about an
+  invitation code, and lodge a complaint with a supervisory authority. Contact
   <a href="mailto:{{ site.contactEmail }}">{{ site.contactEmail }}</a>.
-  Deleting the account removes the stored account fields; IP logs age out on the
-  30-day schedule.
+  Revoking a code stops it working and keeps the hash so it stays revoked.
+  You can ask for that hash to be removed. IP logs age out on the 30-day
+  schedule. Removing the method in the app forgets the code on your phone only.
 </p>
 
 <p>

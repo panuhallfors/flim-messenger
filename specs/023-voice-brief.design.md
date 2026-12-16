@@ -146,9 +146,9 @@ The same place shows one short line, sometimes a second with more detail, and on
 | No method in use  | Transcription isn't set up.                                                                    | Set up (decision 024) |
 | No answer         | Couldn't reach the transcription service.                                                      | Try again             |
 | Service fault     | The transcription service failed.                                                              | Try again             |
-| Allowance used up | Flim: says that a larger plan is needed. Own server: says that the key's allowance is used up. | Try again             |
+| Allowance used up | Own server: says that the key's allowance is used up.                                          | Try again             |
 | Too many requests | Too many requests. Try again shortly.                                                          | Try again             |
-| Sign-in refused   | Sign-in was refused.                                                                           | Try again             |
+| Sign-in refused   | Own server: sign-in was refused. Flim: the invitation code was refused.                        | Try again             |
 | Wrong settings    | The transcription settings look wrong.                                                         | Try again             |
 | Unusable answer   | The transcription service replied in an unexpected way.                                        | Try again             |
 
@@ -185,3 +185,5 @@ _(none)_
 - 2026-12-13: sharing by itself ends 1 minute after sending, and recipients wait that long; added "No brief"; notifications wait for the title (decision 020)
 - 2026-12-13: the question about visible summaries comes with the ready summary, and again until answered; nothing visible is sent before that
 - 2026-12-13: new voice messages up to a month old get summaries when Flim opens, others on request; texts are cut at 40 and 170 characters, also in the visible reply
+- 2026-12-16: allowance used up applies only to a custom server; Flim has no plans (decision 027)
+- 2026-12-16: a refused Flim invitation code is not described as sign-in
