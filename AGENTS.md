@@ -17,7 +17,7 @@ licensing/   # permissions for the App Store (decision 030)
 website/     # flim.me (decision 028)
 ```
 
-A directory is created when the first decision that needs it is implemented. `MAINTENANCE.md` lists the chores to do every now and then; update its dates when you do one. A component may have its own `AGENTS.md` with conventions for its language; follow it there.
+A directory is created when the first decision that needs it is implemented. `MAINTENANCE.md` lists the chores to do every now and then; update its dates when you do one. `MANUAL-TESTS.md` lists the checks that need a person, a phone or a second account; record their results in the decisions. A component may have its own `AGENTS.md` with conventions for its language; follow it there.
 
 ## Git
 
