@@ -17,7 +17,7 @@ guard arguments.count == 4 else {
     print("usage: send-push.swift KEY.p8 KEY_ID TEAM_ID DEVICE_TOKEN [--sandbox]")
     exit(2)
 }
-let (keyPath, keyID, teamID, device) = (arguments[1], arguments[2], arguments[3], arguments[4])
+let (keyPath, keyID, teamID, device) = (arguments[0], arguments[1], arguments[2], arguments[3])
 
 func base64URL(_ data: Data) -> String {
     data.base64EncodedString()

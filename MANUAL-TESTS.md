@@ -8,13 +8,13 @@ For now there is one iPhone and one Signal account (also linked to Desktop). The
 
 ## What you need for parts A to D
 
-| Need | Notes |
-|---|---|
-| Paid Apple Developer account | For push, the Ad Hoc export and the identifiers. Put the team id in `ios/Local.xcconfig`. |
-| Mac with Xcode, and a cable to the iPhone | The iPhone is registered in the team and has Developer Mode on. |
-| An APNs key | Made in the developer portal (Keys, Apple Push Notifications service). Keep the `.p8` file in `.secrets/`. Claude never opens it, so you run `send-push.swift` yourself. |
-| The iPhone with the Signal account | Use a test account, never a personal one. Signal allows five linked devices. Desktop and the CLI's "Flim test" already use two. Unlink "Flim test" with `cli unlink` if you run out. |
-| The same iPhone must not hold a personal Flim | Decision 005. |
+| Need                                          | Notes                                                                                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Paid Apple Developer account                  | For push, the Ad Hoc export and the identifiers. Put the team id in `ios/Local.xcconfig`.                                                                                            |
+| Mac with Xcode, and a cable to the iPhone     | The iPhone is registered in the team and has Developer Mode on.                                                                                                                      |
+| An APNs key                                   | Made in the developer portal (Keys, Apple Push Notifications service). Keep the `.p8` file in `.secrets/`. Claude never opens it, so you run `send-push.swift` yourself.             |
+| The iPhone with the Signal account            | Use a test account, never a personal one. Signal allows five linked devices. Desktop and the CLI's "Flim test" already use two. Unlink "Flim test" with `cli unlink` if you run out. |
+| The same iPhone must not hold a personal Flim | Decision 005.                                                                                                                                                                        |
 
 **Never upload anything to Apple** (decision 030's lock is closed). In Xcode, choose **Export**, never **Upload**.
 
@@ -25,20 +25,24 @@ A phone cannot scan its own screen, so the app links through the link helper (de
 Once, on the Mac: `brew install qrencode`.
 
 1. Make a small server at UpCloud (Debian or Ubuntu, the smallest size; the same kind as for `check-signal.sh`). On it, as root, install the build tools once:
+
    ```sh
-   apt-get update && apt-get install -y build-essential cmake curl
+    apt-get update && apt-get install -y build-essential cmake curl
    ```
+
    Then, from the repository on the Mac, as a normal account on that server:
-   ```sh
-   servers/link-helper/run-temporary.sh USER@SERVER
-   ```
+
    It copies the helper into that account's home, builds it (a few minutes) and starts it. It prints the address to type into the app. If the phone cannot reach it, open port 8787 in the server's firewall.
+
 2. In the app, under **Signal is on this phone**, type that address and tap **Link through a link helper**.
 3. The app shows the code as text. Tap **Copy code**. On the Mac, with Handoff on (Universal Clipboard), run:
+
    ```sh
-   pbpaste | qrencode -t ANSIUTF8
+    pbpaste | qrencode -t ANSIUTF8
    ```
+
    A QR code appears in the terminal. The code changes every 45 seconds. Copy again if it has expired.
+
 4. On the iPhone, open Signal, Settings, Linked Devices, Link New Device, and scan the QR code on the Mac screen. Confirm in Signal.
 5. Go back to Flim. It finishes the link by itself. Signal's reply waits at the helper, and it must be picked up within about 4 minutes.
 
@@ -54,10 +58,10 @@ Assumption: the core and its encrypted database build into an iOS app, with no O
 
 1. `brew install xcodegen protobuf cmake`, then in `ios/`:
    ```sh
-   cp Local.xcconfig.example Local.xcconfig     # once; edit in the team id
-   scripts/build-core.sh
-   xcodegen generate
-   open Flim.xcodeproj
+    cp Local.xcconfig.example Local.xcconfig     # once; edit in the team id
+    scripts/build-core.sh
+    xcodegen generate
+    open Flim.xcodeproj
    ```
 2. Pick the iPhone and press Run.
 3. Link the app as described above. Allow notifications when asked.
@@ -71,22 +75,25 @@ Assumption: the core and its encrypted database build into an iOS app, with no O
 Assumption: the notification extension fetches and shows the real message inside iOS's memory limit. If it does not, decisions 020 and 022 break (they promise the real sender and text).
 
 Set up:
+
 1. Run the app from Xcode once, then **stop it and start it again from the home screen**. A debugger changes the limits.
-2. Force-quit the app (swipe it away). The push must start the extension, not the app.
-3. In the app, copy the **Push token**. It is a push address: do not paste it into the chat, a commit or a file in the repo.
-4. In Xcode, run the app (not the extension) with the **Run** button, so the token is the *sandbox* one. For the Ad Hoc build in part D, leave out `--sandbox`.
+2. With the app open, long-press the **Push token** (a long string of letters and digits) and copy it. It is the address Apple uses to reach this app on this phone, and `send-push.swift` needs it to send the test push. It is private: do not paste it into the chat, a commit or a file in the repo. Paste it only into the command below. With Handoff on, a copy on the phone pastes on the Mac.
+3. **Then** force-quit the app (swipe it away). The push must start the extension, not the app. A swiped-away app still gets its notification extension run for a visible push like this one.
+4. Which Apple push service the token belongs to depends on how the app was installed. A build run from Xcode uses the **sandbox** service, so add `--sandbox` to the command. An Ad Hoc build (part D) uses the production service, so leave `--sandbox` out, and use the token that build shows (it is a different one).
 
 Push command, in a terminal on the Mac (you run it, Claude does not):
+
 ```sh
 swift ios/scripts/send-push.swift .secrets/KEY.p8 KEY_ID TEAM_ID DEVICE_TOKEN --sandbox
 ```
+
 It should answer `200`.
 
 Cases, one at a time. Open the app after each and read **Measurements**. The line is `push: N envelopes, M new, queue emptied …, ran S s, peak P MB`.
 
-| Case | How |
-|---|---|
-| One message | From Desktop, send one message to Note to Self. Then send the push. |
+| Case         | How                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One message  | From Desktop, send one message to Note to Self. Then send the push.                                                                                             |
 | A long queue | With the app force-quit, send 50 short messages to Note to Self (in the container: `for i in $(seq 50); do cli send self "test $i"; done`). Then send the push. |
 
 **Pass:** `peak` under 20 MB in both. **Fail:** over 20 MB, or no `push:` line at all and the notification says only "New message" (iOS killed the extension). Send Claude the lines. They hold numbers only, no message content.
@@ -130,14 +137,14 @@ Then repeat part C with this build.
 
 Not possible with one account and one phone. Do these when you have a second test account, an Android phone or a larger group.
 
-| Check | Decision | Needs |
-|---|---|---|
-| Accept, block and unblock reach Signal: the other person is not told, and sees what an official app would show | 015 | A second account. `cli accept`, `cli block`, `cli unblock` already exist. |
-| Hidden messages show nothing in Signal for Android | 021 | An Android phone linked to the same account. |
-| A hidden message from another person's account shows nothing | 021 | A second account. `cli hidden` sends one. |
-| Extension memory with a large group | 002 | A group with many members. Decision 002 says "large"; use the largest you can make. |
-| A linking reply that waits close to 5 minutes, on the real linking screen | 008 | The real app, later. The server and core are tested already. |
-| Smooth animation and gestures | 011 | The real app. |
-| End of a group call | 018 | Two accounts. |
-| Look of the shared reply | 023 | The real app. |
-| One week of background measurements | 020 | A usable build. Start as soon as there is one. |
+| Check                                                                                                          | Decision | Needs                                                                               |
+| -------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| Accept, block and unblock reach Signal: the other person is not told, and sees what an official app would show | 015      | A second account. `cli accept`, `cli block`, `cli unblock` already exist.           |
+| Hidden messages show nothing in Signal for Android                                                             | 021      | An Android phone linked to the same account.                                        |
+| A hidden message from another person's account shows nothing                                                   | 021      | A second account. `cli hidden` sends one.                                           |
+| Extension memory with a large group                                                                            | 002      | A group with many members. Decision 002 says "large"; use the largest you can make. |
+| A linking reply that waits close to 5 minutes, on the real linking screen                                      | 008      | The real app, later. The server and core are tested already.                        |
+| Smooth animation and gestures                                                                                  | 011      | The real app.                                                                       |
+| End of a group call                                                                                            | 018      | Two accounts.                                                                       |
+| Look of the shared reply                                                                                       | 023      | The real app.                                                                       |
+| One week of background measurements                                                                            | 020      | A usable build. Start as soon as there is one.                                      |
