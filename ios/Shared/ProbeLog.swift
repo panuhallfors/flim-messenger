@@ -28,7 +28,7 @@ enum ProbeLog {
         let entry = "\(Date().formatted(.iso8601)) \(line)\n"
         guard let url = try? file() else { return }
         let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        try? Data((old + entry).suffix(8000)).write(to: url, options: .atomic)
+        try? Data((old + entry).suffix(8000).utf8).write(to: url, options: .atomic)
     }
 
     static func read() -> String {

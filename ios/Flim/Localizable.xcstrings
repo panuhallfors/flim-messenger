@@ -1,230 +1,244 @@
 {
-  "sourceLanguage": "en",
-  "version": "1.0",
-  "strings": {
-    "proof.carry": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show this code on another screen"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "proof.carry" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show this code on another screen"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Näytä tämä koodi toisella näytöllä"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä tämä koodi toisella näytöllä"
           }
         }
       }
     },
-    "proof.copy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy code"
+    "proof.copy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy code"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopioi koodi"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopioi koodi"
           }
         }
       }
     },
-    "proof.fetch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fetch messages"
+    "proof.fetch" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch messages"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hae viestit"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hae viestit"
           }
         }
       }
     },
-    "proof.helper": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signal is on this phone"
+    "proof.helper" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal is on this phone"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signal on tässä puhelimessa"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal on tässä puhelimessa"
           }
         }
       }
     },
-    "proof.helperAddress": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Link helper address"
+    "proof.helperAddress" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link helper address"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Linkitysapurin osoite"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linkitysapurin osoite"
           }
         }
       }
     },
-    "proof.link": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Link to my Signal account"
+    "proof.link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to my Signal account"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yhdistä Signal-tiliini"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä Signal-tiliini"
           }
         }
       }
     },
-    "proof.linkHelper": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Link through a link helper"
+    "proof.linkHelper" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link through a link helper"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yhdistä linkitysapurin kautta"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä linkitysapurin kautta"
           }
         }
       }
     },
-    "proof.log": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Measurements"
+    "proof.log" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measurements"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mittaukset"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittaukset"
           }
         }
       }
     },
-    "proof.messages": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Messages"
+    "proof.messages" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viestit"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viestit"
           }
         }
       }
     },
-    "proof.pushToken": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Push token"
+    "proof.pushToken" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push token"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Push-tunniste"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push-tunniste"
           }
         }
       }
     },
-    "proof.reply": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reply to the newest chat"
+    "proof.reply" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to the newest chat"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vastaa uusimpaan keskusteluun"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vastaa uusimpaan keskusteluun"
           }
         }
       }
     },
-    "proof.scan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan with Signal"
+    "proof.scan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan with Signal"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skannaa Signalilla"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skannaa Signalilla"
           }
         }
       }
     },
-    "proof.send": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send"
+    "proof.send" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lähetä"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähetä"
           }
         }
       }
     },
-    "proof.unlink": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlink this device"
+    "proof.unlink" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlink this device"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Poista laitteen yhdistäminen"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista laitteen yhdistäminen"
           }
         }
       }
     }
-  }
+  },
+  "version" : "1.0"
 }

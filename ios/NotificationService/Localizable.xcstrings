@@ -1,22 +1,23 @@
 {
-  "sourceLanguage": "en",
-  "version": "1.0",
-  "strings": {
-    "notification.newMessage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New message"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "notification.newMessage" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New message"
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uusi viesti"
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uusi viesti"
           }
         }
       }
     }
-  }
+  },
+  "version" : "1.0"
 }

@@ -24,11 +24,15 @@ A phone cannot scan its own screen, so the app links through the link helper (de
 
 Once, on the Mac: `brew install qrencode`.
 
-1. Make a small server at UpCloud (Debian or Ubuntu, the smallest size; the same kind as for `check-signal.sh`). Then, from the repository on the Mac:
+1. Make a small server at UpCloud (Debian or Ubuntu, the smallest size; the same kind as for `check-signal.sh`). On it, as root, install the build tools once:
    ```sh
-   servers/link-helper/run-temporary.sh root@SERVER
+   apt-get update && apt-get install -y build-essential cmake curl
    ```
-   It copies the helper there, builds it (a few minutes) and starts it. It prints the address to type into the app. If the phone cannot reach it, open port 8787 in the server's firewall.
+   Then, from the repository on the Mac, as a normal account on that server:
+   ```sh
+   servers/link-helper/run-temporary.sh USER@SERVER
+   ```
+   It copies the helper into that account's home, builds it (a few minutes) and starts it. It prints the address to type into the app. If the phone cannot reach it, open port 8787 in the server's firewall.
 2. In the app, under **Signal is on this phone**, type that address and tap **Link through a link helper**.
 3. The app shows the code as text. Tap **Copy code**. On the Mac, with Handoff on (Universal Clipboard), run:
    ```sh

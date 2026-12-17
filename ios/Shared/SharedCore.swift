@@ -7,7 +7,9 @@ import Security
 /// What the app and the notification extension share: the database directory in
 /// the app group and its key in the keychain (decision 009).
 enum SharedCore {
-    enum Failure: Error {
+    // The generated core bindings declare `Error` in this target, so a bare
+    // `Error` would be that enum and this would be read as a raw-value type.
+    enum Failure: Swift.Error, Sendable {
         case noAppGroup
         case noKey
         case keychain(OSStatus)
@@ -34,15 +36,19 @@ enum SharedCore {
         return try Core(directory: directory().path(percentEncoded: false), key: key)
     }
 
-    private static let item: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "me.flim.database",
-        kSecAttrAccount: "key",
-    ]
+    // A fresh dictionary each call. A stored `[CFString: Any]` is not
+    // `Sendable`, so Swift 6 rejects it as shared mutable state.
+    private static var item: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "me.flim.database",
+            kSecAttrAccount as String: "key",
+        ]
+    }
 
     private static func storedKey() throws -> Data? {
         var query = item
-        query[kSecReturnData] = true
+        query[kSecReturnData as String] = true
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
@@ -55,8 +61,8 @@ enum SharedCore {
         let random = key.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, $0.count, $0.baseAddress!) }
         guard random == errSecSuccess else { throw Failure.keychain(random) }
         var attributes = item
-        attributes[kSecValueData] = key
-        attributes[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        attributes[kSecValueData as String] = key
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(attributes as CFDictionary, nil)
         guard status == errSecSuccess else { throw Failure.keychain(status) }
         return key

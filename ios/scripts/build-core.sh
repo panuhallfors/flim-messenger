@@ -6,6 +6,13 @@
 # interface to it. Run before `xcodegen generate`, and after the core changes.
 set -euo pipefail
 
+for tool in rustup protoc cmake xcodebuild; do
+  command -v "$tool" > /dev/null || {
+    echo "Missing: $tool. See ios/README.md (brew install xcodegen protobuf cmake)." >&2
+    exit 1
+  }
+done
+
 ios="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ios/../core"
 target="${CARGO_TARGET_DIR:-$PWD/target}"
