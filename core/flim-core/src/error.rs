@@ -22,6 +22,11 @@ pub enum Error {
     Service(Box<ServiceError>),
     #[error("linking: {0}")]
     Provisioning(Box<ProvisioningError>),
+    #[error("network: {0}")]
+    Network(Box<reqwest::Error>),
+    /// The link helper answered with this HTTP status (decision 008).
+    #[error("the link helper answered {0}")]
+    Helper(u16),
     #[error("sending: {0}")]
     Send(Box<MessageSenderError>),
     #[error("stored data: {0}")]
@@ -57,6 +62,7 @@ macro_rules! boxed {
 boxed!(
     Protocol(libsignal_protocol::SignalProtocolError),
     Service(ServiceError),
+    Network(reqwest::Error),
     Send(MessageSenderError)
 );
 

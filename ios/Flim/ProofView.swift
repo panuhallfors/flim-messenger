@@ -7,6 +7,7 @@ import SwiftUI
 struct ProofView: View {
     @Bindable var model: ProofModel
     @State private var reply = ""
+    @AppStorage("helperAddress") private var helperAddress = ""
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -17,11 +18,26 @@ struct ProofView: View {
             if model.isLinked {
                 linked
             } else if let url = model.linkingURL {
-                Section("proof.scan") {
-                    QRCode(text: url)
+                if model.codeIsForAnotherScreen {
+                    Section("proof.carry") {
+                        Text(url).font(.caption.monospaced()).textSelection(.enabled)
+                        Button("proof.copy") { UIPasteboard.general.string = url }
+                    }
+                } else {
+                    Section("proof.scan") {
+                        QRCode(text: url)
+                    }
                 }
             } else {
                 Button("proof.link") { Task { await model.link() } }
+                Section("proof.helper") {
+                    TextField("proof.helperAddress", text: $helperAddress)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("proof.linkHelper") { Task { await model.linkThroughHelper(helperAddress) } }
+                        .disabled(helperAddress.isEmpty)
+                }
             }
             Section("proof.log") {
                 Text(model.log).font(.caption.monospaced()).textSelection(.enabled)

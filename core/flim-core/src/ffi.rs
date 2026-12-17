@@ -76,6 +76,25 @@ impl Core {
         })
     }
 
+    /// Links with Signal on this phone: a link helper holds the connection
+    /// while the user is in Signal, and the code is shown on another screen
+    /// (decision 008). `helper` is the helper's address, such as
+    /// `http://192.168.1.5:8787`.
+    pub fn link_through_helper(
+        &self,
+        helper: String,
+        device_name: String,
+        observer: Box<dyn LinkObserver>,
+    ) -> Result<()> {
+        let db = self.open()?;
+        block_on(async {
+            let key = link::LinkingKey::generate();
+            let reply = link::helper_reply(&helper, &key, |url| observer.code(url)).await?;
+            key.finish(db.clone(), &reply, &device_name).await?;
+            Client::open(db)?.refresh_registration().await
+        })
+    }
+
     /// Fetches from Signal. `notification_mode` does only what the iOS
     /// notification extension may: no upkeep of the registration.
     pub fn fetch(

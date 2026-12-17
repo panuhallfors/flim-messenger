@@ -4,6 +4,7 @@ Holds Flim's linking connection while the user is in Signal (decision 008). Sess
 
 ```sh
 cargo run              # listens on 127.0.0.1:8787, or $LISTEN
+./run-temporary.sh root@SERVER   # on a throwaway server, for a phone to reach
 ./check-signal.sh      # does Signal answer from here? Also: ./check-signal.sh root@SERVER
 ```
 

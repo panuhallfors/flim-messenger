@@ -326,3 +326,74 @@ fn d008_signal_refusing_an_old_reply_is_reported_as_link_expired() {
     let other = ProvisioningError::MissingMessage;
     assert!(matches!(Error::from(other), Error::Provisioning(_)));
 }
+
+/// A helper that answers like the real one: no reply at first, the address,
+/// and then the reply. With `ended`, it has forgotten the session.
+async fn fake_helper(ended: bool) -> String {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let replies = AtomicUsize::new(0);
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buffer = vec![0_u8; 4096];
+            let read = stream.read(&mut buffer).await.unwrap();
+            let request = String::from_utf8_lossy(&buffer[..read]).to_lowercase();
+            let (status, body): (&str, &[u8]) = if request.starts_with("post /v1/sessions ") {
+                ("200 OK", br#"{"session":"s1","token":"t0k"}"#)
+            } else if !request.contains("bearer t0k") {
+                ("401 Unauthorized", b"")
+            } else if ended {
+                ("404 Not Found", b"")
+            } else if request.starts_with("get /v1/sessions/s1/address ") {
+                ("200 OK", b"an-address")
+            } else if replies.fetch_add(1, Ordering::SeqCst) == 0 {
+                ("204 No Content", b"")
+            } else {
+                ("200 OK", &[1, 2, 3])
+            };
+            let head = format!(
+                "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                body.len()
+            );
+            stream.write_all(head.as_bytes()).await.unwrap();
+            stream.write_all(body).await.unwrap();
+        }
+    });
+    address
+}
+
+#[tokio::test]
+async fn d008_the_helper_client_shows_the_code_and_returns_the_reply() {
+    use crate::link::{LinkingKey, helper_reply};
+    use std::sync::Mutex;
+
+    let helper = fake_helper(false).await;
+    let key = LinkingKey::generate();
+    let shown = Mutex::new(Vec::new());
+    let reply = helper_reply(&helper, &key, |url| shown.lock().unwrap().push(url))
+        .await
+        .unwrap();
+    assert_eq!(reply, [1, 2, 3]);
+    let shown = shown.into_inner().unwrap();
+    assert_eq!(shown.len(), 1);
+    assert!(shown[0].starts_with("sgnl://linkdevice?uuid=an-address&pub_key="));
+}
+
+#[tokio::test]
+async fn d008_a_session_the_helper_has_forgotten_is_reported_as_link_expired() {
+    use crate::{
+        Error,
+        link::{LinkingKey, helper_reply},
+    };
+
+    let helper = fake_helper(true).await;
+    let result = helper_reply(&helper, &LinkingKey::generate(), |_| {}).await;
+    assert!(matches!(result, Err(Error::LinkExpired)));
+}

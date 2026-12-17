@@ -2,6 +2,38 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "proof.carry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show this code on another screen"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näytä tämä koodi toisella näytöllä"
+          }
+        }
+      }
+    },
+    "proof.copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy code"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopioi koodi"
+          }
+        }
+      }
+    },
     "proof.fetch": {
       "localizations": {
         "en": {
@@ -18,6 +50,38 @@
         }
       }
     },
+    "proof.helper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal is on this phone"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal on tässä puhelimessa"
+          }
+        }
+      }
+    },
+    "proof.helperAddress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link helper address"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linkitysapurin osoite"
+          }
+        }
+      }
+    },
     "proof.link": {
       "localizations": {
         "en": {
@@ -30,6 +94,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yhdistä Signal-tiliini"
+          }
+        }
+      }
+    },
+    "proof.linkHelper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link through a link helper"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yhdistä linkitysapurin kautta"
           }
         }
       }

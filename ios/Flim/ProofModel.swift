@@ -23,6 +23,8 @@ final class ProofModel {
     var isLinked = false
     var isBusy = false
     var linkingURL: String?
+    /// With a link helper the code is text to carry to another screen, not a QR.
+    var codeIsForAnotherScreen = false
     var messages: [StoredMessage] = []
     var log = ""
     var failure: String?
@@ -57,12 +59,28 @@ final class ProofModel {
     }
 
     func link() async {
+        await startLinking { core, observer in
+            try core.link(deviceName: "Flim on iPhone", observer: observer)
+        }
+    }
+
+    /// For Signal on this phone: a link helper holds the connection, and the
+    /// code is shown on another screen (decision 008).
+    func linkThroughHelper(_ helper: String) async {
+        codeIsForAnotherScreen = true
+        await startLinking { core, observer in
+            try core.linkThroughHelper(helper: helper, deviceName: "Flim on iPhone", observer: observer)
+        }
+    }
+
+    private func startLinking(_ call: @escaping @Sendable (Core, LinkObserver) throws -> Void) async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
         let observer = CodeObserver { url in
             Task { @MainActor in self.linkingURL = url }
         }
-        await run { try $0.link(deviceName: "Flim on iPhone", observer: observer) }
+        await run { try call($0, observer) }
         linkingURL = nil
+        codeIsForAnotherScreen = false
     }
 
     func fetch() async {
