@@ -4,7 +4,7 @@ slug: local-notifications
 title: Background refresh and notifications
 kind: product
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -45,7 +45,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d020_a_new_message_notifies_once`, `d020_a_request_notifies_without_its_text`, `d020_a_muted_chat_and_the_chat_on_the_screen_do_not_notify`, `d020_a_message_older_than_a_day_when_first_fetched_does_not_alert_but_is_unread`, `d020_a_message_read_elsewhere_before_it_rang_does_not_ring_and_one_that_rang_is_withdrawn`, `d020_a_deleted_message_is_withdrawn`, `d020_a_reaction_to_the_users_own_message_notifies_if_turned_on_and_only_then`, `d020_a_missed_call_notifies_once_and_one_answered_elsewhere_does_not`.
+- Built: the decision of what notifies, once, written with the message it is about; a request without its text; muted chats, old messages and the chat on the screen; withdrawing a notice when its message is read, deleted or expired; reactions (if on) and missed calls.
+- Not built, so the component stays `implementing`: waiting up to 20 seconds for the title of a voice message marked "brief expected" (needs decisions 021 and 023), and a mention in a muted chat (needs the account's per-chat setting from decision 032). Background refresh scheduling, the badge and the banners are the apps'. How often refresh really runs is the prove-early measurement.
 
 ### ios
 
@@ -61,3 +63,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: the notification of a voice message from Flim waits briefly for its title
 - 2026-12-13: added measuring the background refresh
 - 2026-12-13: accepted
+- 2026-12-20: core started: what notifies

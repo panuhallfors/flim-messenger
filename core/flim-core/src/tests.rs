@@ -417,6 +417,7 @@ mod groups;
 mod local_data;
 mod logging;
 mod media;
+mod notify;
 mod safety;
 mod settings;
 

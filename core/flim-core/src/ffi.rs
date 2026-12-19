@@ -23,6 +23,7 @@ use crate::{
     link_preview::{self, Preview},
     lock::FetchLock,
     messages::{self, ChatId, Reaction, StoredMessage},
+    notify::{self, Notice},
     receive::{self, FetchReport, Limits},
     safety::{self, SafetyNumber},
     send,
@@ -624,6 +625,24 @@ impl Core {
     /// What is in force: the choice here, or else the account's.
     pub fn settings_in_force(&self) -> Result<InForce> {
         settings::in_force(&*self.open()?)
+    }
+
+    /// The notifications to show now, each given once (decision 020).
+    /// `open_chat` is the chat on the screen, whose messages do not notify.
+    pub fn notices_due(&self, open_chat: Option<String>) -> Result<Vec<Notice>> {
+        let db = self.open()?;
+        self.expire(&db)?;
+        let now = messages::now();
+        notify::tidy(&db, now)?;
+        notify::due(&db, now, open_chat.as_deref())
+    }
+
+    /// Keys of notifications shown earlier that should be removed: read on any
+    /// device, deleted, or expired.
+    pub fn notices_withdrawn(&self) -> Result<Vec<String>> {
+        let db = self.open()?;
+        self.expire(&db)?;
+        notify::withdrawn(&db)
     }
 
     /// The calls that ring now, for the quiet banner (decision 018). Flim

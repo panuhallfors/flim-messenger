@@ -114,7 +114,7 @@ impl Pair {
     }
 
     /// One of the user's own messages that is waiting to be sent.
-    fn written(&self, text: &str) -> StoredMessage {
+    pub(super) fn written(&self, text: &str) -> StoredMessage {
         send::write_text(&self.client, &self.chat(), text, None, None).unwrap()
     }
 

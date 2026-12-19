@@ -130,7 +130,11 @@ fn put_line(db: &Db, chat: &ChatId, call_id: u64, at: u64, line: &CallLine) -> R
         })?;
         return Ok(());
     }
-    crate::conversation::call_line(db, chat, at, &body, unread)
+    crate::conversation::call_line(db, chat, at, &body, unread)?;
+    if unread {
+        crate::notify::missed_call(db, chat, call_id, at)?;
+    }
+    Ok(())
 }
 
 fn chat_of(db: &Db, id: &[u8]) -> Result<Option<ChatId>> {

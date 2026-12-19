@@ -166,6 +166,18 @@ CREATE TABLE typing (
   PRIMARY KEY (chat_id, sender)
 ) WITHOUT ROWID;
 
+-- What deserves a notification, written with what it is about (decision 020).
+-- state 0 waiting to be judged, 1 shown.
+CREATE TABLE notices (
+  key TEXT PRIMARY KEY,
+  kind INTEGER NOT NULL,
+  chat_id TEXT NOT NULL,
+  message_id INTEGER,
+  emoji TEXT,
+  at INTEGER NOT NULL,
+  state INTEGER NOT NULL
+) WITHOUT ROWID;
+
 -- Search over what the messages say. The text is only here, on the phone.
 CREATE VIRTUAL TABLE message_search USING fts5(
   body, content = 'messages', content_rowid = 'id',

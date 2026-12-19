@@ -154,6 +154,14 @@ fn error_kind(error: &impl std::fmt::Debug) -> String {
 
 /// Puts a decrypted message into the database.
 pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outcome> {
+    let outcome = apply_content(db, account, content)?;
+    if let Outcome::NewMessage(message) = &outcome {
+        crate::notify::message(db, message)?;
+    }
+    Ok(outcome)
+}
+
+fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome> {
     let sender = content.metadata.sender;
     let own = ServiceId::from(account.aci());
     let sent_at = u64::try_from(content.metadata.client_timestamp.timestamp_millis()).unwrap_or(0);

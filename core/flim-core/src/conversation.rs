@@ -462,6 +462,9 @@ pub(crate) fn react(
             ],
         ),
     })?;
+    if let Some(emoji) = emoji {
+        crate::notify::reaction(db, chat, reactor, target, emoji, at)?;
+    }
     Ok(())
 }
 

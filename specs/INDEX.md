@@ -38,7 +38,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
-| 020 | [local-notifications](020-local-notifications.md) | accepted | accepted | deferred | — | — | Flim fetches when it is opened and when the OS allows, and shows its own notifications with sender and text | [design](020-local-notifications.design.md) |
+| 020 | [local-notifications](020-local-notifications.md) | implementing | accepted | deferred | — | — | Flim fetches when it is opened and when the OS allows, and shows its own notifications with sender and text | [design](020-local-notifications.design.md) |
 | 021 | [hidden-flim-data](021-hidden-flim-data.md) | implementing | — | — | — | — | One hidden field in Signal messages carries Flim detection, doorbell tokens and voice briefs | [design](021-hidden-flim-data.design.md) |
 | 022 | [doorbell](022-doorbell.md) | accepted | implementing | deferred | accepted | — | Flim senders ring the recipient through Flim's own relay, with empty pushes and no history | [design](022-doorbell.design.md) |
 

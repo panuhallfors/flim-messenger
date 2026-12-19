@@ -40,6 +40,10 @@ impl Pair {
         );
     }
 
+    pub(super) fn offer_call(&self, at: u64, id: u64) {
+        self.offer(at, id, offer::Type::OfferAudioCall);
+    }
+
     fn call_lines(&self) -> Vec<CallLine> {
         let mut found: Vec<_> = messages::recent(self.db(), 50)
             .unwrap()

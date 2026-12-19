@@ -196,6 +196,7 @@ impl Db {
                 "contacts",
                 "ringing",
                 "typing",
+                "notices",
                 "group_state",
                 "flim_peers",
                 "blocked",
