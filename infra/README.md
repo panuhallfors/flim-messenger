@@ -38,7 +38,7 @@ infra/checks/no-history.sh infra
 ## Known gaps
 
 - The load balancer has no setting for access logs in the provider version used here, so they are off unless UpCloud turns them on by default. Check this on the first apply, with the load balancer's page at UpCloud.
-- The relay's database is managed PostgreSQL, which UpCloud backs up by itself. Decision 007 wants no backups for the relay; the plan decides what exists, and it cannot be turned off here.
+- The relay's database is managed PostgreSQL, which UpCloud backs up by itself. It cannot be turned off, so `database_plan` should be the plan with the shortest retention, which is the fewest backups the platform allows.
 - The transcription database needs daily backups kept for 14 days (decision 027): check that the plan in `transcription_database_plan` keeps them that long.
 - The services connect to PostgreSQL with TLS when the address says `sslmode=require`, trusting only the authority in `database-ca` (`servers/flim-postgres`, tested against a local server with a certificate made for the test). Not tried against UpCloud's service.
 - The images are built by `servers/Dockerfile` in CI. It has not been run here (no container tool).
