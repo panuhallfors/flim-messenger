@@ -17,6 +17,11 @@ const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The exact system message (decision 025). Changing what it asks for needs a
 /// new decision.
+///
+/// This is the prompt for custom servers. Flim's own transcription service has
+/// a similar prompt of its own, `SYSTEM_MESSAGE` in
+/// `servers/transcription/src/cortecs.rs`. When one is updated, consider
+/// whether the other needs the same change.
 pub const CUSTOM_SERVER_SYSTEM_MESSAGE: &str = "Below is a transcription of a voice message from a person to another person, with optional surrounding chat context. Please create a title (maximum four words, maximum 35 characters), and a short summary (the summary should be maximum four short sentences, and maximum 20 words, and maximum 160 characters) about what is covered in the message. Write both the title and the summary in the same language as the voice message transcript. Use the same tone of voice as the sender has in the original voice message; if the original message is informal, then also write informally. Do not refer to who is the one sending the message (example: instead of saying 'The speaker likes roses', just write 'I like roses'). Only capitalize the first letter of the title (apart from names of course). If you cannot find the title, just write an empty string. If you cannot find the summary, just write an empty string. Use the chat context only to place what was said; do not invent spoken words that are not in the transcript. Reply with only a JSON object with string fields \"title\" and \"summary\", and nothing else.";
 
 /// What the user has set up for a custom server (decision 024).
