@@ -79,7 +79,7 @@ These rules are for the relay and the link helper. The transcription service has
 - Load balancer access logs are off, or exclude client addresses, paths and tokens.
 - No request tracing. Service logs contain only errors without identifiers, and are kept briefly.
 - Metrics are totals only: requests, successes and failures, latency, resource use. Nothing per token, per session or per address.
-- No database backups. A lost database means apps register again.
+- No backups of our own, and the fewest the platform allows: UpCloud backs up managed PostgreSQL whatever the plan, so the relay's database uses the plan with the shortest retention. A lost database means apps register again.
 - Only operators can reach the cluster and database.
 - CI fails if a manifest turns on access logs or adds per-request labels.
 
@@ -97,3 +97,4 @@ _(none)_
 
 - 2026-12-13: first write
 - 2026-12-13: the no-history rules are for the relay and the link helper
+- 2026-12-20: backups: the fewest the platform allows, not none

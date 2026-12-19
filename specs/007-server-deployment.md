@@ -30,7 +30,7 @@ Flim's small servers, the push relay (decision 022) and the link helper (decisio
 - A staging environment on day one.
 - Several replicas, several regions, autoscaling or guaranteed uptime.
 - Other cloud providers on day one.
-- Database backups.
+- Database backups of our own, and any retention of them beyond the fewest the platform allows.
 - What the services do: decisions 008 and 022. Flim's transcription service joins this platform with decision 027, and has its own rules for logs and backups.
 
 ## Notes
@@ -54,3 +54,4 @@ Design: [`007-server-deployment.design.md`](007-server-deployment.design.md)
 - 2026-12-13: the no-history rules are for the relay and the link helper
 - 2026-12-13: accepted
 - 2026-12-20: server built (not applied)
+- 2026-12-20: changed in place, while the server is still being built: the relay gets the fewest backups the platform allows, because UpCloud's managed PostgreSQL cannot be run without them (Valkey can, but the relay stays on SQL)
