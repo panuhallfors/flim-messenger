@@ -4,10 +4,10 @@ slug: doorbell
 title: Doorbell notifications and push relay
 kind: product
 status:
-  core: accepted
+  core: built
   ios: implementing
   android: deferred
-  server: accepted
+  server: built
 created: 2026-12-13
 amends: []
 ---
@@ -54,7 +54,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d022_registering_gives_the_relay_only_an_address_and_a_push_service`, `d022_a_chat_gets_its_own_token_only_after_registering_and_accepting`, `d022_someone_who_is_waiting_for_approval_is_given_no_token`, `d022_a_ring_sends_the_other_persons_token_and_nothing_else`, `d022_a_token_in_a_group_is_kept_for_each_member_and_rung_for_each`, `d022_muting_and_unmuting_keep_the_same_token_and_blocking_throws_it_away`, `d022_a_relay_that_forgot_us_is_registered_with_again_and_gets_the_tokens_back`, `d022_a_changed_push_address_is_sent_with_the_credential`, `d022_unlinking_takes_the_registration_away_from_the_relay`. They run against a stand-in relay that writes down what it is asked.
+- Built: registering, tokens for each chat (made only for accepted chats), the token in the hidden field, ringing after Signal has accepted a new message, muting with a start time, removing on block, decline and unlinking, registering again when the relay has forgotten.
+- Not seen: sending a message through Signal followed by a ring (the fake Signal server does not take sends); leaving a group removes its token (waits for decision 014's leaving); mutes that Signal sets (decision 032).
 
 ### ios
 
@@ -67,7 +69,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### server
 
-- Tests: none yet
+- Tests (2026-12-20, pass, `servers/relay`, against a PostgreSQL the test starts itself; Apple and Google are faked): `d022_a_ring_reaches_the_address_of_the_token_with_the_right_push_service`, `d022_the_sender_cannot_tell_a_known_token_from_an_unknown_removed_or_waiting_one`, `d022_a_token_with_a_start_time_rings_only_after_it`, `d022_a_token_can_ring_only_a_few_times_a_minute`, `d022_one_source_can_ring_only_so_much`, `d022_an_address_that_apple_or_google_refuse_is_erased_with_its_tokens`, `d022_a_failed_push_keeps_the_registration_and_is_not_tried_again`, `d022_a_new_push_address_and_unregistering_take_effect`, `d022_nobody_can_take_over_or_remove_the_token_of_another_registration`, `d022_requests_without_a_known_credential_or_with_bad_content_are_refused`, `d022_the_stored_data_has_no_record_of_who_rang_whom_or_when`.
+- Built: registration, tokens as hashes with start times, ringing with the same answer for every token, limits in memory, erasing what Apple or Google refuse, totals for the whole service only, both of Apple's push services and Google's.
+- Not seen: pushes through Apple and Google (the keys are the user's; the senders are written to Apple's and Google's documented interfaces and untested against them), the missing access log (decision 007's deployment).
 
 ## History
 
@@ -76,3 +80,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: removed assumptions about force-quitting
 - 2026-12-13: accepted
 - 2026-12-14: ios implementing: the first slice, to check the assumptions above
+- 2026-12-20: core and server built

@@ -31,6 +31,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 reqwest-websocket = "=0.6.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "time", "macros"] }
 tracing = "0.1"

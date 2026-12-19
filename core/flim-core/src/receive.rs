@@ -175,7 +175,12 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
             if sender != own
                 && let Some(data) = message.flim_data.as_deref().and_then(FlimData::read)
             {
-                messages::saw_flim_user(db, &sender, sent_at, data.doorbell_token.as_deref())?;
+                let first = messages::flim_user_seen(db, &sender)?.is_none();
+                messages::saw_flim_user(db, &sender, sent_at)?;
+                crate::automatic::arrived(db, &chat, &data, first, messages::now())?;
+                if let Some(token) = data.doorbell_token.as_deref() {
+                    crate::doorbell::remember(db, &chat, &sender.service_id_string(), token)?;
+                }
             }
             conversation::apply_data(
                 db,

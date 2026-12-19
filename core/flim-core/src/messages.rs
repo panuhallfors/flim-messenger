@@ -387,13 +387,12 @@ pub fn saw_chat(db: &Db, chat: &ChatId, timer: u32, version: u32) -> Result<()> 
 }
 
 /// Remembers that someone uses Flim (decision 021).
-pub fn saw_flim_user(db: &Db, id: &ServiceId, at: u64, token: Option<&[u8]>) -> Result<()> {
+pub fn saw_flim_user(db: &Db, id: &ServiceId, at: u64) -> Result<()> {
     db.run(|c| {
         c.execute(
-            "INSERT INTO flim_peers (service_id, last_seen, doorbell_token) VALUES (?1, ?2, ?3)
-             ON CONFLICT (service_id) DO UPDATE SET last_seen = ?2,
-             doorbell_token = COALESCE(?3, doorbell_token)",
-            params![id.service_id_string(), at as i64, token],
+            "INSERT INTO flim_peers (service_id, last_seen) VALUES (?1, ?2)
+             ON CONFLICT (service_id) DO UPDATE SET last_seen = ?2",
+            params![id.service_id_string(), at as i64],
         )
     })?;
     Ok(())

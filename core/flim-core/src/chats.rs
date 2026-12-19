@@ -89,6 +89,7 @@ pub fn accepted(db: &Db, chat: &ChatId) -> Result<()> {
 /// Removes a chat and what it holds, which is what deleting a message request
 /// does, here and on the user's other devices (decision 015).
 pub fn delete(db: &Db, chat: &ChatId) -> Result<()> {
+    crate::doorbell::forget(db, chat)?;
     let id = chat.to_text();
     db.atomically(|c| {
         c.execute("DELETE FROM reactions WHERE chat_id = ?1", [&id])?;

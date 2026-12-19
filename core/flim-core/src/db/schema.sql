@@ -260,8 +260,34 @@ CREATE TABLE drafts (chat_id TEXT PRIMARY KEY, body TEXT NOT NULL) WITHOUT ROWID
 
 CREATE TABLE flim_peers (
   service_id TEXT PRIMARY KEY,
-  last_seen INTEGER NOT NULL,
-  doorbell_token BLOB
+  last_seen INTEGER NOT NULL
+) WITHOUT ROWID;
+
+-- The doorbell (decision 022). The tokens this device made, one for each chat:
+-- state 0 to set at the relay, 1 there, 2 to remove and forget, 3 to remove
+-- (muted for good), 4 muted and not there. start_at is when it starts to work.
+CREATE TABLE doorbell_tokens (
+  chat_id TEXT PRIMARY KEY,
+  token BLOB NOT NULL,
+  state INTEGER NOT NULL,
+  start_at INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+-- When this Flim last sent the field in a chat, and the answers waiting to go
+-- (decision 021).
+CREATE TABLE field_sent (chat_id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE automatic_answers (
+  chat_id TEXT PRIMARY KEY,
+  queued_at INTEGER NOT NULL,
+  due INTEGER NOT NULL
+) WITHOUT ROWID;
+
+-- The tokens other people gave us, for each chat and person.
+CREATE TABLE peer_tokens (
+  chat_id TEXT NOT NULL,
+  person TEXT NOT NULL,
+  token BLOB NOT NULL,
+  PRIMARY KEY (chat_id, person)
 ) WITHOUT ROWID;
 
 -- The account's block list, as the main device last sent it or Flim changed it.

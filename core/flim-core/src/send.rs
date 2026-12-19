@@ -236,7 +236,7 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
                 })
                 .collect(),
             profile_key: Some(client.account.profile_key.to_vec()),
-            flim_data: Some(FlimData::new().encode_to_vec()),
+            flim_data: Some(own_flim_data(client, &chat).await?),
             ..DataMessage::default()
         };
         let outcome = match uploaded {
@@ -244,7 +244,12 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
             Err(error) => Err(error),
         };
         match outcome {
-            Ok(timer) => messages::set_state(&client.db, message.id, MessageState::Sent, timer)?,
+            Ok(timer) => {
+                messages::set_state(&client.db, message.id, MessageState::Sent, timer)?;
+                // Only when Signal has accepted it, and only a new message
+                // rings (decision 022). A ring that fails is not repeated.
+                let _ = crate::doorbell::ring(&client.db, &chat).await;
+            }
             Err(error) if error.problem() == Some(crate::Problem::Unreachable) => {
                 if now().saturating_sub(message.sent_at) > RETRY_FOR {
                     messages::set_state(
@@ -479,10 +484,27 @@ async fn deliver(
     Ok(sent_timer)
 }
 
+/// The hidden field of a message of ours: the token of this chat if it has
+/// one, and the chat has been accepted. Strangers and blocked people learn
+/// nothing (decision 021).
+pub(crate) async fn own_flim_data(client: &mut Client, chat: &ChatId) -> Result<Vec<u8>> {
+    let mut data = FlimData::new();
+    if !crate::chats::is_request(&client.db, chat)?
+        && !crate::blocking::is_chat_blocked(&client.db, chat)?
+    {
+        data.doorbell_token = crate::doorbell::token_for_sending(&client.db, chat)?;
+        // Set at the relay before anyone is given it.
+        let _ = crate::doorbell::sync(client).await;
+    }
+    crate::automatic::sent_field(&client.db, chat, now())?;
+    Ok(data.encode_to_vec())
+}
+
 /// Sends a message with nothing to display (decision 021).
 pub async fn send_hidden(client: &mut Client, chat: &ChatId) -> Result<()> {
     let data = FlimData::new().encode_to_vec();
-    send_hidden_field(client, chat, data).await
+    send_hidden_field(client, chat, data).await?;
+    crate::automatic::sent_field(&client.db, chat, now())
 }
 
 /// Sends hidden messages of growing size, to find what Signal accepts. Returns
@@ -506,7 +528,11 @@ pub async fn probe_sizes(
     Ok(results)
 }
 
-async fn send_hidden_field(client: &mut Client, chat: &ChatId, data: Vec<u8>) -> Result<()> {
+pub(crate) async fn send_hidden_field(
+    client: &mut Client,
+    chat: &ChatId,
+    data: Vec<u8>,
+) -> Result<()> {
     let message = DataMessage {
         flim_data: Some(data),
         ..DataMessage::default()

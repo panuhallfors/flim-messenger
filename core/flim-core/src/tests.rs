@@ -410,9 +410,11 @@ mod fake_signal;
 
 mod updates;
 
+mod automatic;
 mod calls;
 mod chats;
 mod conversation;
+mod doorbell;
 mod groups;
 mod local_data;
 mod logging;

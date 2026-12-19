@@ -4,7 +4,7 @@ slug: hidden-flim-data
 title: Hidden Flim data and knowing who uses Flim
 kind: technical
 status:
-  core: implementing
+  core: built
 created: 2026-12-13
 amends: []
 ---
@@ -52,7 +52,9 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-16, one iPhone account, messages to its own Note to Self: a hidden message showed nothing on the iPhone or in Signal Desktop. A message to oneself arrives as a sync message, so this is weaker evidence than a message from another person. Android not checked.
 - 2026-12-16: Signal accepted a hidden message carrying 64 KiB in the field and refused 96 KiB. The limit of 32 KiB in the design is within what it accepts.
 - Still to check: a message from another person's account, and Android.
-- Not yet: automatic answers, the 90-day rule, groups where everyone uses Flim.
+- Tests (2026-12-20, pass): `d021_a_person_is_a_flim_user_for_90_days_after_their_latest_message_with_the_field`, `d021_a_group_uses_flim_only_if_every_other_member_does`, `d021_the_first_message_with_the_field_is_answered_once_and_the_next_is_not`, `d021_a_chat_where_the_field_was_not_sent_for_60_days_is_answered_again`, `d021_an_automatic_answer_is_never_answered`, `d021_nobody_is_answered_who_is_waiting_for_approval_or_blocked`, `d021_an_answer_in_a_group_waits_and_is_skipped_if_the_user_wrote_meanwhile`.
+- Built: the 90-day rule, the group rule, automatic answers (first message, or nothing sent for 60 days; random wait in groups; skipped if the user wrote; never answered; nothing to requests or blocked people), and the token of the chat in the field.
+- Waiting for live Signal: sending the answers (the fake server does not take sends), and the checks above with another person's account and Android. The parts for voice briefs (decision 023) are not here.
 
 ## History
 
@@ -60,3 +62,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: added working across versions
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
+- 2026-12-20: core built: the 90-day rule, automatic answers, the doorbell token

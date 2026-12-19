@@ -36,6 +36,11 @@ fn contains(db: &Db, chat: &ChatId) -> Result<bool> {
 }
 
 /// Whether a message is dropped: a blocked sender, or a blocked group.
+/// Whether a chat itself is on the list.
+pub(crate) fn is_chat_blocked(db: &Db, chat: &ChatId) -> Result<bool> {
+    contains(db, chat)
+}
+
 pub fn is_blocked(db: &Db, sender: ServiceId, chat: &ChatId) -> Result<bool> {
     Ok(contains(db, &ChatId::Contact(sender))? || contains(db, chat)?)
 }
@@ -142,6 +147,8 @@ pub async fn block(client: &mut Client, chat: &ChatId) -> Result<()> {
 
 /// Adds to the list here only: the user's other devices have told us.
 pub(crate) fn add_locally(db: &Db, chat: &ChatId) -> Result<()> {
+    // Their token goes: nobody blocked is rung for (decision 022).
+    crate::doorbell::forget(db, chat)?;
     let (kind, value) = entry(chat);
     db.run(|c| {
         c.execute(
@@ -159,6 +166,9 @@ pub async fn set_in_list(client: &mut Client, chat: &ChatId, blocked: bool) -> R
         return Err(Error::BlockedListUnknown);
     }
     let (kind, value) = entry(chat);
+    if blocked {
+        crate::doorbell::forget(&client.db, chat)?;
+    }
     client.db.run(|c| {
         let statement = if blocked {
             "INSERT OR IGNORE INTO blocked (kind, value) VALUES (?1, ?2)"

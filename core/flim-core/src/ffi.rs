@@ -11,13 +11,14 @@ use crate::{
     Problem, Result,
     account::{self, Account},
     attachments::{self, Attachment, SharedKind},
-    blocking,
+    automatic, blocking,
     calls::{self, Ringing},
     chats::{self, ChatFilter, ChatSummary, SearchResults},
     client::Client,
     contacts::{self, Contact, Title},
     conversation::{self, Receipt},
     db::{Db, DbKey},
+    doorbell::{self, PushService},
     group_state::{self, GroupState, Permissions},
     link,
     link_preview::{self, Preview},
@@ -233,6 +234,8 @@ impl Core {
             if !notification_mode {
                 let _ = contacts::import_waiting(&mut client).await;
                 let _ = crate::groups::refresh_stale(&mut client).await;
+                let _ = doorbell::sync(&mut client).await;
+                let _ = automatic::send_due(&mut client, messages::now()).await;
             }
             Ok(report)
         });
@@ -505,7 +508,10 @@ impl Core {
     pub fn send_waiting(&self) -> Result<()> {
         let db = self.open()?;
         let result = block_on(async {
-            send::send_pending(&mut self.client(db.clone())?, &self.files()).await
+            let mut client = self.client(db.clone())?;
+            send::send_pending(&mut client, &self.files()).await?;
+            // Answers to people who have just shown that they use Flim (decision 021).
+            automatic::send_due(&mut client, messages::now()).await
         });
         self.noticing(&db, result)
     }
@@ -625,6 +631,34 @@ impl Core {
     /// What is in force: the choice here, or else the account's.
     pub fn settings_in_force(&self) -> Result<InForce> {
         settings::in_force(&*self.open()?)
+    }
+
+    /// Says where the relay is. Call it at each start.
+    pub fn doorbell_configure(&self, relay_url: String) -> Result<()> {
+        doorbell::configure(&*self.open()?, &relay_url)
+    }
+
+    /// Gives the relay the push address of this phone, or the new one when it
+    /// changes. Only then does Flim give tokens to the people it writes to.
+    pub fn doorbell_register(&self, push_address: String, service: PushService) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            doorbell::register(&mut self.client(db.clone())?, &push_address, service).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// Mutes a chat for the doorbell: until a time in milliseconds, for good
+    /// (`u64::MAX`), or not at all.
+    pub fn doorbell_muted(&self, chat_id: String, until: Option<u64>) -> Result<()> {
+        doorbell::set_muted(&*self.open()?, &ChatId::parse(&chat_id)?, until)
+    }
+
+    /// Brings the relay in line with the tokens here. Call it after a fetch.
+    pub fn doorbell_sync(&self) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async { doorbell::sync(&mut self.client(db.clone())?).await });
+        self.noticing(&db, result)
     }
 
     /// The notifications to show now, each given once (decision 020).

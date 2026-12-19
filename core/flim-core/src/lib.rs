@@ -5,6 +5,7 @@
 
 pub mod account;
 pub mod attachments;
+pub mod automatic;
 pub mod blocking;
 pub mod calls;
 pub mod chats;
@@ -12,6 +13,7 @@ pub mod client;
 pub mod contacts;
 pub mod conversation;
 pub mod db;
+pub mod doorbell;
 mod error;
 mod ffi;
 pub mod flim_data;
