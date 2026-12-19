@@ -4,9 +4,11 @@
 //! The shared core of Flim (decision 002): everything that is not user interface.
 
 pub mod account;
+pub mod attachments;
 pub mod blocking;
 pub mod chats;
 pub mod client;
+pub mod contacts;
 pub mod conversation;
 pub mod db;
 mod error;

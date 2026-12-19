@@ -193,6 +193,7 @@ impl Db {
                 "waiting_changes",
                 "drafts",
                 "verified",
+                "contacts",
                 "group_state",
                 "flim_peers",
                 "blocked",

@@ -60,6 +60,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-16, command-line tool and one iPhone account: linking directly worked. Linking through the helper worked with the link finished at once, 60 seconds and 300 seconds after Signal's reply. Finishing 600 seconds after Signal's reply failed (Signal answered "invalid device verification code"). The helper now holds a reply for 4 minutes (`d008_a_reply_is_let_go_after_the_hold`), and the core reports Signal's refusal as "link expired" (`d008_signal_refusing_an_old_reply_is_reported_as_link_expired`).
 
+- 2026-12-20: after linking, the core asks the main device for the contacts and the block list (`request_contacts`, `request_list`); the contacts file is fetched and read after the fetch (`import_waiting`), and not inside the transaction that stores the message. Tests (`d010_contacts_from_the_main_device_give_the_chats_their_names`, `d010_a_contacts_file_that_is_cut_short_is_an_error_and_changes_nothing`) read a contacts file; downloading it from Signal's file server and answering from a real main device are not yet seen live.
+- Not in the core: groups and pinned and muted chats arrive from Signal's storage service, which is decision 032 and out of this run. Groups are therefore known from the first message in them (decision 014), and pins and mutes are columns waiting for 032.
 ### ios
 
 - Tests: none yet

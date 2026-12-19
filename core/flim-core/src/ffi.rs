@@ -11,8 +11,9 @@ use crate::{
     Problem, Result,
     account::{self, Account},
     blocking,
-    chats::{self, ChatFilter, ChatSummary},
+    chats::{self, ChatFilter, ChatSummary, SearchResults},
     client::Client,
+    contacts::{self, Contact, Title},
     conversation::{self, Receipt},
     db::{Db, DbKey},
     group_state::{self, GroupState, Permissions},
@@ -108,6 +109,16 @@ impl Core {
     }
 }
 
+/// What follows a link: the registration is kept up, and the main device is
+/// asked for the contacts and the block list, which arrive with the next fetch.
+async fn after_linking(db: Arc<Db>) -> Result<()> {
+    let mut client = Client::open(db)?;
+    client.refresh_registration().await?;
+    let _ = contacts::request(&mut client).await;
+    let _ = blocking::request_list(&mut client).await;
+    Ok(())
+}
+
 #[uniffi::export]
 impl Core {
     #[uniffi::constructor]
@@ -144,7 +155,7 @@ impl Core {
                 || observer.replace_account(),
             )
             .await?;
-            Client::open(db)?.refresh_registration().await
+            after_linking(db).await
         })
     }
 
@@ -166,7 +177,7 @@ impl Core {
                 observer.replace_account()
             })
             .await?;
-            Client::open(db)?.refresh_registration().await
+            after_linking(db).await
         })
     }
 
@@ -193,6 +204,7 @@ impl Core {
             // Groups that messages say have changed are read again, unless this
             // is the notification extension, which only has memory for the messages.
             if !notification_mode {
+                let _ = contacts::import_waiting(&mut client).await;
                 let _ = crate::groups::refresh_stale(&mut client).await;
             }
             Ok(report)
@@ -243,11 +255,29 @@ impl Core {
         chats::has_requests(&*self.open()?)
     }
 
-    /// What was said, newest first, also in archived chats.
-    pub fn search_messages(&self, text: String, limit: u32) -> Result<Vec<StoredMessage>> {
+    /// People, groups and what was said, also in archived chats. Nothing
+    /// leaves the phone.
+    pub fn search(&self, text: String, limit: u32) -> Result<SearchResults> {
         let db = self.open()?;
         messages::expire(&db, messages::now())?;
         chats::search(&db, &text, limit)
+    }
+
+    /// The user's contacts, from A to Z.
+    pub fn contacts(&self) -> Result<Vec<Contact>> {
+        contacts::list(&*self.open()?)
+    }
+
+    /// What a chat is called.
+    pub fn title(&self, chat_id: String) -> Result<Title> {
+        contacts::title(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    /// Asks the main device for the contacts; they arrive with a later fetch.
+    pub fn request_contacts(&self) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async { contacts::request(&mut self.client(db.clone())?).await });
+        self.noticing(&db, result)
     }
 
     /// What is known of a group: its name, members and rules.

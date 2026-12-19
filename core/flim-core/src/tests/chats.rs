@@ -158,7 +158,7 @@ async fn d010_pinned_chats_come_first_and_archived_ones_are_not_listed() {
     assert_eq!(order, [a.to_text(), b.to_text()]);
     assert!(list(&pair, ChatFilter::All)[0].pinned);
     // Search still finds what an archived chat says.
-    assert_eq!(chats::search(pair.db(), "c", 10).unwrap().len(), 1);
+    assert_eq!(chats::search_messages(pair.db(), "c", 10).unwrap().len(), 1);
     // A new message brings it back.
     pair.db()
         .run(|conn| conn.execute("UPDATE chats SET archived = 0 WHERE id = ?1", [c.to_text()]))
@@ -172,7 +172,7 @@ async fn d010_search_finds_words_whatever_their_case_and_accents() {
     pair.someone_else_writes(10, 1_000, "Tavataan kahvilla huomenna");
     pair.someone_else_writes(10, 2_000, "Café au lait");
     pair.someone_else_writes(10, 3_000, "ei liity mihinkään");
-    let found = |text: &str| chats::search(pair.db(), text, 10).unwrap();
+    let found = |text: &str| chats::search_messages(pair.db(), text, 10).unwrap();
     assert_eq!(found("KAHVI").len(), 1);
     assert_eq!(found("cafe").len(), 1);
     assert_eq!(found("huomenna tavataan").len(), 1);
@@ -198,7 +198,11 @@ async fn d010_what_expired_cannot_be_found() {
         .run(|c| c.execute("UPDATE messages SET expires_in = 1, expire_start = 1", []))
         .unwrap();
     messages::expire(pair.db(), 10_000).unwrap();
-    assert!(chats::search(pair.db(), "fleeting", 10).unwrap().is_empty());
+    assert!(
+        chats::search_messages(pair.db(), "fleeting", 10)
+            .unwrap()
+            .is_empty()
+    );
     let _ = chat;
 }
 
@@ -340,4 +344,136 @@ async fn d015_answering_a_request_on_another_device_applies_here() {
     apply(pair.db(), &pair.client.account, content).unwrap();
     assert_eq!(list(&pair, ChatFilter::All).len(), before);
     let _ = MessageKind::Text;
+}
+
+mod people {
+    use libsignal_service::proto::{ContactDetails, contact_details::Avatar};
+    use prost::Message;
+
+    use super::*;
+    use crate::{contacts, group_state};
+
+    fn contact_file(entries: &[(&str, Option<&str>, Option<&str>, usize)]) -> Vec<u8> {
+        let mut file = Vec::new();
+        for (aci, name, number, avatar) in entries {
+            let details = ContactDetails {
+                aci: Some((*aci).to_owned()),
+                name: name.map(str::to_owned),
+                number: number.map(str::to_owned),
+                avatar: (*avatar > 0).then(|| Avatar {
+                    content_type: Some("image/jpeg".into()),
+                    length: Some(*avatar as u32),
+                }),
+                ..ContactDetails::default()
+            };
+            file.extend(details.encode_length_delimited_to_vec());
+            file.extend(vec![0xAA; *avatar]);
+        }
+        file
+    }
+
+    const ANNI: &str = "00000000-0000-0000-0000-00000000000a";
+    const JUHO: &str = "00000000-0000-0000-0000-00000000000b";
+
+    #[tokio::test]
+    async fn d010_contacts_from_the_main_device_give_the_chats_their_names() {
+        let pair = pair().await;
+        let file = contact_file(&[
+            (JUHO, Some("Juho Virtanen"), Some("+358401111111"), 5),
+            (ANNI, Some("Anni"), None, 0),
+            (
+                "00000000-0000-0000-0000-00000000000c",
+                None,
+                Some("+358402222222"),
+                0,
+            ),
+        ]);
+        let found = contacts::parse(&file).unwrap();
+        assert_eq!(found.len(), 3);
+        contacts::replace(pair.db(), &found).unwrap();
+        // From A to Z, by name or else number.
+        let names: Vec<_> = contacts::list(pair.db())
+            .unwrap()
+            .into_iter()
+            .map(|contact| contact.name.or(contact.number).unwrap())
+            .collect();
+        assert_eq!(names, ["+358402222222", "Anni", "Juho Virtanen"]);
+
+        let chat = pair.someone_else_writes(0x20, 1_000, "hello");
+        assert_eq!(contacts::title(pair.db(), &chat).unwrap().name, None);
+        let chat = pair.someone_else_writes(0xb, 2_000, "hello");
+        let title = chat_title(&pair, &chat);
+        assert_eq!(title.name.as_deref(), Some("Juho Virtanen"));
+        assert_eq!(title.number.as_deref(), Some("+358401111111"));
+        // A new list replaces the old one.
+        contacts::replace(pair.db(), &[]).unwrap();
+        assert!(contacts::list(pair.db()).unwrap().is_empty());
+    }
+
+    fn chat_title(pair: &Pair, chat: &ChatId) -> contacts::Title {
+        contacts::title(pair.db(), chat).unwrap()
+    }
+
+    #[tokio::test]
+    async fn d010_a_contacts_file_that_is_cut_short_is_an_error_and_changes_nothing() {
+        let pair = pair().await;
+        contacts::replace(
+            pair.db(),
+            &contacts::parse(&contact_file(&[(ANNI, Some("Anni"), None, 0)])).unwrap(),
+        )
+        .unwrap();
+        let mut file = contact_file(&[(JUHO, Some("Juho"), None, 9)]);
+        file.truncate(file.len() - 4);
+        assert!(contacts::parse(&file).is_err());
+        assert_eq!(contacts::list(pair.db()).unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn d010_search_finds_people_and_groups_by_name_and_what_was_said() {
+        let pair = pair().await;
+        contacts::replace(
+            pair.db(),
+            &contacts::parse(&contact_file(&[
+                (JUHO, Some("Juho Virtanen"), Some("+358401111111"), 0),
+                (ANNI, Some("Anni Korhonen"), None, 0),
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+        let group = ChatId::Group([9; 32]);
+        let state = group_state::GroupState {
+            revision: 1,
+            title: "Virtanen family".into(),
+            description: String::new(),
+            timer: 0,
+            members: vec![],
+            invited: vec![],
+            requesting: vec![],
+            who_can_edit_details: group_state::Who::Members,
+            who_can_add_members: group_state::Who::Members,
+            link_access: group_state::Who::Nobody,
+            announcements_only: false,
+        };
+        group_state::update(pair.db(), &group, &state, 1_000).unwrap();
+        pair.someone_else_writes(10, 2_000, "Virtanen asked about lunch");
+
+        let found = chats::search(pair.db(), "virtanen", 10).unwrap();
+        assert_eq!(found.contacts.len(), 1);
+        assert_eq!(found.contacts[0].id, JUHO);
+        assert_eq!(found.groups, [group.to_text()]);
+        assert_eq!(found.messages.len(), 1);
+        assert_eq!(
+            chats::search(pair.db(), "+3584011", 10)
+                .unwrap()
+                .contacts
+                .len(),
+            1
+        );
+        assert!(
+            chats::search(pair.db(), "  ", 10)
+                .unwrap()
+                .messages
+                .is_empty()
+        );
+    }
 }

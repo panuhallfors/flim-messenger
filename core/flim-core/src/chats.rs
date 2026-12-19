@@ -8,6 +8,7 @@ use rusqlite::{OptionalExtension, params};
 
 use crate::{
     Result,
+    contacts::{self, Title},
     db::Db,
     messages::{self, ChatId, MessageKind, StoredMessage},
 };
@@ -18,6 +19,8 @@ use crate::{
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ChatSummary {
     pub chat_id: String,
+    /// What the chat is called, from the contacts and the group.
+    pub title: Title,
     /// The chat with the user's own account: its title is "Note to Self".
     pub note_to_self: bool,
     /// When it last had anything, in milliseconds: what the list is ordered by.
@@ -171,6 +174,7 @@ pub fn list(db: &Db, own: &ServiceId, filter: ChatFilter, now: u64) -> Result<Ve
         let unread = messages::unread_in(db, &row.id)?;
         let summary = ChatSummary {
             note_to_self: row.id == own_chat,
+            title: contacts::title(db, &ChatId::parse(&row.id)?)?,
             activity: latest
                 .as_ref()
                 .map(|message| message.sent_at)
@@ -223,15 +227,68 @@ pub fn has_requests(db: &Db) -> Result<bool> {
 /// What a search found.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SearchResults {
-    /// Chats whose person or group matches, by the id shown for it.
-    pub chats: Vec<String>,
-    /// Messages, newest first.
+    /// Contacts whose name or number matches.
+    pub contacts: Vec<contacts::Contact>,
+    /// Groups whose name matches, by chat.
+    pub groups: Vec<String>,
+    /// What was said, newest first.
     pub messages: Vec<StoredMessage>,
 }
 
-/// Looks for what was said. Archived chats are included. A word typed so far
-/// finds words that start with it.
-pub fn search(db: &Db, text: &str, limit: u32) -> Result<Vec<StoredMessage>> {
+fn matches(text: &str, query: &str) -> bool {
+    query
+        .split_whitespace()
+        .all(|word| text.to_lowercase().contains(&word.to_lowercase()))
+}
+
+/// Looks for people, groups and what was said, also in archived chats. A word
+/// typed so far finds words that start with it.
+pub fn search(db: &Db, text: &str, limit: u32) -> Result<SearchResults> {
+    if text.split_whitespace().next().is_none() {
+        return Ok(SearchResults {
+            contacts: Vec::new(),
+            groups: Vec::new(),
+            messages: Vec::new(),
+        });
+    }
+    let contacts = contacts::list(db)?
+        .into_iter()
+        .filter(|contact| {
+            matches(
+                &format!(
+                    "{} {}",
+                    contact.name.as_deref().unwrap_or_default(),
+                    contact.number.as_deref().unwrap_or_default()
+                ),
+                text,
+            )
+        })
+        .collect();
+    let group_chats: Vec<String> = db.run(|c| {
+        c.prepare("SELECT chat_id FROM group_state WHERE state IS NOT NULL")?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    })?;
+    let mut groups = Vec::new();
+    for chat in group_chats {
+        let title = contacts::title(db, &ChatId::parse(&chat)?)?;
+        if title
+            .name
+            .as_deref()
+            .is_some_and(|name| matches(name, text))
+        {
+            groups.push(chat);
+        }
+    }
+    Ok(SearchResults {
+        contacts,
+        groups,
+        messages: search_messages(db, text, limit)?,
+    })
+}
+
+/// Looks for what was said.
+pub fn search_messages(db: &Db, text: &str, limit: u32) -> Result<Vec<StoredMessage>> {
     let words: Vec<String> = text
         .split_whitespace()
         .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))

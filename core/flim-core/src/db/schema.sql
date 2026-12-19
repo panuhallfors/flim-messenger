@@ -141,6 +141,13 @@ CREATE TABLE group_state (
   state TEXT
 ) WITHOUT ROWID;
 
+-- The user's contacts from the main device (decision 010).
+CREATE TABLE contacts (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  number TEXT
+) WITHOUT ROWID;
+
 -- Search over what the messages say. The text is only here, on the phone.
 CREATE VIRTUAL TABLE message_search USING fts5(
   body, content = 'messages', content_rowid = 'id',

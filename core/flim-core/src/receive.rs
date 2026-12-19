@@ -246,6 +246,15 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::Contacts(contacts)),
+            ..
+        }) => {
+            if let Some(pointer) = &contacts.blob {
+                crate::contacts::note_file(db, pointer)?;
+            }
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
             content: Some(sync_message::Content::MessageRequestResponse(response)),
             ..
         }) => {
