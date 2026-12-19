@@ -21,11 +21,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let listen = std::env::var("LISTEN").unwrap_or_else(|_| "127.0.0.1:8788".into());
     let database = std::env::var("DATABASE_URL")?;
-    let config: tokio_postgres::Config = database.parse()?;
-    let manager = deadpool_postgres::Manager::new(config, tokio_postgres::NoTls);
-    let pool = deadpool_postgres::Pool::builder(manager)
-        .max_size(8)
-        .build()?;
+    let pool = flim_postgres::pool(
+        &database,
+        std::env::var_os("DATABASE_CA_FILE")
+            .map(std::path::PathBuf::from)
+            .as_deref(),
+        8,
+    )?;
     let store = relay::store::Store::new(pool)
         .await
         .map_err(|error| error.0)?;

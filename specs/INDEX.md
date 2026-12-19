@@ -14,7 +14,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | 004 | [ios-ad-hoc-distribution](004-ios-ad-hoc-distribution.md) | — | accepted | — | — | accepted | Flim for iPhone is first given to registered testers as ad hoc builds | [design](004-ios-ad-hoc-distribution.design.md) |
 | 005 | [app-identity](005-app-identity.md) | — | accepted | deferred | — | — | Named Flim, id me.flim, own icon and splash, English and Finnish | [design](005-app-identity.design.md) |
 | 006 | [visual-language](006-visual-language.md) | — | accepted | deferred | — | — | Neutral surfaces, glass controls, one signature gradient; tokens, components and the index of reference boards | [design](006-visual-language.design.md) |
-| 007 | [server-deployment](007-server-deployment.md) | — | — | — | accepted | — | One UpCloud Kubernetes cluster, deployed with OpenTofu, for the push relay and link helper, with no history kept | [design](007-server-deployment.design.md) |
+| 007 | [server-deployment](007-server-deployment.md) | — | — | — | built | — | One UpCloud Kubernetes cluster, deployed with OpenTofu, for the push relay and link helper, with no history kept | [design](007-server-deployment.design.md) |
 | 034 | [own-sqlcipher-provider](034-own-sqlcipher-provider.md) | draft | — | — | — | — | Ask the author of the database crypto provider to state its licence, and write our own if they do not in time | [design](034-own-sqlcipher-provider.design.md) |
 
 ## Usable client

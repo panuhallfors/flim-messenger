@@ -1,0 +1,97 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# What is checked on every push (the core, the servers, the site, the
+# infrastructure) and, for the servers, which images are built. Images are
+# pushed only for a tag, with that tag as the version, never `latest`.
+name: ci
+
+on:
+  push:
+    branches: [dev, main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --all --check
+        working-directory: core
+      - run: cargo clippy --all-targets --workspace -- -D warnings
+        working-directory: core
+      - run: cargo test --workspace
+        working-directory: core
+      - run: cargo install --locked cargo-deny && cargo deny check
+        working-directory: core
+
+  servers:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        service: [relay, link-helper, transcription, flim-postgres]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo clippy --all-targets -- -D warnings
+        working-directory: servers/${{ matrix.service }}
+      - run: cargo test
+        working-directory: servers/${{ matrix.service }}
+      - run: cargo install --locked cargo-deny && cargo deny check licenses
+        working-directory: servers/${{ matrix.service }}
+
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm test && npx @11ty/eleventy
+        working-directory: website
+
+  infra:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.11
+      - run: infra/checks/test.sh
+      - run: |
+          for folder in infra/modules/service infra/modules/cluster-upcloud infra/envs/upcloud-prod; do
+            (cd "$folder" && tofu init -backend=false && tofu validate)
+          done
+      - run: tofu fmt -check -recursive infra
+
+  images:
+    needs: [servers]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [relay, link-helper, transcription]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: docker build -f servers/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:build .
+      # Scanned before it can be pushed.
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:build
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}"
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$image:build" "$image:$version"
+          docker push "$image:$version"

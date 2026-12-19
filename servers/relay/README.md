@@ -12,6 +12,7 @@ Settings, all from the environment (files are paths kept outside the repository)
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | PostgreSQL |
+| `DATABASE_CA_FILE` | the certificate authority of the database service, a file; the address then says `sslmode=require` |
 | `LISTEN` | address to listen on |
 | `TRUST_PROXY` | `1` if the reverse proxy sets `X-Forwarded-For` |
 | `APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` | Apple's push key (the same key works for both push services) |

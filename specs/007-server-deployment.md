@@ -4,7 +4,7 @@ slug: server-deployment
 title: Server deployment
 kind: technical
 status:
-  server: accepted
+  server: built
 created: 2026-12-13
 amends: []
 ---
@@ -43,10 +43,14 @@ Design: [`007-server-deployment.design.md`](007-server-deployment.design.md)
 
 ### server
 
-- Tests: none yet
+- Checks (2026-12-20, pass): `tofu validate` on `infra/modules/service`, `infra/modules/cluster-upcloud` and `infra/envs/upcloud-prod`; `tofu fmt -check`; `infra/checks/test.sh`, which passes on `infra/` and refuses seven manifests made to turn on access logs, tracing, per-request labels or log shipping. The module refuses an image without an unchangeable version tag.
+- Built: the cluster layer, the service module (rolling or recreate, `minReadySeconds`, read-only file system, no rights, a NetworkPolicy per service), the environment for the relay, the link helper and the transcription service, Secrets as examples only, `servers/Dockerfile`, and `.github/workflows/ci.yml` with the checks above and a scan of each image before it is pushed.
+- The services reach PostgreSQL over TLS with the certificate authority the operator supplies (`servers/flim-postgres`, tested against a local server with a certificate made for the test).
+- Not done: `tofu plan` or `apply` against UpCloud, an image build (no container tool here), the workflow on GitHub, and a look at the load balancer's logging at UpCloud. The managed PostgreSQL of the relay is backed up by UpCloud whatever the plan, and the plan for the transcription service has to keep daily backups for 14 days (decision 027); both need checking on the first apply.
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: the no-history rules are for the relay and the link helper
 - 2026-12-13: accepted
+- 2026-12-20: server built (not applied)

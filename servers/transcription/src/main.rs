@@ -17,11 +17,13 @@ use transcription::{
 };
 
 async fn store() -> Result<Store, Box<dyn std::error::Error>> {
-    let config: tokio_postgres::Config = std::env::var("DATABASE_URL")?.parse()?;
-    let manager = deadpool_postgres::Manager::new(config, tokio_postgres::NoTls);
-    let pool = deadpool_postgres::Pool::builder(manager)
-        .max_size(8)
-        .build()?;
+    let pool = flim_postgres::pool(
+        &std::env::var("DATABASE_URL")?,
+        std::env::var_os("DATABASE_CA_FILE")
+            .map(std::path::PathBuf::from)
+            .as_deref(),
+        8,
+    )?;
     Ok(Store::new(pool).await.map_err(|error| error.0)?)
 }
 

@@ -1,0 +1,22 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[package]
+name = "flim-postgres"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+# Its own workspace: the servers use it by path.
+[workspace]
+
+[dependencies]
+deadpool-postgres = "0.14"
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std"] }
+tokio-postgres = "0.7"
+tokio-postgres-rustls = "0.14"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

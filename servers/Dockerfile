@@ -1,0 +1,23 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# One image for each server (decisions 007, 008, 022, 027):
+#   docker build -f servers/Dockerfile --build-arg SERVICE=relay -t relay:<version> .
+# The context is the repository root, because the transcription service uses
+# the shared library in core/flim-brief. The program runs as a user without
+# rights, and its file system is read-only when it runs (the manifests say so).
+
+FROM rust:1.98-bookworm AS build
+ARG SERVICE
+RUN apt-get update && apt-get install -y --no-install-recommends cmake clang && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY servers/${SERVICE} servers/${SERVICE}
+COPY core/flim-brief core/flim-brief
+COPY servers/flim-postgres servers/flim-postgres
+WORKDIR /src/servers/${SERVICE}
+RUN cargo build --release --locked && cp target/release/${SERVICE} /out
+
+FROM gcr.io/distroless/cc-debian12:nonroot
+COPY --from=build /out /server
+USER 10001:10001
+ENTRYPOINT ["/server"]

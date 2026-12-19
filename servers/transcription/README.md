@@ -10,6 +10,7 @@ cargo test                                                                      
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | PostgreSQL of its own, not shared with the relay |
+| `DATABASE_CA_FILE` | the certificate authority of the database service, a file; the address then says `sslmode=require` |
 | `CORTECS_KEY_FILE` | path to a file holding Flim's key at Cortecs |
 | `LISTEN` | address to listen on |
 | `TRUST_PROXY` | `1` if the reverse proxy sets `X-Forwarded-For` |

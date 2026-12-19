@@ -86,3 +86,4 @@ _site/
 *.sqlite-*
 *.db
 *.log
+backend.hcl

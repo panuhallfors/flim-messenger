@@ -1,0 +1,6 @@
+target/
+**/target/
+.git/
+.secrets/
+.claude/
+node_modules/
