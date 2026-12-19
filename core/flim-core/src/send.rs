@@ -48,6 +48,16 @@ pub fn write_text(
     if text.is_empty() {
         return Err(Error::Invalid("empty message"));
     }
+    // The group's rules decide, so that nothing is sent that Signal would refuse.
+    if let ChatId::Group(_) = chat
+        && let Some(group) = crate::group_state::load(&client.db, chat)?
+        && !crate::group_state::permissions(&group, &client.own_service_id().service_id_string())
+            .can_send
+    {
+        return Err(Error::Invalid(
+            "the group's rules do not allow writing here",
+        ));
+    }
     let quote = match reply_to {
         Some(id) => {
             let target = messages::get(&client.db, id)?.ok_or(Error::Invalid("no such message"))?;

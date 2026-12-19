@@ -133,6 +133,14 @@ CREATE TABLE verified (
   changed INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
+-- What is known of each group (decision 014): its state as the last fetch
+-- gave it, and the newest revision any message has named.
+CREATE TABLE group_state (
+  chat_id TEXT PRIMARY KEY,
+  known_revision INTEGER NOT NULL DEFAULT 0,
+  state TEXT
+) WITHOUT ROWID;
+
 -- Search over what the messages say. The text is only here, on the phone.
 CREATE VIRTUAL TABLE message_search USING fts5(
   body, content = 'messages', content_rowid = 'id',

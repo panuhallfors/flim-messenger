@@ -412,5 +412,6 @@ mod updates;
 
 mod chats;
 mod conversation;
+mod groups;
 mod local_data;
 mod safety;

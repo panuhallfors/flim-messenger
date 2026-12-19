@@ -12,6 +12,7 @@ pub mod db;
 mod error;
 mod ffi;
 pub mod flim_data;
+pub mod group_state;
 pub mod groups;
 pub mod link;
 pub mod link_preview;

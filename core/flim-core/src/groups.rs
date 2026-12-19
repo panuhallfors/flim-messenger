@@ -52,3 +52,24 @@ pub fn chat_of_group_id(db: &Db, group_id_bytes: &[u8]) -> Result<Option<ChatId>
     }
     Ok(None)
 }
+
+/// Fetches the groups whose state is older than a message has said, and
+/// keeps the new state with a line for each change. A group that cannot be
+/// fetched now is tried at the next call.
+pub async fn refresh_stale(client: &mut Client) -> Result<usize> {
+    let mut refreshed = 0;
+    for chat in crate::group_state::stale(&client.db)? {
+        let ChatId::Group(key) = chat else { continue };
+        match fetch(client, &key).await {
+            Ok(group) => {
+                let state = crate::group_state::GroupState::from_group(&group);
+                crate::group_state::update(&client.db, &chat, &state, crate::messages::now())?;
+                refreshed += 1;
+            }
+            Err(error) => {
+                tracing::warn!(kind = ?std::mem::discriminant(&error), "group not refreshed");
+            }
+        }
+    }
+    Ok(refreshed)
+}

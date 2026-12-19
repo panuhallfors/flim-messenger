@@ -27,7 +27,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | 011 | [thumb-reach-exit](011-thumb-reach-exit.md) | — | accepted | deferred | — | — | A chat opens from its row as a popup and closes with a full-width strip at the bottom; no back arrow | [design](011-thumb-reach-exit.design.md) |
 | 012 | [conversations](012-conversations.md) | implementing | accepted | deferred | — | — | Text, replies, reactions, edits, deletions, links, receipts, typing and disappearing-message timers | [design](012-conversations.design.md) |
 | 013 | [unsupported-messages](013-unsupported-messages.md) | built | accepted | deferred | — | — | Unknown or unsupported content gets one plain placeholder that points to Signal | [design](013-unsupported-messages.design.md) |
-| 014 | [groups](014-groups.md) | accepted | accepted | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
+| 014 | [groups](014-groups.md) | implementing | accepted | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
 | 015 | [trust-and-requests](015-trust-and-requests.md) | implementing | accepted | deferred | — | — | Unknown senders need approval; block, delete and verify people as in Signal | [design](015-trust-and-requests.design.md) |
 | 016 | [media-and-files](016-media-and-files.md) | accepted | accepted | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |
 | 017 | [voice-messages](017-voice-messages.md) | accepted | accepted | deferred | — | — | Recording is the primary action in every chat; tap for hands-free, hold to talk | [design](017-voice-messages.design.md) |

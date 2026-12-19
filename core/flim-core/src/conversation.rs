@@ -32,6 +32,10 @@ pub enum ChatEvent {
     Pinned,
     /// The person's safety number changed.
     SafetyNumberChanged,
+    /// Something changed in a group (decision 014).
+    GroupChanged {
+        change: crate::group_state::GroupChange,
+    },
 }
 
 impl ChatEvent {
@@ -40,11 +44,17 @@ impl ChatEvent {
             Self::TimerChanged { seconds } => format!("timer:{seconds}"),
             Self::Pinned => "pinned".to_owned(),
             Self::SafetyNumberChanged => "safety".to_owned(),
+            Self::GroupChanged { change } => {
+                format!("group:{}", crate::group_state::encode(change))
+            }
         }
     }
 
     pub fn from_text(text: &str) -> Option<Self> {
         match text.split_once(':') {
+            Some(("group", rest)) => Some(Self::GroupChanged {
+                change: crate::group_state::decode(rest)?,
+            }),
             Some(("timer", seconds)) => Some(Self::TimerChanged {
                 seconds: seconds.parse().ok()?,
             }),
@@ -152,6 +162,10 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         message,
     } = incoming;
     let sender_text = sender.service_id_string();
+    if let (ChatId::Group(_), Some(group)) = (&chat, &message.group_v2) {
+        // A newer revision than the one on the phone means the group changed.
+        crate::group_state::note_revision(db, &chat, group.revision.unwrap_or(0))?;
+    }
 
     if let Some(delete) = &message.delete {
         if let Some(target) = delete.target_sent_timestamp {
@@ -653,4 +667,25 @@ pub fn reread_after_update(db: &Db) -> Result<usize> {
     let shown = reread_unsupported(db)?;
     db.set(KEY, version)?;
     Ok(shown)
+}
+
+/// A change in a group, as a quiet line in its chat. The same change at the
+/// same time is only one line.
+pub(crate) fn group_line(
+    db: &Db,
+    chat: &ChatId,
+    change: &crate::group_state::GroupChange,
+    at: u64,
+) -> Result<()> {
+    store(
+        db,
+        chat,
+        "group",
+        at,
+        false,
+        (MessageKind::Event, ChatEvent::group(change).to_text()),
+        None,
+        0,
+    )?;
+    Ok(())
 }

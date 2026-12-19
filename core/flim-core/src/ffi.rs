@@ -15,6 +15,7 @@ use crate::{
     client::Client,
     conversation::{self, Receipt},
     db::{Db, DbKey},
+    group_state::{self, GroupState, Permissions},
     link,
     link_preview::{self, Preview},
     lock::FetchLock,
@@ -188,7 +189,13 @@ impl Core {
             if !notification_mode {
                 client.refresh_registration().await?;
             }
-            receive::fetch(&mut client, Limits { deadline, linger }, |_| {}).await
+            let report = receive::fetch(&mut client, Limits { deadline, linger }, |_| {}).await?;
+            // Groups that messages say have changed are read again, unless this
+            // is the notification extension, which only has memory for the messages.
+            if !notification_mode {
+                let _ = crate::groups::refresh_stale(&mut client).await;
+            }
+            Ok(report)
         });
         self.noticing(&db, result)
     }
@@ -241,6 +248,19 @@ impl Core {
         let db = self.open()?;
         messages::expire(&db, messages::now())?;
         chats::search(&db, &text, limit)
+    }
+
+    /// What is known of a group: its name, members and rules.
+    pub fn group(&self, chat_id: String) -> Result<Option<GroupState>> {
+        group_state::load(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    /// What the user may do in a group; the app offers nothing else.
+    pub fn group_permissions(&self, chat_id: String) -> Result<Option<Permissions>> {
+        let db = self.open()?;
+        let own = Account::require(&db)?.aci().service_id_string();
+        Ok(group_state::load(&db, &ChatId::parse(&chat_id)?)?
+            .map(|group| group_state::permissions(&group, &own)))
     }
 
     /// What a chat shows (decision 012).

@@ -48,6 +48,9 @@ pub enum Error {
     /// that sending is fine (decision 015).
     #[error("the safety number changed")]
     SafetyNumberChanged,
+    /// The group's rules do not let the user do this (decision 014).
+    #[error("not allowed in this group")]
+    NotAllowed,
     #[error("another process is fetching")]
     Busy,
     #[error("unknown chat")]
