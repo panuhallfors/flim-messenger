@@ -8,18 +8,18 @@ use std::{sync::Arc, time::Duration};
 use anyhow::Result;
 use flim_core::{
     db::Db,
-    link::{LinkingKey, helper_reply},
+    link::{LinkingKey, PairingCode, helper_reply},
 };
 
 pub async fn link(
     db: Arc<Db>,
     helper: &str,
+    pairing: &str,
     device_name: &str,
     finish_after: u64,
-    show: impl Fn(&str),
 ) -> Result<()> {
     let key = LinkingKey::generate();
-    let reply = helper_reply(helper, &key, |url| show(&url)).await?;
+    let reply = helper_reply(helper, &PairingCode::parse(pairing)?, &key).await?;
     if finish_after > 0 {
         println!("Signal replied. Finishing in {finish_after} s…");
         tokio::time::sleep(Duration::from_secs(finish_after)).await;

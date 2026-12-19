@@ -2,12 +2,15 @@
   "name": "flim-website",
   "private": true,
   "version": "1.0.0",
-  "description": "Flim public site (decision 028) — Eleventy → statichost.eu",
+  "description": "Flim public site (decision 028) \u2014 Eleventy \u2192 statichost.eu",
   "scripts": {
     "build": "npx @11ty/eleventy",
-    "serve": "npx @11ty/eleventy --serve"
+    "serve": "npx @11ty/eleventy --serve",
+    "test": "node --test test/"
   },
   "devDependencies": {
-    "@11ty/eleventy": "^3.0.0"
+    "@11ty/eleventy": "^3.0.0",
+    "puppeteer-core": "^24.43.1",
+    "ws": "^8.23.4"
   }
 }

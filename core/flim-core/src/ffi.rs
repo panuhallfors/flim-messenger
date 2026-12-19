@@ -190,17 +190,20 @@ impl Core {
     /// Links with Signal on this phone: a link helper holds the connection
     /// while the user is in Signal, and the code is shown on another screen
     /// (decision 008). `helper` is the helper's address, such as
-    /// `http://192.168.1.5:8787`.
+    /// `https://link.flim.me`, and `pairing_code` the text of the code that
+    /// the page shows.
     pub fn link_through_helper(
         &self,
         helper: String,
+        pairing_code: String,
         device_name: String,
         observer: Box<dyn LinkObserver>,
     ) -> Result<()> {
         let db = self.open()?;
         block_on(async {
             let key = link::LinkingKey::generate();
-            let reply = link::helper_reply(&helper, &key, |url| observer.code(url)).await?;
+            let pairing = link::PairingCode::parse(&pairing_code)?;
+            let reply = link::helper_reply(&helper, &pairing, &key).await?;
             key.finish(db.clone(), &reply, &device_name, || {
                 observer.replace_account()
             })

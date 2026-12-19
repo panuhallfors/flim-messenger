@@ -8,6 +8,7 @@ struct ProofView: View {
     @Bindable var model: ProofModel
     @State private var reply = ""
     @AppStorage("helperAddress") private var helperAddress = ""
+    @State private var pairingCode = ""
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -35,8 +36,13 @@ struct ProofView: View {
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button("proof.linkHelper") { Task { await model.linkThroughHelper(helperAddress) } }
-                        .disabled(helperAddress.isEmpty)
+                    TextField("proof.pairingCode", text: $pairingCode)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("proof.linkHelper") {
+                        Task { await model.linkThroughHelper(helperAddress, pairingCode: pairingCode) }
+                    }
+                    .disabled(helperAddress.isEmpty || pairingCode.isEmpty)
                 }
             }
             Section("proof.log") {

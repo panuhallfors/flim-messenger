@@ -21,7 +21,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
-| 008 | [linking](008-linking.md) | implementing | accepted | deferred | implementing | accepted | Link by QR code; when Signal is on the same phone, flim.me/link shows the code with the help of a small server | [design](008-linking.design.md) |
+| 008 | [linking](008-linking.md) | implementing | accepted | deferred | built | built | Link by QR code; when Signal is on the same phone, flim.me/link shows the code with the help of a small server | [design](008-linking.design.md) |
 | 009 | [local-data](009-local-data.md) | built | accepted | deferred | — | — | Encrypted local storage, disappearing messages, and what happens when Flim is unlinked | [design](009-local-data.design.md) |
 | 010 | [chat-list](010-chat-list.md) | implementing | accepted | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
 | 011 | [thumb-reach-exit](011-thumb-reach-exit.md) | — | accepted | deferred | — | — | A chat opens from its row as a popup and closes with a full-width strip at the bottom; no back arrow | [design](011-thumb-reach-exit.design.md) |

@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {% if csp %}<meta http-equiv="Content-Security-Policy" content="{{ csp }}" />{% endif %}
     <title>{% if title %}{{ title }} · {% endif %}Flim</title>
     <meta name="description" content="{{ description | default('Flim — an independent messenger for your Signal account.') }}" />
     <link rel="icon" href="/mobile-icon.png" type="image/png" />

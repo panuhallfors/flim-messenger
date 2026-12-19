@@ -21,6 +21,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 reqwest-websocket = "0.6"
 rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 

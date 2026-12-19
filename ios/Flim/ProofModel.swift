@@ -71,10 +71,10 @@ final class ProofModel {
 
     /// For Signal on this phone: a link helper holds the connection, and the
     /// code is shown on another screen (decision 008).
-    func linkThroughHelper(_ helper: String) async {
+    func linkThroughHelper(_ helper: String, pairingCode: String) async {
         codeIsForAnotherScreen = true
         await startLinking { core, observer in
-            try core.linkThroughHelper(helper: helper, deviceName: "Flim on iPhone", observer: observer)
+            try core.linkThroughHelper(helper: helper, pairingCode: pairingCode, deviceName: "Flim on iPhone", observer: observer)
         }
     }
 

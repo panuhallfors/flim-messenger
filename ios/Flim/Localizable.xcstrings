@@ -86,6 +86,23 @@
         }
       }
     },
+    "proof.pairingCode" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing code from the /link page"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parinmuodostuskoodi /link-sivulta"
+          }
+        }
+      }
+    },
     "proof.link" : {
       "extractionState" : "stale",
       "localizations" : {

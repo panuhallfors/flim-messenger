@@ -2,3 +2,8 @@
 /*
     X-Content-Type-Options: nosniff
     Referrer-Policy: no-referrer
+
+# The linking page may use nothing but its own files and the link helper
+# (decisions 008 and 028).
+/link/*
+    Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://link.flim.me; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

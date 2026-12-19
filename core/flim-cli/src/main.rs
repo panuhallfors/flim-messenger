@@ -43,8 +43,11 @@ enum Command {
     /// Link to a test account by scanning a code with its phone.
     Link {
         /// Let a link helper hold the connection, such as http://127.0.0.1:8787.
-        #[arg(long)]
+        #[arg(long, requires = "pairing")]
         helper: Option<String>,
+        /// With --helper: the text of the pairing code that the /link page shows.
+        #[arg(long, requires = "helper")]
+        pairing: Option<String>,
         /// With --helper: wait this long after Signal's reply before finishing.
         #[arg(long, default_value_t = 0, requires = "helper")]
         finish_after: u64,
@@ -196,13 +199,16 @@ async fn run(args: Args) -> Result<()> {
 
     if let Command::Link {
         helper,
+        pairing,
         finish_after,
         name,
     } = &args.command
     {
-        match helper {
-            Some(url) => helper::link(db.clone(), url, name, *finish_after, show_code).await?,
-            None => {
+        match (helper, pairing) {
+            (Some(url), Some(pairing)) => {
+                helper::link(db.clone(), url, pairing, name, *finish_after).await?;
+            }
+            _ => {
                 link::link_direct(db.clone(), name, |url| show_code(&url), || false).await?;
             }
         }

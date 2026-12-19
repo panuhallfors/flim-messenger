@@ -12,7 +12,19 @@ async fn main() -> std::io::Result<()> {
     let address = std::env::var("LISTEN").unwrap_or_else(|_| "127.0.0.1:8787".into());
     let listener = tokio::net::TcpListener::bind(&address).await?;
     eprintln!("link-helper listening on {address}");
-    axum::serve(listener, sessions::router(sessions::Sessions::default()))
+    let config = sessions::Config {
+        allow_origin: std::env::var("ALLOW_ORIGIN").unwrap_or_else(|_| "https://flim.me".into()),
+        // Only a test points the helper at a Signal of its own.
+        signal_url: std::env::var("SIGNAL_URL").unwrap_or_else(|_| signal::URL.into()),
+        signal_extra_root: std::env::var("SIGNAL_EXTRA_ROOT_FILE")
+            .ok()
+            .and_then(|path| std::fs::read_to_string(path).ok()),
+        trust_proxy: std::env::var("TRUST_PROXY").is_ok_and(|value| value == "1"),
+        ..sessions::Config::default()
+    };
+    let app = sessions::router_with(sessions::Sessions::default(), config)
+        .into_make_service_with_connect_info::<std::net::SocketAddr>();
+    axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

@@ -20,41 +20,7 @@ For now there is one iPhone and one Signal account (also linked to Desktop). The
 
 ### Linking the app on the phone that holds Signal
 
-A phone cannot scan its own screen, so the app links through the link helper (decision 008), as Flim will for everyone with Signal on the same phone. The real `/link` page, the pairing code and the hosted helper do not exist yet. For the test, the helper runs on a throwaway server, and the proof app stands in for the page: it shows the code as text, and you carry it to the Mac.
-
-Once, on the Mac: `brew install qrencode`.
-
-1. Make a small server at UpCloud (Debian or Ubuntu, the smallest size; the same kind as for `check-signal.sh`). On it, as root, install the build tools once:
-
-   ```sh
-    apt-get update && apt-get install -y build-essential cmake curl
-   ```
-
-   Then, from the repository on the Mac, as a normal account on that server:
-
-   ```sh
-    servers/link-helper/run-temporary.sh USER@SERVER
-   ```
-
-   It copies the helper into that account's home, builds it (a few minutes) and starts it. It prints the address to type into the app. If the phone cannot reach it, open port 8787 in the server's firewall.
-
-2. In the app, under **Signal is on this phone**, type that address and tap **Link through a link helper**.
-3. The app shows the code as text. Tap **Copy code**. On the Mac, with Handoff on (Universal Clipboard), run:
-
-   ```sh
-    pbpaste | qrencode -t ANSIUTF8
-   ```
-
-   A QR code appears in the terminal. The code changes every 45 seconds. Copy again if it has expired.
-
-4. On the iPhone, open Signal, Settings, Linked Devices, Link New Device, and scan the QR code on the Mac screen. Confirm in Signal.
-5. Go back to Flim. It finishes the link by itself. Signal's reply waits at the helper, and it must be picked up within about 4 minutes.
-
-If the app says the link took too long, start again from step 2.
-
-**Delete the server when you are done with the checks.** It holds no keys or accounts, but it has no TLS and nobody should find it.
-
-This also tries the helper client inside an iOS app, which has not been done yet. If step 2 fails at once, the problem is the connection or the TLS setup, so tell Claude the error.
+Done on 2026-12-16 with the first form of the helper, where the app made the session: linking through a helper on a throwaway server worked, and Signal accepted linking connections from a server address (decision 008). Those steps no longer match the helper, which now has the `/link` page start the session and the app scan a pairing code. The same path is checked again, with the real page, helper and camera, in the row under Later.
 
 ## A. The core links into an iOS app (decision 002)
 
@@ -155,3 +121,4 @@ Not possible with one account and one phone. Do these when you have a second tes
 | Replies, reactions, edits, deletions and a changed timer sent from Flim look right in Signal on a phone, and the other way round | 012 | A second account and the real app, or `cli`. |
 | The safety number in Flim equals the one in Signal for the same person, and a scanned code matches | 015 | A second account. Flim makes it with fingerprint version 2 and the 16 bytes of each account identifier. |
 | A link preview is made for a real page, and the page sees only an address and nothing else | 012 | The real app, a page you control with an access log. |
+| The whole same-phone linking path: the `/link` page on a computer, the pairing code scanned by Flim, the Signal code scanned in Signal, and Flim finishing by itself | 008 | The real app, the hosted helper and page, a computer, the Signal phone |

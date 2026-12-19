@@ -5,7 +5,10 @@
 
 use std::{sync::Arc, time::Duration};
 
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use futures::StreamExt;
 use libsignal_protocol::{IdentityKeyPair, KeyPair, ServiceId};
 use libsignal_service::{
@@ -19,7 +22,6 @@ use libsignal_service::{
 use prost::Message;
 use rand::distr::{Alphanumeric, SampleString};
 use reqwest::StatusCode;
-use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
@@ -213,10 +215,69 @@ impl LinkingKey {
     }
 }
 
-#[derive(Deserialize)]
-struct HelperSession {
-    session: String,
-    token: String,
+/// What the page on another screen shows as a code for Flim to scan: the
+/// session at the helper and a secret that only the page and Flim know
+/// (decision 008). The helper never sees the secret.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PairingCode {
+    session: Uuid,
+    secret: [u8; 32],
+}
+
+const PAIRING_PREFIX: &str = "flim-link:";
+
+impl PairingCode {
+    pub fn parse(text: &str) -> Result<Self> {
+        let bad = Error::Invalid("pairing code");
+        let rest = text
+            .trim()
+            .strip_prefix(PAIRING_PREFIX)
+            .ok_or(Error::Invalid("pairing code"))?;
+        let (session, secret) = rest.split_once(':').ok_or(Error::Invalid("pairing code"))?;
+        let secret: [u8; 32] = URL_SAFE_NO_PAD
+            .decode(secret)
+            .ok()
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or(bad)?;
+        Ok(Self {
+            session: session
+                .parse()
+                .map_err(|_| Error::Invalid("pairing code"))?,
+            secret,
+        })
+    }
+
+    /// The text of the code, as the page writes it.
+    pub fn text(&self) -> String {
+        format!(
+            "{PAIRING_PREFIX}{}:{}",
+            self.session,
+            URL_SAFE_NO_PAD.encode(self.secret)
+        )
+    }
+
+    /// Seals a message for the page: authenticated and encrypted with the
+    /// secret, and bound to this session, so that the helper can neither read
+    /// nor swap it. The nonce comes first.
+    fn seal(&self, plaintext: &[u8]) -> Result<String> {
+        use aes_gcm::{
+            Aes256Gcm, KeyInit,
+            aead::{Aead, Payload},
+        };
+        let nonce: [u8; 12] = rand::random();
+        let cipher =
+            Aes256Gcm::new_from_slice(&self.secret).map_err(|_| Error::Invalid("pairing code"))?;
+        let sealed = cipher
+            .encrypt(
+                (&nonce).into(),
+                Payload {
+                    msg: plaintext,
+                    aad: self.session.as_bytes(),
+                },
+            )
+            .map_err(|_| Error::Invalid("pairing code"))?;
+        Ok(URL_SAFE_NO_PAD.encode([nonce.as_slice(), &sealed].concat()))
+    }
 }
 
 /// One request to the helper: its answer, or `None` when it has nothing yet.
@@ -231,34 +292,34 @@ async fn helper_get(client: &reqwest::Client, url: String, token: &str) -> Resul
     }
 }
 
-/// Opens a session with the link helper, passes on each code to show (the
-/// helper renews the address, so the code changes), and returns Signal's
-/// encrypted reply once the helper has it. Finish with [`LinkingKey::finish`].
+/// Gives the page its public key through the helper, sealed with the pairing
+/// secret, then waits for Signal's encrypted reply to be handed over, and
+/// returns it. Finish with [`LinkingKey::finish`].
 pub async fn helper_reply(
     helper: &str,
+    pairing: &PairingCode,
     key: &LinkingKey,
-    show: impl Fn(String),
 ) -> Result<Vec<u8>> {
     let client = reqwest::Client::new();
-    let created = client.post(format!("{helper}/v1/sessions")).send().await?;
-    if !created.status().is_success() {
-        return Err(Error::Helper(created.status().as_u16()));
+    let base = format!("{helper}/v1/sessions/{}", pairing.session);
+    let pickup = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 32]>());
+    let given = client
+        .put(format!("{base}/key"))
+        .json(&serde_json::json!({
+            "key": pairing.seal(&key.1.public_key.serialize())?,
+            "pickup_token": pickup,
+        }))
+        .send()
+        .await?;
+    match given.status() {
+        status if status.is_success() => {}
+        // The page's session is gone, or someone else has given a key to it.
+        StatusCode::NOT_FOUND | StatusCode::CONFLICT => return Err(Error::LinkExpired),
+        status => return Err(Error::Helper(status.as_u16())),
     }
-    let session: HelperSession = serde_json::from_slice(&created.bytes().await?)?;
-    let base = format!("{helper}/v1/sessions/{}", session.session);
-    let mut shown = String::new();
     loop {
-        if let Some(reply) = helper_get(&client, format!("{base}/reply"), &session.token).await? {
+        if let Some(reply) = helper_get(&client, format!("{base}/reply"), &pickup).await? {
             return Ok(reply);
-        }
-        if let Some(address) =
-            helper_get(&client, format!("{base}/address"), &session.token).await?
-        {
-            let address = String::from_utf8_lossy(&address).into_owned();
-            if address != shown {
-                show(key.url(&address));
-                shown = address;
-            }
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     }

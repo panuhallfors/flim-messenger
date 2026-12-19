@@ -10,7 +10,7 @@ use futures::{SinkExt, StreamExt};
 use prost::Message;
 use reqwest_websocket::{Message as Frame, Upgrade};
 
-const URL: &str = "wss://chat.signal.org/v1/websocket/provisioning/";
+pub const URL: &str = "wss://chat.signal.org/v1/websocket/provisioning/";
 const KEEPALIVE: Duration = Duration::from_secs(30);
 const USER_AGENT: &str = concat!("Flim/", env!("CARGO_PKG_VERSION"), " (link-helper)");
 
@@ -72,13 +72,17 @@ pub enum Event {
 #[derive(Debug)]
 pub struct Failed;
 
-pub fn client() -> reqwest::Client {
+/// The client for the linking connections. Only Signal's own certificate
+/// authorities are trusted, and `extra_root` (PEM) only when a test points the
+/// helper at a Signal of its own.
+pub fn client(extra_root: Option<&str>) -> reqwest::Client {
     // Fails only if a provider is already installed.
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let roots = ROOTS.iter().copied().chain(extra_root);
     reqwest::Client::builder()
-        .tls_certs_only(ROOTS.map(|pem| {
-            reqwest::Certificate::from_pem(pem.as_bytes()).expect("built-in certificate")
-        }))
+        .tls_certs_only(
+            roots.map(|pem| reqwest::Certificate::from_pem(pem.as_bytes()).expect("certificate")),
+        )
         .user_agent(USER_AGENT)
         .http1_only()
         .connect_timeout(Duration::from_secs(10))
@@ -87,9 +91,13 @@ pub fn client() -> reqwest::Client {
 }
 
 /// Holds a connection until Signal closes it, reporting what arrives.
-pub async fn listen(client: &reqwest::Client, mut on: impl FnMut(Event)) -> Result<(), Failed> {
+pub async fn listen(
+    client: &reqwest::Client,
+    url: &str,
+    mut on: impl FnMut(Event),
+) -> Result<(), Failed> {
     let mut socket = client
-        .get(URL)
+        .get(url)
         .upgrade()
         .send()
         .await

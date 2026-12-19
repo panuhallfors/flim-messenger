@@ -1,0 +1,47 @@
+---
+layout: base.njk
+title: Link Flim to Signal
+description: Show the codes that link Flim on your phone to your Signal account.
+permalink: /link/
+---
+<h1>Link Flim to Signal</h1>
+<p class="notice" id="warning">
+  This links Flim to your Signal account. Only continue if you started this in
+  Flim on your own phone.
+</p>
+
+<div id="page" data-helper="{{ link.helper }}">
+  <section id="step-pair" hidden>
+    <h2>1. Scan this code with Flim</h2>
+    <p>In Flim, tap <strong>Scan code</strong> and point the camera at this screen.</p>
+    <div class="qr" id="pairing-code" role="img" aria-label="Pairing code for Flim"></div>
+  </section>
+
+  <section id="step-signal" hidden>
+    <h2>2. Scan this code with Signal</h2>
+    <ol>
+      <li>Open Signal on your phone.</li>
+      <li>Go to <strong>Settings › Linked devices › Link new device</strong>.</li>
+      <li>Scan this code, and confirm in Signal.</li>
+    </ol>
+    <div class="qr" id="signal-code" role="img" aria-label="Linking code for Signal"></div>
+    <p class="small">The code is renewed every minute or so.</p>
+  </section>
+
+  <section id="step-done" hidden>
+    <h2>Done</h2>
+    <p>Go back to Flim. It finishes by itself.</p>
+  </section>
+
+  <section id="step-failed" hidden>
+    <h2>This took too long</h2>
+    <p>The link is no longer valid. Nothing was linked.</p>
+    <p><button type="button" id="start-again">Start again</button></p>
+  </section>
+
+  <p id="step-loading">Getting ready…</p>
+</div>
+
+<noscript><p>This page needs JavaScript to make the codes. It uses no outside services.</p></noscript>
+<link rel="stylesheet" href="/link/link.css" />
+<script type="module" src="/link/link.js"></script>

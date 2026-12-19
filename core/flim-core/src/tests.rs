@@ -335,10 +335,19 @@ fn d008_signal_refusing_an_old_reply_is_reported_as_link_expired() {
     assert!(matches!(Error::from(other), Error::Provisioning(_)));
 }
 
-/// A helper that answers like the real one: no reply at first, the address,
-/// and then the reply. With `ended`, it has forgotten the session.
-async fn fake_helper(ended: bool) -> String {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+/// A helper that answers like the real one: it takes the key, then has no reply
+/// at first, and then the reply. With `ended`, it has forgotten the session.
+/// What it was given is in the second value.
+async fn fake_helper(
+    ended: bool,
+) -> (
+    String,
+    std::sync::Arc<std::sync::Mutex<Option<serde_json::Value>>>,
+) {
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
         net::TcpListener,
@@ -346,25 +355,35 @@ async fn fake_helper(ended: bool) -> String {
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
+    let given: Arc<Mutex<Option<serde_json::Value>>> = Arc::default();
+    let kept = given.clone();
     tokio::spawn(async move {
         let replies = AtomicUsize::new(0);
         loop {
             let (mut stream, _) = listener.accept().await.unwrap();
             let mut buffer = vec![0_u8; 4096];
             let read = stream.read(&mut buffer).await.unwrap();
-            let request = String::from_utf8_lossy(&buffer[..read]).to_lowercase();
-            let (status, body): (&str, &[u8]) = if request.starts_with("post /v1/sessions ") {
-                ("200 OK", br#"{"session":"s1","token":"t0k"}"#)
-            } else if !request.contains("bearer t0k") {
-                ("401 Unauthorized", b"")
-            } else if ended {
+            let request = String::from_utf8_lossy(&buffer[..read]).into_owned();
+            let lower = request.to_lowercase();
+            let (status, body): (&str, &[u8]) = if ended {
                 ("404 Not Found", b"")
-            } else if request.starts_with("get /v1/sessions/s1/address ") {
-                ("200 OK", b"an-address")
-            } else if replies.fetch_add(1, Ordering::SeqCst) == 0 {
+            } else if lower.starts_with("put /v1/sessions/") && lower.contains("/key ") {
+                let json = request.split("\r\n\r\n").nth(1).unwrap_or_default();
+                *kept.lock().unwrap() = serde_json::from_str(json).ok();
                 ("204 No Content", b"")
             } else {
-                ("200 OK", &[1, 2, 3])
+                let pickup = kept
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .and_then(|v| v["pickup_token"].as_str().map(str::to_lowercase));
+                if pickup.is_none_or(|token| !lower.contains(&format!("bearer {token}"))) {
+                    ("404 Not Found", b"")
+                } else if replies.fetch_add(1, Ordering::SeqCst) == 0 {
+                    ("204 No Content", b"")
+                } else {
+                    ("200 OK", &[1, 2, 3])
+                }
             };
             let head = format!(
                 "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
@@ -374,36 +393,92 @@ async fn fake_helper(ended: bool) -> String {
             stream.write_all(body).await.unwrap();
         }
     });
-    address
+    (address, given)
 }
 
-#[tokio::test]
-async fn d008_the_helper_client_shows_the_code_and_returns_the_reply() {
-    use crate::link::{LinkingKey, helper_reply};
-    use std::sync::Mutex;
+const PAIRING: &str =
+    "flim-link:6f1c1c3e-3f5a-4a5e-9a6b-1f2e3d4c5b6a:AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA";
 
-    let helper = fake_helper(false).await;
+#[tokio::test]
+async fn d008_the_helper_client_gives_its_key_sealed_for_the_page_and_returns_the_reply() {
+    use crate::link::{LinkingKey, PairingCode, helper_reply};
+    use aes_gcm::{
+        Aes256Gcm, KeyInit,
+        aead::{Aead, Payload},
+    };
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+
+    let (helper, given) = fake_helper(false).await;
     let key = LinkingKey::generate();
-    let shown = Mutex::new(Vec::new());
-    let reply = helper_reply(&helper, &key, |url| shown.lock().unwrap().push(url))
-        .await
-        .unwrap();
+    let pairing = PairingCode::parse(PAIRING).unwrap();
+    let reply = helper_reply(&helper, &pairing, &key).await.unwrap();
     assert_eq!(reply, [1, 2, 3]);
-    let shown = shown.into_inner().unwrap();
-    assert_eq!(shown.len(), 1);
-    assert!(shown[0].starts_with("sgnl://linkdevice?uuid=an-address&pub_key="));
+
+    // What the helper was given is sealed: only the page, which has the secret,
+    // can open it, and only for this session.
+    let given = given.lock().unwrap().clone().unwrap();
+    let sealed = URL_SAFE_NO_PAD
+        .decode(given["key"].as_str().unwrap())
+        .unwrap();
+    let secret: Vec<u8> = (1..=32).collect();
+    let session = uuid::Uuid::parse_str("6f1c1c3e-3f5a-4a5e-9a6b-1f2e3d4c5b6a").unwrap();
+    let cipher = Aes256Gcm::new_from_slice(&secret).unwrap();
+    let (nonce, rest) = sealed.split_at(12);
+    let nonce: [u8; 12] = nonce.try_into().unwrap();
+    let opened = cipher
+        .decrypt(
+            (&nonce).into(),
+            Payload {
+                msg: rest,
+                aad: session.as_bytes(),
+            },
+        )
+        .unwrap();
+    assert_eq!(opened.len(), 33);
+    assert_eq!(opened[0], 5);
+    assert!(key.url("x").contains("pub_key="));
+    assert!(
+        cipher
+            .decrypt(
+                (&nonce).into(),
+                Payload {
+                    msg: rest,
+                    aad: b"another session"
+                }
+            )
+            .is_err()
+    );
+    // The helper is not given the secret.
+    assert!(!given.to_string().contains("AQIDBAUGBwgJ"));
 }
 
 #[tokio::test]
 async fn d008_a_session_the_helper_has_forgotten_is_reported_as_link_expired() {
     use crate::{
         Error,
-        link::{LinkingKey, helper_reply},
+        link::{LinkingKey, PairingCode, helper_reply},
     };
 
-    let helper = fake_helper(true).await;
-    let result = helper_reply(&helper, &LinkingKey::generate(), |_| {}).await;
+    let (helper, _) = fake_helper(true).await;
+    let pairing = PairingCode::parse(PAIRING).unwrap();
+    let result = helper_reply(&helper, &pairing, &LinkingKey::generate()).await;
     assert!(matches!(result, Err(Error::LinkExpired)));
+}
+
+#[test]
+fn d008_a_pairing_code_is_read_as_the_page_writes_it_and_others_are_refused() {
+    use crate::link::PairingCode;
+
+    assert_eq!(PairingCode::parse(PAIRING).unwrap().text(), PAIRING);
+    for bad in [
+        "",
+        "sgnl://linkdevice?uuid=a&pub_key=b",
+        "flim-link:not-a-uuid:AQID",
+        "flim-link:6f1c1c3e-3f5a-4a5e-9a6b-1f2e3d4c5b6a:AQID",
+        "flim-link:6f1c1c3e-3f5a-4a5e-9a6b-1f2e3d4c5b6a",
+    ] {
+        assert!(PairingCode::parse(bad).is_err(), "{bad}");
+    }
 }
 
 mod fake_signal;
