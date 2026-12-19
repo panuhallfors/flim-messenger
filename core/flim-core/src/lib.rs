@@ -17,8 +17,9 @@ pub mod messages;
 pub mod protocol;
 pub mod receive;
 pub mod send;
+pub mod updates;
 
-pub use error::{Error, Result};
+pub use error::{Error, Problem, Result};
 
 uniffi::setup_scaffolding!();
 

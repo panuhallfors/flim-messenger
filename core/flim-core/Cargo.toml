@@ -28,6 +28,7 @@ hex = "0.4"
 prost = "0.14"
 rand = "0.9"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+reqwest-websocket = "=0.6.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -37,5 +38,6 @@ url = "2"
 uuid = { version = "1", features = ["serde"] }
 
 [dev-dependencies]
+fake-signal = { path = "../fake-signal" }
 tempfile = "3"
-tokio = { version = "1", features = ["net", "io-util"] }
+tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread"] }

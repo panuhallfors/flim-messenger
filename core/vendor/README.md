@@ -14,4 +14,6 @@ Patches apply with `patch -p1` inside the directory, in order:
 | `libsignal-service-0001-flim-data-field` | Decision 021 |
 | `libsignal-service-0002-finish-link` | Decision 008 |
 | `libsignal-service-0003-urgent-flag` | Decision 021 |
+| `libsignal-service-0004-test-servers` | Decision 002 (tests against a fake Signal server) |
+| `libsignal-service-0005-provisioning-pipe` | Decision 009 (the account is known before the device registers) |
 | `sqlcipher-0001-c-char` | Decision 002 |

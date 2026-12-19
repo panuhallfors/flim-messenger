@@ -87,9 +87,15 @@ CREATE TABLE messages (
   outgoing INTEGER NOT NULL,
   kind INTEGER NOT NULL,
   body TEXT NOT NULL,
+  -- Disappearing messages (decision 009): the timer in seconds, and when it
+  -- started in milliseconds. A received message's timer starts when it is read.
+  expires_in INTEGER NOT NULL DEFAULT 0,
+  expire_start INTEGER,
   PRIMARY KEY (chat_id, sender, sent_at)
 );
 CREATE INDEX messages_by_time ON messages (sent_at);
+CREATE INDEX messages_by_expiry ON messages (expire_start + expires_in * 1000)
+  WHERE expire_start IS NOT NULL;
 
 CREATE TABLE flim_peers (
   service_id TEXT PRIMARY KEY,

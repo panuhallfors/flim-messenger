@@ -4,7 +4,7 @@ slug: shared-core
 title: Shared core
 kind: technical
 status:
-  core: implementing
+  core: built
   ios: implementing
   android: deferred
 created: 2026-12-13
@@ -51,8 +51,14 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests (`core/flim-core`, 2026-12-14, pass): `d002_a_message_is_stored_and_seen_only_once`, `d002_a_message_that_cannot_be_stored_can_be_received_again`, `d002_an_unreadable_envelope_stores_nothing`. The licence check passes with exceptions that still await approval, see `core/deny.toml`.
-- Not yet: killing a process mid-fetch, two processes at once, a fake Signal server.
+- Tests (`core/flim-core`, 2026-12-20, pass), the last four against a fake Signal server (`core/fake-signal`, with Signal's queue rules and the library's real websocket client):
+  - `d002_a_message_is_stored_and_seen_only_once`, `d002_a_message_that_cannot_be_stored_can_be_received_again`, `d002_an_unreadable_envelope_stores_nothing`
+  - `d002_fetching_stores_every_message_and_then_acknowledges_it`
+  - `d002_an_envelope_that_cannot_be_stored_stays_with_signal_until_it_can`
+  - `d002_a_process_stopped_mid_fetch_loses_nothing_and_frees_the_lock`: a second process fetching is killed, and the next fetch stores every message exactly once.
+  - `d002_only_one_process_fetches_at_a_time`: a second process, and the lock, find the first one fetching.
+- The licence check (`cargo deny check licenses`) passes. The exceptions for the Signal crates were approved on 2026-12-16; the one for the database crypto provider waits for its author (decision 034).
+- Not yet: the Android library.
 
 ### ios
 
@@ -70,3 +76,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: added the licence check of dependencies, moved from decision 030
 - 2026-12-13: accepted
 - 2026-12-14: core and ios implementing: the first slice, to check the assumptions above
+- 2026-12-20: core built: tests against a fake Signal server, including a process stopped mid-fetch and two processes at once

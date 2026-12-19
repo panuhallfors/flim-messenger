@@ -15,6 +15,11 @@ private final class CodeObserver: LinkObserver {
     func code(url: String) {
         show(url)
     }
+
+    /// The proof app never replaces another account's chats.
+    func replaceAccount() -> Bool {
+        false
+    }
 }
 
 @MainActor

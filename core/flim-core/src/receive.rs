@@ -167,6 +167,8 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             }
             store(db, chat, sender, sent_at, sender == own, message)
         }
+        // Only the user's own devices may send these.
+        ContentBody::SynchronizeMessage(_) if sender != own => Ok(Outcome::Nothing),
         ContentBody::SynchronizeMessage(SyncMessage {
             content: Some(sync_message::Content::Sent(sent)),
             ..
@@ -188,6 +190,20 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             ..
         }) => {
             blocking::replace(db, &blocked)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage { read, .. }) if !read.is_empty() => {
+            // Read on another device: the timers start now (decision 009).
+            let now = messages::now();
+            for read in read {
+                let sender = read
+                    .sender_aci
+                    .as_deref()
+                    .and_then(ServiceId::parse_from_service_id_string);
+                if let (Some(sender), Some(sent_at)) = (sender, read.timestamp) {
+                    messages::start_timer_of(db, &sender, sent_at, now)?;
+                }
+            }
             Ok(Outcome::Nothing)
         }
         _ => Ok(Outcome::Nothing),
@@ -229,6 +245,7 @@ fn store(
         _ if has_other_content(&message) => (MessageKind::Unsupported, String::new()),
         _ => return Ok(Outcome::Nothing),
     };
+    let expires_in = message.expire_timer.unwrap_or(0);
     let stored = StoredMessage {
         chat_id: chat.to_text(),
         sender: sender.service_id_string(),
@@ -236,6 +253,9 @@ fn store(
         outgoing,
         kind,
         body,
+        expires_in,
+        // What the user sent runs from sending; what arrives, from being read.
+        expire_start: (outgoing && expires_in > 0).then_some(sent_at),
     };
     Ok(if messages::insert(db, &stored)? && !outgoing {
         Outcome::NewMessage(stored)

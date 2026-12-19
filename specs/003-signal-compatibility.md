@@ -4,7 +4,7 @@ slug: signal-compatibility
 title: Keeping up with Signal
 kind: technical
 status:
-  core: implementing
+  core: built
   ios: accepted
   android: deferred
   site: accepted
@@ -50,6 +50,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 - 2026-12-14: Signal answered a linking connection from a client calling itself Flim.
 - 2026-12-16, with one iPhone account (also linked to Signal Desktop), through the command-line tool: linking as "Flim test" worked; a message sent from Flim appeared on the iPhone and Desktop, and a message written there arrived in Flim. Not yet checked: messages to and from another person's account.
+- Tests (`core/flim-core`, 2026-12-20, pass): `d003_a_refusal_by_signal_is_told_apart_from_a_fault_on_its_side` (401 means unlinked, 499 means update required, other refusals and no answer mean unreachable), `d003_failures_that_are_not_about_signal_are_not_problems`, `d003_the_version_file_decides_whether_an_update_is_available_or_required`, `d003_a_file_or_version_that_cannot_be_read_is_an_error_not_a_guess`, `d003_the_file_is_read_at_most_once_a_day_and_the_request_names_no_one`.
+- The version file's format is `{"ios": {"newest": "0.3.0", "oldest": "0.2.0"}, "android": {…}}` (`core/flim-core/src/updates.rs`). The site (decision 028) produces it. Whether the phone has a network at all is for the app to tell, so the core reports one reason, "unreachable", for "waiting for network" and "can't reach Signal".
 
 ### ios
 
@@ -68,3 +70,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
+- 2026-12-20: core built: the reasons Signal cannot be used, and the daily version check

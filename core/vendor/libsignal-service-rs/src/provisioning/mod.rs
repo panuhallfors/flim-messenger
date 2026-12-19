@@ -22,7 +22,7 @@ use url::Url;
 use uuid::Uuid;
 use zkgroup::profiles::ProfileKey;
 
-use pipe::{ProvisioningPipe, ProvisioningStep};
+pub use pipe::{ProvisioningPipe, ProvisioningStep};
 
 use crate::messagepipe::ServiceCredentials;
 use crate::pre_keys::{KyberPreKeyEntity, SignedPreKeyEntity};

@@ -21,8 +21,8 @@ use libsignal_service::{
 };
 
 use crate::{
-    Result, USER_AGENT,
-    account::Account,
+    Error, Result, USER_AGENT,
+    account::{self, Account},
     db::Db,
     protocol::{Identity, Store},
 };
@@ -32,6 +32,7 @@ const SERVERS: SignalServers = SignalServers::Production;
 pub struct Client {
     pub db: Arc<Db>,
     pub account: Account,
+    configuration: ServiceConfiguration,
     pub(crate) push_service: PushService,
     identified: Option<SignalWebSocket<Identified>>,
     unidentified: Option<SignalWebSocket<Unidentified>>,
@@ -40,11 +41,38 @@ pub struct Client {
 impl Client {
     /// Opens a linked device. Nothing is connected until it is needed.
     pub fn open(db: Arc<Db>) -> Result<Self> {
+        Self::open_with(db, SERVERS.into())
+    }
+
+    /// Opens a linked device that talks to a fake Signal server, which listens
+    /// at `url` and whose certificate `certificate_authority` (PEM) signed.
+    #[cfg(test)]
+    pub fn open_for_test(
+        db: Arc<Db>,
+        url: url::Url,
+        certificate_authority: String,
+    ) -> Result<Self> {
+        Self::open_with(
+            db,
+            ServiceConfiguration::from(SERVERS).pointed_at(url, certificate_authority),
+        )
+    }
+
+    fn open_with(db: Arc<Db>, configuration: ServiceConfiguration) -> Result<Self> {
         let account = Account::require(&db)?;
-        let push_service = PushService::new(SERVERS, Some(account.credentials()?), USER_AGENT);
+        if account::is_unlinked(&db)? {
+            return Err(Error::Unlinked);
+        }
+        let push_service = PushService::with_configuration(
+            SERVERS,
+            configuration.clone(),
+            Some(account.credentials()?),
+            USER_AGENT,
+        );
         Ok(Self {
             db,
             account,
+            configuration,
             push_service,
             identified: None,
             unidentified: None,
@@ -52,7 +80,7 @@ impl Client {
     }
 
     pub(crate) fn configuration(&self) -> ServiceConfiguration {
-        SERVERS.into()
+        self.configuration.clone()
     }
 
     pub(crate) fn store(&self, identity: Identity) -> Store {
@@ -102,9 +130,10 @@ impl Client {
         if let Some(socket) = self.unidentified.as_ref().filter(|s| !s.is_closed()) {
             return Ok(socket.clone());
         }
-        let socket: SignalWebSocket<Unidentified> = PushService::new(SERVERS, None, USER_AGENT)
-            .ws("/v1/websocket/", "/v1/keepalive", &[], None)
-            .await?;
+        let socket: SignalWebSocket<Unidentified> =
+            PushService::with_configuration(SERVERS, self.configuration(), None, USER_AGENT)
+                .ws("/v1/websocket/", "/v1/keepalive", &[], None)
+                .await?;
         self.unidentified = Some(socket.clone());
         Ok(socket)
     }

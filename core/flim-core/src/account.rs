@@ -13,6 +13,7 @@ use zkgroup::profiles::ProfileKey;
 use crate::{Error, Result, db::Db};
 
 const KEY: &str = "account";
+const UNLINKED: &str = "unlinked";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Account {
@@ -79,4 +80,20 @@ impl Account {
             device_id: Some(self.device_id()?),
         })
     }
+}
+
+/// Signal no longer accepts this device (decision 009): it was removed from
+/// the account's list of linked devices. What is on the phone stays readable.
+pub fn mark_unlinked(db: &Db) -> Result<()> {
+    db.set(UNLINKED, b"1")?;
+    Ok(())
+}
+
+pub fn is_unlinked(db: &Db) -> Result<bool> {
+    Ok(db.get(UNLINKED)?.is_some())
+}
+
+pub fn clear_unlinked(db: &Db) -> Result<()> {
+    db.run(|c| c.execute("DELETE FROM kv WHERE key = ?1", [UNLINKED]))?;
+    Ok(())
 }

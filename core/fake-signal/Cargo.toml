@@ -1,0 +1,22 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[package]
+name = "fake-signal"
+description = "A fake Signal chat server for tests (decision 002)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+libsignal-service = { workspace = true }
+
+futures = "0.3"
+prost = "0.14"
+rcgen = { version = "0.14", default-features = false, features = ["pem", "aws_lc_rs"] }
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws-lc-rs"] }
+tokio-tungstenite = "0.28"
+url = "2"

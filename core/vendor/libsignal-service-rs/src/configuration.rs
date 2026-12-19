@@ -195,6 +195,25 @@ impl FromStr for SignalServers {
     }
 }
 
+impl ServiceConfiguration {
+    /// This configuration with every server address replaced by `url`, and only
+    /// `certificate_authority` (PEM) trusted. For tests against a fake server.
+    pub fn pointed_at(
+        mut self,
+        url: Url,
+        certificate_authority: String,
+    ) -> Self {
+        self.service_url = url.clone();
+        self.grpc_url = url.clone();
+        self.storage_url = url.clone();
+        for cdn in self.cdn_urls.values_mut() {
+            *cdn = url.clone();
+        }
+        self.certificate_authorities = vec![certificate_authority];
+        self
+    }
+}
+
 impl fmt::Display for SignalServers {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

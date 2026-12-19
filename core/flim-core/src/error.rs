@@ -38,6 +38,12 @@ pub enum Error {
     NotLinked,
     #[error("this device is already linked")]
     AlreadyLinked,
+    /// Signal removed this device from the account (decision 009).
+    #[error("this device was unlinked from Signal")]
+    Unlinked,
+    /// The user did not agree to replacing the chats of another account.
+    #[error("the user declined")]
+    Declined,
     #[error("another process is fetching")]
     Busy,
     #[error("unknown chat")]
@@ -78,5 +84,52 @@ impl From<ProvisioningError> for Error {
         } else {
             Self::Provisioning(Box::new(error))
         }
+    }
+}
+
+/// Why Signal cannot be used right now, as far as the core can tell
+/// (decisions 003 and 009). The apps turn it into the banner or the quiet line.
+/// Whether the phone has a network at all is the app's to know: `Unreachable`
+/// covers both "waiting for network" and "can't reach Signal".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum Problem {
+    /// Signal no longer accepts this version of Flim.
+    UpdateRequired,
+    /// Signal no longer accepts this device: it was unlinked from elsewhere.
+    Unlinked,
+    /// No answer, or one that a retry may fix.
+    Unreachable,
+}
+
+impl Error {
+    /// `None` for failures that are not about reaching Signal.
+    pub fn problem(&self) -> Option<Problem> {
+        use reqwest_websocket::{Error as WsError, HandshakeError};
+        match self {
+            Self::Service(error) => Some(match error.as_ref() {
+                ServiceError::Unauthorized => Problem::Unlinked,
+                ServiceError::UnhandledResponseCode { status, .. } => from_status(status.as_u16()),
+                ServiceError::WsError(error) => match error.as_ref() {
+                    WsError::Handshake(HandshakeError::UnexpectedStatusCode(status)) => {
+                        from_status(status.as_u16())
+                    }
+                    _ => Problem::Unreachable,
+                },
+                _ => Problem::Unreachable,
+            }),
+            Self::Network(_) | Self::Io(_) => Some(Problem::Unreachable),
+            _ => None,
+        }
+    }
+}
+
+/// Signal answers 401 to a device it has removed, and 499 to a version it no
+/// longer accepts. Other refusals are treated as passing, so that a fault on
+/// Signal's side never shows the user a banner that cannot be dismissed.
+fn from_status(status: u16) -> Problem {
+    match status {
+        401 => Problem::Unlinked,
+        499 => Problem::UpdateRequired,
+        _ => Problem::Unreachable,
     }
 }

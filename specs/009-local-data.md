@@ -4,7 +4,7 @@ slug: local-data
 title: Data on the phone
 kind: product
 status:
-  core: implementing
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -37,8 +37,11 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 
 ### core
 
-- Tests (2026-12-14, pass): `d009_the_database_is_encrypted_and_opens_only_with_its_key`, `d009_erasing_leaves_no_account_or_messages`.
-- Not yet: disappearing messages, media, unlinked from elsewhere.
+- Tests (`core/flim-core`, 2026-12-20, pass): `d009_the_database_is_encrypted_and_opens_only_with_its_key`, `d009_erasing_leaves_no_account_or_messages`.
+- Disappearing messages: `d009_a_received_timer_starts_when_the_message_is_read_here`, `d009_reading_starts_only_the_timers_up_to_the_message_read`, `d009_a_message_read_on_another_device_starts_its_timer`, `d009_only_the_users_own_devices_can_say_a_message_was_read`, `d009_a_message_the_user_sent_elsewhere_runs_from_when_it_was_sent`, `d009_what_expired_while_flim_was_closed_is_gone_before_anything_is_shown`.
+- Unlinked from elsewhere: `d009_a_refusal_that_means_unlinked_is_remembered_and_nothing_else_is` (against the fake Signal server; the device stays readable, does not try again, and unlinking in Flim then only erases), `d009_a_device_signal_removed_keeps_its_chats_and_can_be_erased`, `d009_linking_again_to_the_same_account_keeps_the_chats`, `d009_linking_to_another_account_asks_first_and_erases_only_if_agreed`, `d009_a_device_still_in_use_cannot_be_linked_again`.
+- Waiting for later decisions: media files and the transcript, title and summary of a voice message go with an expired message (016, 023); the relay registration is removed when Flim is unlinked (022). Waiting for the phone: the Keychain item, the backup exclusion, and the banner (ios).
+- The database schema was changed in place, since no release exists: a database made by an earlier build of the proof app must be erased (unlink, or delete the app).
 
 ### ios
 
@@ -53,3 +56,4 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
+- 2026-12-20: core built: disappearing messages, and a device that Signal removed

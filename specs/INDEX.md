@@ -9,8 +9,8 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 001 | [product-baseline](001-product-baseline.md) | — | — | — | — | — | Independent AGPL client for an existing Signal account, linked as an extra device; no analytics | — |
-| 002 | [shared-core](002-shared-core.md) | implementing | implementing | deferred | — | — | One Rust core on libsignal-service-rs holds all non-UI logic; native apps stay thin; works within the iOS extension's memory limit | [design](002-shared-core.design.md) |
-| 003 | [signal-compatibility](003-signal-compatibility.md) | implementing | accepted | deferred | — | accepted | Pinned versions, at least monthly updates, honest client name, and a clear "update required" state | [design](003-signal-compatibility.design.md) |
+| 002 | [shared-core](002-shared-core.md) | built | implementing | deferred | — | — | One Rust core on libsignal-service-rs holds all non-UI logic; native apps stay thin; works within the iOS extension's memory limit | [design](002-shared-core.design.md) |
+| 003 | [signal-compatibility](003-signal-compatibility.md) | built | accepted | deferred | — | accepted | Pinned versions, at least monthly updates, honest client name, and a clear "update required" state | [design](003-signal-compatibility.design.md) |
 | 004 | [ios-ad-hoc-distribution](004-ios-ad-hoc-distribution.md) | — | accepted | — | — | accepted | Flim for iPhone is first given to registered testers as ad hoc builds | [design](004-ios-ad-hoc-distribution.design.md) |
 | 005 | [app-identity](005-app-identity.md) | — | accepted | deferred | — | — | Named Flim, id me.flim, own icon and splash, English and Finnish | [design](005-app-identity.design.md) |
 | 006 | [visual-language](006-visual-language.md) | — | accepted | deferred | — | — | Neutral surfaces, glass controls, one signature gradient; tokens, components and the index of reference boards | [design](006-visual-language.design.md) |
@@ -22,7 +22,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 008 | [linking](008-linking.md) | implementing | accepted | deferred | implementing | accepted | Link by QR code; when Signal is on the same phone, flim.me/link shows the code with the help of a small server | [design](008-linking.design.md) |
-| 009 | [local-data](009-local-data.md) | implementing | accepted | deferred | — | — | Encrypted local storage, disappearing messages, and what happens when Flim is unlinked | [design](009-local-data.design.md) |
+| 009 | [local-data](009-local-data.md) | built | accepted | deferred | — | — | Encrypted local storage, disappearing messages, and what happens when Flim is unlinked | [design](009-local-data.design.md) |
 | 010 | [chat-list](010-chat-list.md) | accepted | accepted | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
 | 011 | [thumb-reach-exit](011-thumb-reach-exit.md) | — | accepted | deferred | — | — | A chat opens from its row as a popup and closes with a full-width strip at the bottom; no back arrow | [design](011-thumb-reach-exit.design.md) |
 | 012 | [conversations](012-conversations.md) | accepted | accepted | deferred | — | — | Text, replies, reactions, edits, deletions, links, receipts, typing and disappearing-message timers | [design](012-conversations.design.md) |

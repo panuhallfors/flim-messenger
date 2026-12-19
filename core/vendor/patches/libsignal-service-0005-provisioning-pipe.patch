@@ -1,0 +1,13 @@
+diff --git a/src/provisioning/mod.rs b/src/provisioning/mod.rs
+index 8bbb178..fb00d00 100644
+--- a/src/provisioning/mod.rs
++++ b/src/provisioning/mod.rs
+@@ -22,7 +22,7 @@ use url::Url;
+ use uuid::Uuid;
+ use zkgroup::profiles::ProfileKey;
+ 
+-use pipe::{ProvisioningPipe, ProvisioningStep};
++pub use pipe::{ProvisioningPipe, ProvisioningStep};
+ 
+ use crate::messagepipe::ServiceCredentials;
+ use crate::pre_keys::{KyberPreKeyEntity, SignedPreKeyEntity};

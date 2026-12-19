@@ -6,13 +6,13 @@
 use std::{sync::Arc, time::Duration};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use futures::{StreamExt, channel::mpsc};
+use futures::StreamExt;
 use libsignal_protocol::{IdentityKeyPair, KeyPair};
 use libsignal_service::{
     configuration::SignalServers,
     provisioning::{
-        NewDeviceRegistration, ProvisionEnvelope, ProvisioningCipher, ProvisioningError,
-        SecondaryDeviceProvisioning, finish_link, link_device,
+        NewDeviceRegistration, ProvisionEnvelope, ProvisionMessage, ProvisioningCipher,
+        ProvisioningError, ProvisioningPipe, ProvisioningStep, finish_link,
     },
     push_service::PushService,
 };
@@ -20,10 +20,11 @@ use prost::Message;
 use rand::distr::{Alphanumeric, SampleString};
 use reqwest::StatusCode;
 use serde::Deserialize;
+use uuid::Uuid;
 
 use crate::{
     Error, Result, USER_AGENT,
-    account::Account,
+    account::{self, Account},
     db::Db,
     protocol::{Identity, Store},
 };
@@ -36,12 +37,39 @@ fn password() -> String {
     Alphanumeric.sample_string(&mut rand::rng(), 24)
 }
 
-/// Clears what an abandoned attempt left, and refuses if already linked.
-fn prepare(db: &Db) -> Result<()> {
-    if Account::load(db)?.is_some() {
+/// Refuses early if this device is linked and in use.
+fn refuse_if_linked(db: &Db) -> Result<()> {
+    if Account::load(db)?.is_some() && !account::is_unlinked(db)? {
         return Err(Error::AlreadyLinked);
     }
-    db.erase()
+    Ok(())
+}
+
+/// Decides what happens to what is stored, before the device registers with
+/// Signal (decision 009):
+/// - nothing stored, or what an abandoned attempt left: erased;
+/// - a device that Signal removed, linking to the **same** account: the chats
+///   stay, and the keys of the old device go;
+/// - the same, to a **different** account: after `confirm`, everything is
+///   erased first; without it, nothing changes.
+fn prepare(db: &Db, new_account: Uuid, confirm: impl FnOnce() -> bool) -> Result<()> {
+    refuse_if_linked(db)?;
+    match Account::load(db)? {
+        None => db.erase(),
+        Some(old) if old.aci == new_account => db.erase_protocol(),
+        Some(_) if confirm() => db.erase(),
+        Some(_) => Err(Error::Declined),
+    }
+}
+
+/// For tests: what linking decides before the device registers.
+#[cfg(test)]
+pub(crate) fn prepare_for_test(
+    db: &Db,
+    new_account: Uuid,
+    confirm: impl FnOnce() -> bool,
+) -> Result<()> {
+    prepare(db, new_account, confirm)
 }
 
 fn stores(db: &Arc<Db>) -> (Store, Store) {
@@ -84,8 +112,39 @@ fn save(
         db.set("account_entropy_pool", entropy_pool.to_string().as_bytes())?;
     }
     account.save(db)?;
+    account::clear_unlinked(db)?;
     transaction.commit()?;
     Ok(account)
+}
+
+/// Registers this device with Signal once the main device has answered, and
+/// stores the account. `confirm` is asked only if that would replace the chats
+/// of another account.
+async fn register(
+    db: &Arc<Db>,
+    message: ProvisionMessage,
+    device_name: &str,
+    confirm: impl FnOnce() -> bool,
+) -> Result<Account> {
+    let account = message
+        .aci
+        .as_deref()
+        .and_then(|aci| Uuid::parse_str(aci).ok())
+        .ok_or(Error::Invalid("linking reply"))?;
+    prepare(db, account, confirm)?;
+    let password = password();
+    let (mut aci, mut pni) = stores(db);
+    let new = finish_link(
+        &mut aci,
+        &mut pni,
+        &mut rand::rng(),
+        push_service(),
+        &password,
+        device_name,
+        message,
+    )
+    .await?;
+    save(db, password, device_name, new)
 }
 
 /// Links while Flim holds the connection and shows the code itself, for Signal
@@ -94,36 +153,27 @@ pub async fn link_direct(
     db: Arc<Db>,
     device_name: &str,
     on_url: impl FnOnce(String),
+    confirm: impl FnOnce() -> bool,
 ) -> Result<Account> {
-    prepare(&db)?;
-    let password = password();
-    let (mut aci, mut pni) = stores(&db);
-    let mut rng = rand::rng();
-    let (sender, mut receiver) = mpsc::channel(1);
-
-    let linking = link_device(
-        &mut aci,
-        &mut pni,
-        &mut rng,
-        push_service(),
-        &password,
-        device_name,
-        sender,
-    );
-    let listening = async {
-        let Some(SecondaryDeviceProvisioning::Url(url)) = receiver.next().await else {
-            return None;
-        };
-        on_url(url.to_string());
-        match receiver.next().await {
-            Some(SecondaryDeviceProvisioning::NewDeviceRegistration(new)) => Some(new),
-            _ => None,
-        }
+    refuse_if_linked(&db)?;
+    let socket = push_service()
+        .ws(
+            "/v1/websocket/provisioning/",
+            "/v1/keepalive/provisioning",
+            &[],
+            None,
+        )
+        .await?;
+    let steps = ProvisioningPipe::from_socket(socket, &mut rand::rng()).stream();
+    futures::pin_mut!(steps);
+    let Some(ProvisioningStep::Url(url)) = steps.next().await.transpose()? else {
+        return Err(ProvisioningError::MissingUrl.into());
     };
-    let (linked, new) = futures::join!(linking, listening);
-    linked?;
-    let new = new.ok_or(ProvisioningError::MissingMessage)?;
-    save(&db, password, device_name, new)
+    on_url(url.to_string());
+    let Some(ProvisioningStep::Message(message)) = steps.next().await.transpose()? else {
+        return Err(ProvisioningError::MissingMessage.into());
+    };
+    register(&db, message, device_name, confirm).await
 }
 
 /// A linking key for a connection that someone else holds: the link helper.
@@ -145,24 +195,18 @@ impl LinkingKey {
     }
 
     /// Finishes linking with Signal's encrypted reply.
-    pub async fn finish(&self, db: Arc<Db>, reply: &[u8], device_name: &str) -> Result<Account> {
-        prepare(&db)?;
+    pub async fn finish(
+        &self,
+        db: Arc<Db>,
+        reply: &[u8],
+        device_name: &str,
+        confirm: impl FnOnce() -> bool,
+    ) -> Result<Account> {
+        refuse_if_linked(&db)?;
         let envelope =
             ProvisionEnvelope::decode(reply).map_err(|_| Error::Invalid("linking reply"))?;
         let message = self.0.decrypt(envelope)?;
-        let password = password();
-        let (mut aci, mut pni) = stores(&db);
-        let new = finish_link(
-            &mut aci,
-            &mut pni,
-            &mut rand::rng(),
-            push_service(),
-            &password,
-            device_name,
-            message,
-        )
-        .await?;
-        save(&db, password, device_name, new)
+        register(&db, message, device_name, confirm).await
     }
 }
 

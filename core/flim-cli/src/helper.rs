@@ -24,6 +24,7 @@ pub async fn link(
         println!("Signal replied. Finishing in {finish_after} s…");
         tokio::time::sleep(Duration::from_secs(finish_after)).await;
     }
-    key.finish(db, &reply, device_name).await?;
+    // A test tool: it never agrees to replace another account's chats.
+    key.finish(db, &reply, device_name, || false).await?;
     Ok(())
 }

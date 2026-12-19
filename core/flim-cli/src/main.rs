@@ -203,7 +203,7 @@ async fn run(args: Args) -> Result<()> {
         match helper {
             Some(url) => helper::link(db.clone(), url, name, *finish_after, show_code).await?,
             None => {
-                link::link_direct(db.clone(), name, |url| show_code(&url)).await?;
+                link::link_direct(db.clone(), name, |url| show_code(&url), || false).await?;
             }
         }
         println!("Signal accepted the link. Registering keys…");

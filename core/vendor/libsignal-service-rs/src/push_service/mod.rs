@@ -84,8 +84,16 @@ impl PushService {
         credentials: Option<ServiceCredentials>,
         user_agent: impl AsRef<str>,
     ) -> Self {
-        let cfg: ServiceConfiguration = env.into();
+        Self::with_configuration(env, env.into(), credentials, user_agent)
+    }
 
+    /// Like [`PushService::new`], with the addresses and certificates given.
+    pub fn with_configuration(
+        env: SignalServers,
+        cfg: ServiceConfiguration,
+        credentials: Option<ServiceCredentials>,
+        user_agent: impl AsRef<str>,
+    ) -> Self {
         // Use the aws-lc-rs provider except if the application already installed one.
         if rustls::crypto::CryptoProvider::get_default().is_none() {
             let _ =

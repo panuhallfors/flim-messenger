@@ -18,9 +18,7 @@ use crate::{
     messages::{self, ChatId, MessageKind, StoredMessage},
 };
 
-pub fn now() -> u64 {
-    u64::try_from(chrono::Utc::now().timestamp_millis()).unwrap_or(0)
-}
+pub use crate::messages::now;
 
 /// Sends a text message, carrying the Flim field as every visible one does.
 pub async fn send_text(client: &mut Client, chat: &ChatId, text: &str) -> Result<()> {
@@ -34,7 +32,7 @@ pub async fn send_text(client: &mut Client, chat: &ChatId, text: &str) -> Result
         flim_data: Some(FlimData::new().encode_to_vec()),
         ..DataMessage::default()
     };
-    deliver(client, chat, message, timestamp, true).await?;
+    let timer = deliver(client, chat, message, timestamp, true).await?;
     messages::insert(
         &client.db,
         &StoredMessage {
@@ -44,6 +42,8 @@ pub async fn send_text(client: &mut Client, chat: &ChatId, text: &str) -> Result
             outgoing: true,
             kind: MessageKind::Text,
             body: text.to_owned(),
+            expires_in: timer,
+            expire_start: (timer > 0).then_some(timestamp),
         },
     )?;
     Ok(())
@@ -82,7 +82,8 @@ async fn send_hidden_field(client: &mut Client, chat: &ChatId, data: Vec<u8>) ->
         ..DataMessage::default()
     };
     // Not urgent, so Signal does not wake phones for it.
-    deliver(client, chat, message, now(), false).await
+    deliver(client, chat, message, now(), false).await?;
+    Ok(())
 }
 
 /// Adds what every message of the chat carries and sends it.
@@ -92,7 +93,7 @@ async fn deliver(
     mut message: DataMessage,
     timestamp: u64,
     urgent: bool,
-) -> Result<()> {
+) -> Result<u32> {
     let (timer, version) = messages::expire_timer(&client.db, chat)?;
     message.timestamp = Some(timestamp);
     message.required_protocol_version = Some(0);
@@ -100,6 +101,7 @@ async fn deliver(
     message.expire_timer = Some(timer);
     message.expire_timer_version = Some(version);
 
+    let mut sent_timer = timer;
     match chat {
         ChatId::Contact(recipient) => {
             let mut sender = client.sender().await?;
@@ -111,6 +113,7 @@ async fn deliver(
         ChatId::Group(master_key) => {
             let group = groups::fetch(client, master_key).await?;
             message.expire_timer = group.disappearing_messages_timer.map(|t| t.duration);
+            sent_timer = message.expire_timer.unwrap_or(0);
             message.expire_timer_version = None;
             message.group_v2 = Some(GroupContextV2 {
                 master_key: Some(master_key.to_vec()),
@@ -139,5 +142,5 @@ async fn deliver(
             }
         }
     }
-    Ok(())
+    Ok(sent_timer)
 }

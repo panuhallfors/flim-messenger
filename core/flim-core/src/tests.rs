@@ -169,6 +169,14 @@ impl Pair {
         process(&mut self.client, envelope).await
     }
 
+    fn bodies_all(&self) -> Vec<String> {
+        messages::recent(self.db(), 1000)
+            .unwrap()
+            .into_iter()
+            .map(|message| message.body)
+            .collect()
+    }
+
     fn bodies(&self) -> Vec<String> {
         messages::recent(self.db(), 10)
             .unwrap()
@@ -397,3 +405,9 @@ async fn d008_a_session_the_helper_has_forgotten_is_reported_as_link_expired() {
     let result = helper_reply(&helper, &LinkingKey::generate(), |_| {}).await;
     assert!(matches!(result, Err(Error::LinkExpired)));
 }
+
+mod fake_signal;
+
+mod updates;
+
+mod local_data;

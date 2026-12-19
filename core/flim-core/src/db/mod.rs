@@ -148,6 +148,33 @@ impl Db {
         Ok(())
     }
 
+    /// Removes the keys and the registration of a device that is no longer
+    /// linked, and keeps what the user can still read: chats, messages, who
+    /// uses Flim, and the block list. The account stays until a new link
+    /// replaces it (decision 009).
+    pub fn erase_protocol(&self) -> Result<()> {
+        self.atomically(|c| {
+            for table in [
+                "sessions",
+                "identities",
+                "pre_keys",
+                "signed_pre_keys",
+                "kyber_pre_keys",
+                "base_keys_seen",
+                "sender_keys",
+            ] {
+                c.execute(&format!("DELETE FROM {table}"), [])?;
+            }
+            c.execute("DELETE FROM kv WHERE key = 'account_entropy_pool'", [])?;
+            c.execute_batch(
+                "UPDATE pre_key_metadata SET last_pre_key_id = 0, last_signed_pre_key_id = 0,
+                 last_kyber_pre_key_id = 0, active_signed_pre_key_id = NULL,
+                 active_kyber_pre_key_id = NULL, rotated_at = NULL",
+            )
+        })?;
+        Ok(())
+    }
+
     /// Empties every table, for unlinking and for a fresh link.
     pub fn erase(&self) -> Result<()> {
         self.atomically(|c| {
