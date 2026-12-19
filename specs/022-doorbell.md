@@ -58,7 +58,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Proof extension written; not compiled. Waiting for the Mac and an iPhone: a push starts it and it stays connected for 20 seconds.
+- 2026-12-19, iPhone, development build, push sent by `send-push.swift` with the app force-quit: the push starts the extension, and it stays connected for 20 to 23 seconds after the queue is empty (4 runs), without being stopped by iOS. A message from a friend's account was fetched and counted as new (2 runs). Messages sent from Desktop to Note to Self count as 0 new, by design (sent from another device).
+- Not yet: a second message arriving during the 20 seconds and getting a title, with the Release Testing build (production push service), and a large group.
 
 ### android
 

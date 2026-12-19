@@ -56,7 +56,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Proof app and extension written in Swift; not compiled. Waiting for the Mac: linking the core into the app, and memory in the extension on an iPhone.
+- 2026-12-19, iPhone, development build: the core with its encrypted database builds and links into the app and the extension, with no OpenSSL clash. The app linked (through a link helper), fetched and sent.
+- Extension memory, peak footprint: 3.4 MB (1 envelope), 3.6 MB (3), 4.2 MB (13, with one new message from another person), 4.2 MB (1 envelope, one new message). With a queue of 50 messages (51 envelopes, sent to Note to Self, so 0 new): 3.5 MB. All far under 20 MB.
+- Not yet: a large group, and the Android library.
 
 ### android
 

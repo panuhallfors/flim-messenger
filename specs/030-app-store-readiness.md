@@ -51,6 +51,7 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
+- Prove early, 2026-12-19, iPhone: a Release Testing (Ad Hoc) build, exported with a different signature but the same identifier, was installed over the development build. It kept the database, keys and link to Signal: it was still linked and showed its messages, and the push worked with it. Nothing was uploaded to Apple.
 - Tests: none yet
 
 ### site
