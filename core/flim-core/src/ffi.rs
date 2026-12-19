@@ -10,13 +10,19 @@ use tokio::time::Instant;
 use crate::{
     Problem, Result,
     account::{self, Account},
+    blocking,
+    chats::{self, ChatFilter, ChatSummary},
     client::Client,
+    conversation::{self, Receipt},
     db::{Db, DbKey},
     link,
+    link_preview::{self, Preview},
     lock::FetchLock,
-    messages::{self, ChatId, StoredMessage},
+    messages::{self, ChatId, Reaction, StoredMessage},
     receive::{self, FetchReport, Limits},
+    safety::{self, SafetyNumber},
     send,
+    timeline::{self, Timeline},
     updates::{self, UpdateStatus},
 };
 
@@ -41,6 +47,13 @@ pub enum LinkState {
     /// Signal removed this device (decision 009). The chats can be read, and
     /// the user can link again or delete everything.
     Unlinked,
+}
+
+/// One entry of the block list.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Blocked {
+    pub kind: String,
+    pub value: String,
 }
 
 /// The length of the database key an app makes and keeps.
@@ -68,7 +81,9 @@ fn block_on<T>(future: impl Future<Output = Result<T>>) -> Result<T> {
 
 impl Core {
     fn open(&self) -> Result<Arc<Db>> {
-        Db::open(&self.directory.join(DATABASE), &self.key)
+        let db = Db::open(&self.directory.join(DATABASE), &self.key)?;
+        conversation::reread_after_update(&db)?;
+        Ok(db)
     }
 
     /// A client for Signal, which is the fake server in tests that name one.
@@ -193,19 +208,234 @@ impl Core {
         messages::next_expiry(&*self.open()?)
     }
 
-    /// The user has read the chat up to the message sent at `up_to`: the
-    /// timers of those messages start (decision 009).
+    /// The user has read the chat up to the message sent at `up_to`: they are
+    /// read here, the timers of those messages start (decision 009), and the
+    /// user's other devices are told. If they cannot be told for lack of a
+    /// connection, this device still has it right.
     pub fn messages_read(&self, chat_id: String, up_to: u64) -> Result<()> {
-        let chat = ChatId::parse(&chat_id)?;
-        messages::start_timers_through(&*self.open()?, &chat, up_to, messages::now())?;
-        Ok(())
-    }
-
-    pub fn send_text(&self, chat_id: String, text: String) -> Result<()> {
         let db = self.open()?;
         let chat = ChatId::parse(&chat_id)?;
         let result =
-            block_on(async { send::send_text(&mut self.client(db.clone())?, &chat, &text).await });
+            block_on(async { send::mark_read(&mut self.client(db.clone())?, &chat, up_to).await });
+        match self.noticing(&db, result) {
+            Err(error) if error.problem() == Some(Problem::Unreachable) => Ok(()),
+            other => other,
+        }
+    }
+
+    /// The chats to show, in order (decision 010).
+    pub fn chats(&self, filter: ChatFilter) -> Result<Vec<ChatSummary>> {
+        let db = self.open()?;
+        messages::expire(&db, messages::now())?;
+        let own = Account::require(&db)?.aci().into();
+        chats::list(&db, &own, filter, messages::now())
+    }
+
+    /// Whether the Requests filter is shown.
+    pub fn has_requests(&self) -> Result<bool> {
+        chats::has_requests(&*self.open()?)
+    }
+
+    /// What was said, newest first, also in archived chats.
+    pub fn search_messages(&self, text: String, limit: u32) -> Result<Vec<StoredMessage>> {
+        let db = self.open()?;
+        messages::expire(&db, messages::now())?;
+        chats::search(&db, &text, limit)
+    }
+
+    /// What a chat shows (decision 012).
+    pub fn timeline(
+        &self,
+        chat_id: String,
+        limit: u32,
+        utc_offset_seconds: i32,
+    ) -> Result<Timeline> {
+        let db = self.open()?;
+        messages::expire(&db, messages::now())?;
+        timeline::build(&db, &ChatId::parse(&chat_id)?, limit, utc_offset_seconds)
+    }
+
+    pub fn set_draft(&self, chat_id: String, text: String) -> Result<()> {
+        chats::set_draft(&*self.open()?, &ChatId::parse(&chat_id)?, &text)
+    }
+
+    pub fn draft(&self, chat_id: String) -> Result<Option<String>> {
+        chats::draft(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    pub fn reactions(&self, message_id: i64) -> Result<Vec<Reaction>> {
+        let db = self.open()?;
+        match messages::get(&db, message_id)? {
+            Some(message) => messages::reactions(&db, &message),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// The texts a message had before it was edited, oldest first.
+    pub fn earlier_versions(&self, message_id: i64) -> Result<Vec<String>> {
+        conversation::earlier_versions(&*self.open()?, message_id)
+    }
+
+    /// Who has had or read one of the user's messages, and when.
+    pub fn receipts(&self, message_id: i64) -> Result<Vec<Receipt>> {
+        conversation::receipts_of(&*self.open()?, message_id)
+    }
+
+    /// Writes a message, replying to `reply_to` if given, and sends what is
+    /// waiting. The message is kept even if there is no connection: it is sent
+    /// by [`Core::send_waiting`] when the connection returns.
+    pub fn write_text(
+        &self,
+        chat_id: String,
+        text: String,
+        reply_to: Option<i64>,
+        preview: Option<Preview>,
+    ) -> Result<StoredMessage> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let stored = send::write_text(&self.client(db.clone())?, &chat, &text, reply_to, preview)?;
+        // The draft has become a message.
+        chats::set_draft(&db, &chat, "")?;
+        Ok(stored)
+    }
+
+    /// The preview of the first link in a text, fetched from the page by this
+    /// phone. None if there is no link or the page gives nothing to show
+    /// (decision 012). Not for a message request that is not accepted.
+    pub fn preview_of_link(&self, text: String) -> Result<Option<Preview>> {
+        match link_preview::first_link(&text) {
+            Some(link) => block_on(async { link_preview::fetch(&link).await }),
+            None => Ok(None),
+        }
+    }
+
+    /// Sends the messages that are waiting, oldest first.
+    pub fn send_waiting(&self) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async { send::send_pending(&mut self.client(db.clone())?).await });
+        self.noticing(&db, result)
+    }
+
+    /// Makes a message that was not sent wait to be sent again.
+    pub fn retry(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        send::retry(&self.client(db)?, message_id)
+    }
+
+    /// Reacts with an emoji; the same one again, or `None`, takes it back.
+    pub fn react(&self, message_id: i64, emoji: Option<String>) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            send::send_reaction(&mut self.client(db.clone())?, message_id, emoji.as_deref()).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// The safety number to compare with a person, if there has been a
+    /// conversation to make one from.
+    pub fn safety_number(&self, chat_id: String) -> Result<Option<SafetyNumber>> {
+        let db = self.open()?;
+        let own = Account::require(&db)?.aci().into();
+        safety::number(&db, &own, &ChatId::parse(&chat_id)?)
+    }
+
+    /// Compares with a code scanned from the person's phone; a match marks
+    /// them as verified. Whether it matched is told as it is.
+    pub fn compare_safety_number(&self, chat_id: String, scanned: Vec<u8>) -> Result<bool> {
+        let db = self.open()?;
+        let own = Account::require(&db)?.aci().into();
+        safety::compare(&db, &own, &ChatId::parse(&chat_id)?, &scanned)
+    }
+
+    pub fn set_verified(&self, chat_id: String, verified: bool) -> Result<()> {
+        safety::set_verified(&*self.open()?, &ChatId::parse(&chat_id)?, verified)
+    }
+
+    pub fn is_verified(&self, chat_id: String) -> Result<bool> {
+        safety::is_verified(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    /// Whether the next message to a verified person whose number changed
+    /// must be confirmed first.
+    pub fn needs_confirmation(&self, chat_id: String) -> Result<bool> {
+        safety::needs_confirmation(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    /// The user accepts the new number: waiting messages can be sent.
+    pub fn confirm_safety_number_change(&self, chat_id: String) -> Result<()> {
+        safety::confirm_change(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
+    /// Accepts a message request, on all the user's devices.
+    pub fn accept_request(&self, chat_id: String) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result =
+            block_on(async { blocking::accept(&mut self.client(db.clone())?, &chat).await });
+        self.noticing(&db, result)
+    }
+
+    /// Deletes a message request and its chat, on all the user's devices.
+    pub fn delete_request(&self, chat_id: String) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result = block_on(async {
+            blocking::delete_request(&mut self.client(db.clone())?, &chat).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// Blocks a person or group as the answer to a message request.
+    pub fn block(&self, chat_id: String) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result =
+            block_on(async { blocking::block(&mut self.client(db.clone())?, &chat).await });
+        self.noticing(&db, result)
+    }
+
+    /// Unblocks, changing the list on all the user's devices.
+    pub fn unblock(&self, chat_id: String) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result = block_on(async {
+            blocking::set_in_list(&mut self.client(db.clone())?, &chat, false).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// Everyone the user has blocked, as kind (`aci`, `group` or `number`) and
+    /// value, also those blocked in Signal.
+    pub fn blocked(&self) -> Result<Vec<Blocked>> {
+        Ok(blocking::entries(&*self.open()?)?
+            .into_iter()
+            .map(|(kind, value)| Blocked { kind, value })
+            .collect())
+    }
+
+    /// Sets how long messages last in a chat with one person; 0 turns it off.
+    pub fn set_timer(&self, chat_id: String, seconds: u32) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result = block_on(async {
+            send::set_timer(&mut self.client(db.clone())?, &chat, seconds).await
+        });
+        self.noticing(&db, result)
+    }
+
+    pub fn edit(&self, message_id: i64, text: String) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            send::send_edit(&mut self.client(db.clone())?, message_id, &text).await
+        });
+        self.noticing(&db, result)
+    }
+
+    pub fn delete_for_everyone(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            send::send_delete_for_everyone(&mut self.client(db.clone())?, message_id).await
+        });
         self.noticing(&db, result)
     }
 

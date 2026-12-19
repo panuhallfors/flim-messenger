@@ -152,3 +152,6 @@ Not possible with one account and one phone. Do these when you have a second tes
 | End of a group call                                                                                            | 018      | Two accounts.                                                                       |
 | Look of the shared reply                                                                                       | 023      | The real app.                                                                       |
 | One week of background measurements                                                                            | 020      | A usable build. Start as soon as there is one.                                      |
+| Replies, reactions, edits, deletions and a changed timer sent from Flim look right in Signal on a phone, and the other way round | 012 | A second account and the real app, or `cli`. |
+| The safety number in Flim equals the one in Signal for the same person, and a scanned code matches | 015 | A second account. Flim makes it with fingerprint version 2 and the 16 bytes of each account identifier. |
+| A link preview is made for a real page, and the page sees only an address and nothing else | 012 | The real app, a page you control with an access log. |

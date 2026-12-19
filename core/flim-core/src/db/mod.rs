@@ -65,7 +65,7 @@ impl Db {
         // FULL: a message is on disk before Signal is told to delete it.
         connection.execute_batch(
             "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA secure_delete = ON;
-             PRAGMA cache_size = -2000;",
+             PRAGMA cache_size = -2000; PRAGMA foreign_keys = ON;",
         )?;
         migrate(&connection)?;
         Ok(Arc::new(Self {
@@ -189,6 +189,10 @@ impl Db {
                 "sender_keys",
                 "chats",
                 "messages",
+                "reactions",
+                "waiting_changes",
+                "drafts",
+                "verified",
                 "flim_peers",
                 "blocked",
             ] {

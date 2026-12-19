@@ -124,14 +124,26 @@ async fn respond(
 
 /// Accepts a message request.
 pub async fn accept(client: &mut Client, chat: &ChatId) -> Result<()> {
-    respond(client, chat, message_request_response::Type::Accept).await
+    respond(client, chat, message_request_response::Type::Accept).await?;
+    crate::chats::accepted(&client.db, chat)
+}
+
+/// Deletes a message request, and the chat with it, on all devices.
+pub async fn delete_request(client: &mut Client, chat: &ChatId) -> Result<()> {
+    respond(client, chat, message_request_response::Type::Delete).await?;
+    crate::chats::delete(&client.db, chat)
 }
 
 /// Blocks with the answer to a message request.
 pub async fn block(client: &mut Client, chat: &ChatId) -> Result<()> {
     respond(client, chat, message_request_response::Type::Block).await?;
+    add_locally(&client.db, chat)
+}
+
+/// Adds to the list here only: the user's other devices have told us.
+pub(crate) fn add_locally(db: &Db, chat: &ChatId) -> Result<()> {
     let (kind, value) = entry(chat);
-    client.db.run(|c| {
+    db.run(|c| {
         c.execute(
             "INSERT OR IGNORE INTO blocked (kind, value) VALUES (?1, ?2)",
             params![kind, value],

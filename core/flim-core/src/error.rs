@@ -44,6 +44,10 @@ pub enum Error {
     /// The user did not agree to replacing the chats of another account.
     #[error("the user declined")]
     Declined,
+    /// A verified person's safety number changed and the user has not said
+    /// that sending is fine (decision 015).
+    #[error("the safety number changed")]
+    SafetyNumberChanged,
     #[error("another process is fetching")]
     Busy,
     #[error("unknown chat")]

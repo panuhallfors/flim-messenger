@@ -364,7 +364,16 @@ impl IdentityKeyStore for Store {
             })
             .map_err(failed)?;
         Ok(match previous {
-            Some(previous) if previous != *identity => IdentityChange::ReplacedExisting,
+            Some(previous) if previous != *identity => {
+                // A line in the chat, and a verified mark is withdrawn
+                // (decision 015). Only a person's key, never our own.
+                if self.identity == Identity::Aci {
+                    crate::conversation::key_changed(&self.db, address.name()).map_err(|_| {
+                        SignalProtocolError::InvalidState("database", "identity change".into())
+                    })?;
+                }
+                IdentityChange::ReplacedExisting
+            }
             _ => IdentityChange::NewOrUnchanged,
         })
     }

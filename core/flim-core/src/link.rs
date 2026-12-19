@@ -7,7 +7,7 @@ use std::{sync::Arc, time::Duration};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use futures::StreamExt;
-use libsignal_protocol::{IdentityKeyPair, KeyPair};
+use libsignal_protocol::{IdentityKeyPair, KeyPair, ServiceId};
 use libsignal_service::{
     configuration::SignalServers,
     provisioning::{
@@ -26,6 +26,7 @@ use crate::{
     Error, Result, USER_AGENT,
     account::{self, Account},
     db::Db,
+    messages,
     protocol::{Identity, Store},
 };
 
@@ -113,6 +114,8 @@ fn save(
     }
     account.save(db)?;
     account::clear_unlinked(db)?;
+    // After the first link the user's own chat is the latest one (decision 010).
+    crate::chats::start_note_to_self(db, &ServiceId::from(account.aci()), messages::now())?;
     transaction.commit()?;
     Ok(account)
 }

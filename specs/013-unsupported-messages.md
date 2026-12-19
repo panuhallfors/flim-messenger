@@ -4,7 +4,7 @@ slug: unsupported-messages
 title: Messages Flim cannot show
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -33,7 +33,10 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 
 ### core
 
-- Tests: none yet
+- Tests (`core/flim-core`, 2026-12-20, pass): `d013_what_flim_cannot_show_is_a_placeholder_in_the_right_place`, `d013_a_message_needing_a_newer_version_is_a_placeholder`, `d013_what_is_left_out_on_purpose_leaves_nothing_in_the_chat`, `d013_a_pinned_message_is_a_quiet_line_and_no_news`, `d013_what_arrived_is_kept_and_shown_when_a_later_version_can`, `d013_what_was_kept_is_read_again_once_after_each_new_version`.
+- What cannot be shown is kept encrypted with the message, read again once after each new version of the core, counted by feature in the log (no content), and removed with the message.
+- Not decided here and so not built: a message that cannot be decrypted ("A message couldn't be read") after Signal's attempt to have it sent again: libsignal-service-rs does not send that request yet, so the core stores nothing and counts it as unreadable.
+- Waiting for the apps: the placeholder's words and icon.
 
 ### ios
 
@@ -47,3 +50,4 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-20: core built: placeholders, kept originals and reading them again

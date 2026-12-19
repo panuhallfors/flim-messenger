@@ -6,7 +6,7 @@
 use libsignal_service::groups_v2::{Group, GroupsManager, InMemoryCredentialsCache, decrypt_group};
 use zkgroup::groups::{GroupMasterKey, GroupSecretParams};
 
-use crate::{Result, client::Client};
+use crate::{Result, client::Client, db::Db, messages::ChatId};
 
 pub type MasterKey = [u8; 32];
 
@@ -33,4 +33,22 @@ pub async fn fetch(client: &mut Client, master_key: &MasterKey) -> Result<Group>
         .fetch_encrypted_group(&mut rand::rng(), master_key)
         .await?;
     Ok(decrypt_group(master_key, encrypted)?)
+}
+
+/// The group chat that Signal's identifier for a group names, if there is one.
+pub fn chat_of_group_id(db: &Db, group_id_bytes: &[u8]) -> Result<Option<ChatId>> {
+    let chats: Vec<String> = db.run(|c| {
+        c.prepare("SELECT id FROM chats WHERE id LIKE 'g:%'")?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    })?;
+    for chat in chats {
+        let Ok(ChatId::Group(key)) = ChatId::parse(&chat) else {
+            continue;
+        };
+        if group_id(&key).as_slice() == group_id_bytes {
+            return Ok(Some(ChatId::Group(key)));
+        }
+    }
+    Ok(None)
 }

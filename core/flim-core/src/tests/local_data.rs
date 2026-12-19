@@ -36,7 +36,7 @@ fn metadata(sender: libsignal_protocol::ServiceId, at: u64) -> Metadata {
 }
 
 impl Pair {
-    fn own(&self) -> libsignal_protocol::ServiceId {
+    pub(super) fn own(&self) -> libsignal_protocol::ServiceId {
         self.client.account.aci().into()
     }
 

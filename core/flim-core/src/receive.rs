@@ -14,6 +14,7 @@ use libsignal_service::{
     content::{Content, ContentBody, DataMessage, SyncMessage, sync_message},
     envelope::Envelope,
     messagepipe::{Incoming, MessagePipe, WebSocketRequestMessage},
+    proto::receipt_message,
     websocket::{Identified, SignalWebSocket},
 };
 use reqwest::Method;
@@ -24,9 +25,10 @@ use crate::{
     account::Account,
     blocking,
     client::Client,
+    conversation::{self, Incoming as Arrived},
     db::Db,
     flim_data::FlimData,
-    messages::{self, ChatId, MessageKind, StoredMessage},
+    messages::{self, ChatId, MessageState, StoredMessage},
     protocol::Identity,
 };
 
@@ -50,6 +52,8 @@ pub struct FetchReport {
 }
 
 /// What one envelope turned out to be.
+// Made and used for one envelope at a time, so its size does not matter.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum Outcome {
     NewMessage(StoredMessage),
     /// Nothing to show: hidden data, a receipt, something already stored.
@@ -165,7 +169,37 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             {
                 messages::saw_flim_user(db, &sender, sent_at, data.doorbell_token.as_deref())?;
             }
-            store(db, chat, sender, sent_at, sender == own, message)
+            conversation::apply_data(
+                db,
+                Arrived {
+                    chat,
+                    sender,
+                    sent_at,
+                    outgoing: sender == own,
+                    message: &message,
+                },
+            )
+        }
+        ContentBody::EditMessage(edit) => {
+            let (Some(target), Some(message)) = (edit.target_sent_timestamp, edit.data_message)
+            else {
+                return Ok(Outcome::Nothing);
+            };
+            let chat = group_of(&message).unwrap_or(ChatId::Contact(sender));
+            conversation::apply_edit(db, &chat, &sender, target, &message)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::ReceiptMessage(receipt) => {
+            let kind = match receipt
+                .r#type
+                .and_then(|t| receipt_message::Type::try_from(t).ok())
+            {
+                Some(receipt_message::Type::Delivery) => MessageState::Delivered,
+                Some(receipt_message::Type::Read) => MessageState::Read,
+                _ => return Ok(Outcome::Nothing),
+            };
+            conversation::receipts(db, &sender, kind, &receipt.timestamp, messages::now())?;
+            Ok(Outcome::Nothing)
         }
         // Only the user's own devices may send these.
         ContentBody::SynchronizeMessage(_) if sender != own => Ok(Outcome::Nothing),
@@ -174,6 +208,16 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             ..
         }) => {
             let recipient = sent.parse_destination_service_id();
+            if let Some(edit) = sent.edit_message {
+                let (Some(target), Some(message)) = (edit.target_sent_timestamp, edit.data_message)
+                else {
+                    return Ok(Outcome::Nothing);
+                };
+                if let Some(chat) = group_of(&message).or(recipient.map(ChatId::Contact)) {
+                    conversation::apply_edit(db, &chat, &own, target, &message)?;
+                }
+                return Ok(Outcome::Nothing);
+            }
             let Some(message) = sent.message else {
                 return Ok(Outcome::Nothing);
             };
@@ -182,7 +226,16 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             };
             let sent_at = message.timestamp.unwrap_or(sent_at);
             // Sent by the user on another device, so it is not news.
-            store(db, chat, own, sent_at, true, message)?;
+            conversation::apply_data(
+                db,
+                Arrived {
+                    chat,
+                    sender: own,
+                    sent_at,
+                    outgoing: true,
+                    message: &message,
+                },
+            )?;
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage {
@@ -190,6 +243,13 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             ..
         }) => {
             blocking::replace(db, &blocked)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::MessageRequestResponse(response)),
+            ..
+        }) => {
+            conversation::apply_request_response(db, &response)?;
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage { read, .. }) if !read.is_empty() => {
@@ -213,53 +273,4 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
 fn group_of(message: &DataMessage) -> Option<ChatId> {
     let key = message.group_v2.as_ref()?.master_key.as_deref()?;
     Some(ChatId::Group(key.try_into().ok()?))
-}
-
-/// Whether a message has content Flim cannot show yet. Without this and a body
-/// there is nothing to display: a hidden message, a reaction, a timer change.
-fn has_other_content(message: &DataMessage) -> bool {
-    !message.attachments.is_empty()
-        || !message.contact.is_empty()
-        || message.sticker.is_some()
-        || message.payment.is_some()
-        || message.gift_badge.is_some()
-        || message.poll_create.is_some()
-}
-
-fn store(
-    db: &Db,
-    chat: ChatId,
-    sender: ServiceId,
-    sent_at: u64,
-    outgoing: bool,
-    message: DataMessage,
-) -> Result<Outcome> {
-    messages::saw_chat(
-        db,
-        &chat,
-        message.expire_timer.unwrap_or(0),
-        message.expire_timer_version.unwrap_or(1),
-    )?;
-    let (kind, body) = match message.body.as_deref() {
-        Some(body) if !body.is_empty() => (MessageKind::Text, body.to_owned()),
-        _ if has_other_content(&message) => (MessageKind::Unsupported, String::new()),
-        _ => return Ok(Outcome::Nothing),
-    };
-    let expires_in = message.expire_timer.unwrap_or(0);
-    let stored = StoredMessage {
-        chat_id: chat.to_text(),
-        sender: sender.service_id_string(),
-        sent_at,
-        outgoing,
-        kind,
-        body,
-        expires_in,
-        // What the user sent runs from sending; what arrives, from being read.
-        expire_start: (outgoing && expires_in > 0).then_some(sent_at),
-    };
-    Ok(if messages::insert(db, &stored)? && !outgoing {
-        Outcome::NewMessage(stored)
-    } else {
-        Outcome::Nothing
-    })
 }

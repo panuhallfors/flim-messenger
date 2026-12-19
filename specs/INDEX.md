@@ -23,10 +23,10 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 008 | [linking](008-linking.md) | implementing | accepted | deferred | implementing | accepted | Link by QR code; when Signal is on the same phone, flim.me/link shows the code with the help of a small server | [design](008-linking.design.md) |
 | 009 | [local-data](009-local-data.md) | built | accepted | deferred | — | — | Encrypted local storage, disappearing messages, and what happens when Flim is unlinked | [design](009-local-data.design.md) |
-| 010 | [chat-list](010-chat-list.md) | accepted | accepted | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
+| 010 | [chat-list](010-chat-list.md) | implementing | accepted | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
 | 011 | [thumb-reach-exit](011-thumb-reach-exit.md) | — | accepted | deferred | — | — | A chat opens from its row as a popup and closes with a full-width strip at the bottom; no back arrow | [design](011-thumb-reach-exit.design.md) |
-| 012 | [conversations](012-conversations.md) | accepted | accepted | deferred | — | — | Text, replies, reactions, edits, deletions, links, receipts, typing and disappearing-message timers | [design](012-conversations.design.md) |
-| 013 | [unsupported-messages](013-unsupported-messages.md) | accepted | accepted | deferred | — | — | Unknown or unsupported content gets one plain placeholder that points to Signal | [design](013-unsupported-messages.design.md) |
+| 012 | [conversations](012-conversations.md) | implementing | accepted | deferred | — | — | Text, replies, reactions, edits, deletions, links, receipts, typing and disappearing-message timers | [design](012-conversations.design.md) |
+| 013 | [unsupported-messages](013-unsupported-messages.md) | built | accepted | deferred | — | — | Unknown or unsupported content gets one plain placeholder that points to Signal | [design](013-unsupported-messages.design.md) |
 | 014 | [groups](014-groups.md) | accepted | accepted | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
 | 015 | [trust-and-requests](015-trust-and-requests.md) | implementing | accepted | deferred | — | — | Unknown senders need approval; block, delete and verify people as in Signal | [design](015-trust-and-requests.design.md) |
 | 016 | [media-and-files](016-media-and-files.md) | accepted | accepted | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |

@@ -76,26 +76,119 @@ INSERT INTO pre_key_metadata (identity) VALUES ('aci'), ('pni');
 CREATE TABLE chats (
   id TEXT PRIMARY KEY,
   expire_timer INTEGER NOT NULL DEFAULT 0,
-  expire_timer_version INTEGER NOT NULL DEFAULT 1
+  expire_timer_version INTEGER NOT NULL DEFAULT 1,
+  -- When Note to Self first appeared, if this is it (decision 010).
+  first_activity INTEGER,
+  -- A message request is a chat that has not been accepted (decision 015).
+  accepted INTEGER NOT NULL DEFAULT 0,
+  -- What the user's Signal account says about the chat (decision 032).
+  pinned INTEGER,
+  muted_until INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  marked_unread INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
--- The primary key is what recognises a message seen twice.
+-- A message is told apart by chat, sender and the time it was sent (the
+-- unique index), which is what recognises one seen twice.
 CREATE TABLE messages (
+  id INTEGER PRIMARY KEY,
   chat_id TEXT NOT NULL,
   sender TEXT NOT NULL,
   sent_at INTEGER NOT NULL,
+  received_at INTEGER NOT NULL,
   outgoing INTEGER NOT NULL,
+  -- 0 text, 1 one Flim cannot show (decision 013), 2 an event line
   kind INTEGER NOT NULL,
   body TEXT NOT NULL,
   -- Disappearing messages (decision 009): the timer in seconds, and when it
   -- started in milliseconds. A received message's timer starts when it is read.
   expires_in INTEGER NOT NULL DEFAULT 0,
   expire_start INTEGER,
-  PRIMARY KEY (chat_id, sender, sent_at)
+  -- Own messages: 0 sending, 1 sent, 2 delivered, 3 read, 4 failed.
+  state INTEGER NOT NULL DEFAULT 1,
+  quote_author TEXT,
+  quote_sent_at INTEGER,
+  quote_body TEXT,
+  preview_url TEXT,
+  preview_title TEXT,
+  preview_description TEXT,
+  edited INTEGER NOT NULL DEFAULT 0,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  -- Received messages: read here or on another device.
+  read INTEGER NOT NULL DEFAULT 0,
+  -- What arrived, kept so that a later version can show it (decision 013).
+  original BLOB,
+  UNIQUE (chat_id, sender, sent_at)
 );
 CREATE INDEX messages_by_time ON messages (sent_at);
+CREATE INDEX messages_by_chat ON messages (chat_id, sent_at);
 CREATE INDEX messages_by_expiry ON messages (expire_start + expires_in * 1000)
   WHERE expire_start IS NOT NULL;
+
+-- People whose safety number the user has compared. `changed` is set when
+-- their key was replaced after that.
+CREATE TABLE verified (
+  address TEXT PRIMARY KEY,
+  record BLOB NOT NULL,
+  changed INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+-- Search over what the messages say. The text is only here, on the phone.
+CREATE VIRTUAL TABLE message_search USING fts5(
+  body, content = 'messages', content_rowid = 'id',
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER message_search_insert AFTER INSERT ON messages BEGIN
+  INSERT INTO message_search (rowid, body) VALUES (new.id, new.body);
+END;
+CREATE TRIGGER message_search_delete AFTER DELETE ON messages BEGIN
+  INSERT INTO message_search (message_search, rowid, body) VALUES ('delete', old.id, old.body);
+END;
+CREATE TRIGGER message_search_update AFTER UPDATE OF body ON messages BEGIN
+  INSERT INTO message_search (message_search, rowid, body) VALUES ('delete', old.id, old.body);
+  INSERT INTO message_search (rowid, body) VALUES (new.id, new.body);
+END;
+
+-- One reaction for each person and message. They may arrive before the message.
+CREATE TABLE reactions (
+  chat_id TEXT NOT NULL,
+  target_author TEXT NOT NULL,
+  target_sent_at INTEGER NOT NULL,
+  reactor TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, target_author, target_sent_at, reactor)
+) WITHOUT ROWID;
+
+-- The earlier texts of an edited message, oldest first.
+CREATE TABLE edit_history (
+  message_id INTEGER NOT NULL REFERENCES messages (id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  PRIMARY KEY (message_id, version)
+) WITHOUT ROWID;
+
+-- Who has had or read one of the user's messages: 2 delivered, 3 read.
+CREATE TABLE receipts (
+  message_id INTEGER NOT NULL REFERENCES messages (id) ON DELETE CASCADE,
+  recipient TEXT NOT NULL,
+  kind INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (message_id, recipient)
+) WITHOUT ROWID;
+
+-- An edit or a deletion that arrived before its message (0 edit, 1 delete).
+CREATE TABLE waiting_changes (
+  chat_id TEXT NOT NULL,
+  target_author TEXT NOT NULL,
+  target_sent_at INTEGER NOT NULL,
+  kind INTEGER NOT NULL,
+  payload BLOB NOT NULL,
+  at INTEGER NOT NULL
+);
+
+-- What the user has begun to write, for each chat, on this device only.
+CREATE TABLE drafts (chat_id TEXT PRIMARY KEY, body TEXT NOT NULL) WITHOUT ROWID;
 
 CREATE TABLE flim_peers (
   service_id TEXT PRIMARY KEY,

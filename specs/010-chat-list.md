@@ -4,7 +4,7 @@ slug: chat-list
 title: Chat list, search and new chat
 kind: product
 status:
-  core: accepted
+  core: implementing
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -43,7 +43,9 @@ Design: [`010-chat-list.design.md`](010-chat-list.design.md)
 
 ### core
 
-- Tests: none yet
+- Tests (`core/flim-core`, 2026-12-20, pass): `d010_the_list_has_the_newest_chat_first_and_says_what_is_unread`, `d010_a_draft_shows_in_the_list_and_goes_when_it_is_sent`, `d010_note_to_self_starts_as_the_latest_chat_without_a_message`, `d010_a_note_replaces_the_time_of_note_to_self_and_lifts_it`, `d010_pinned_chats_come_first_and_archived_ones_are_not_listed`, `d010_search_finds_words_whatever_their_case_and_accents`, `d010_what_expired_cannot_be_found`.
+- Built: the list with its filters, previews as data (the latest message and the draft), unread counts, Note to Self, drafts, and search of what was said on the phone (SQLite FTS5; nothing is sent anywhere).
+- Waiting: names (nickname, address book, profile name, number, username) and searching people and groups by them, which need Signal's contact and profile sync; starting a chat with a username or phone number (lookup); a voice message's title in the list and search in transcripts (023); pins, mutes, archive and unread marks arriving from Signal (032: the columns are there). The core reports no names, so the apps cannot yet show any.
 
 ### ios
 
@@ -58,3 +60,4 @@ Design: [`010-chat-list.design.md`](010-chat-list.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-16: after the first link, Note to Self starts as the most recent chat, and no message is sent to put it there
+- 2026-12-20: core implementing: chat list, drafts, Note to Self and search

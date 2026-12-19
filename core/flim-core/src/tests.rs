@@ -410,4 +410,7 @@ mod fake_signal;
 
 mod updates;
 
+mod chats;
+mod conversation;
 mod local_data;
+mod safety;

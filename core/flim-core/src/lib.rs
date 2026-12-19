@@ -5,18 +5,23 @@
 
 pub mod account;
 pub mod blocking;
+pub mod chats;
 pub mod client;
+pub mod conversation;
 pub mod db;
 mod error;
 mod ffi;
 pub mod flim_data;
 pub mod groups;
 pub mod link;
+pub mod link_preview;
 pub mod lock;
 pub mod messages;
 pub mod protocol;
 pub mod receive;
+pub mod safety;
 pub mod send;
+pub mod timeline;
 pub mod updates;
 
 pub use error::{Error, Problem, Result};

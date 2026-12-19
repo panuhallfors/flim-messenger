@@ -43,7 +43,10 @@ Check these on real devices or services as soon as the code allows, before build
 
 - Tests (2026-12-14, pass): `d015_a_blocked_sender_is_not_stored`, `d015_the_list_is_not_replaced_before_it_has_arrived`.
 - 2026-12-16: asking the main device for the block list and reading its answer worked (one entry).
-- Waiting for a second test account: whether accepting, blocking and unblocking take effect in Signal.
+- Tests (2026-12-20, pass): `d015_a_first_message_from_someone_unknown_waits_for_approval`, `d015_a_group_the_user_is_in_is_not_a_request`, `d015_answering_a_request_on_another_device_applies_here` (accept, delete and block from another device, and only from the user's own), `d015_there_is_a_number_to_compare_once_there_is_a_key`, `d015_a_scanned_code_that_matches_verifies_and_one_that_differs_does_not`, `d015_a_changed_number_is_a_line_and_withdraws_the_mark`, `d015_a_message_to_a_person_whose_verified_number_changed_waits_for_a_confirmation`, `d015_a_person_who_was_never_verified_needs_no_confirmation`.
+- Built: requests as a chat state, accepting, deleting and blocking sent to the user's other devices (the library's message request response), the block list and unblocking, safety numbers with verifying and the notice and confirmation when a number changes.
+- Waiting for a second test account: whether accepting, blocking and unblocking take effect in Signal, and whether the safety number equals the official app's (the number is made with version 2 and the account identifiers' 16 bytes; if they differ, the identifier bytes are what to change). Both are in `MANUAL-TESTS.md`.
+- Waiting for other decisions: no read receipt, typing indicator, preview or download before a request is accepted (019 and 016 do the sending; the core sends none yet); removing the doorbell token on blocking (022); leaving a blocked group (014); the person's name and groups in common on the request (010's names).
 
 ### ios
 
@@ -60,3 +63,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: added checking that blocking and accepting reach Signal
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
+- 2026-12-20: core: message requests as a state, answers from and to other devices, safety numbers
