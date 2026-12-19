@@ -33,6 +33,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 aes-gcm = "=0.11.1"
+flim-brief = { path = "../flim-brief" }
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "time", "macros"] }
 tracing = "0.1"
@@ -42,5 +43,6 @@ uuid = { version = "1", features = ["serde"] }
 
 [dev-dependencies]
 fake-signal = { path = "../fake-signal" }
+flim-brief = { path = "../flim-brief", features = ["insecure-http-for-tests"] }
 tempfile = "3"
 tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread"] }

@@ -200,6 +200,7 @@ impl Db {
                 "doorbell_tokens",
                 "peer_tokens",
                 "field_sent",
+                "briefs",
                 "automatic_answers",
                 "group_state",
                 "flim_peers",

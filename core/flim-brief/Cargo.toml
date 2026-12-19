@@ -1,0 +1,25 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[package]
+name = "flim-brief"
+description = "Title, summary and transcript of a voice message: what the core and Flim's own service share (decisions 023, 025, 027). No Signal code."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Lets a test use a plain-http server of its own. Never in a release.
+insecure-http-for-tests = []
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["json", "multipart"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-segmentation = "1"
+url = "2"
+
+[dev-dependencies]
+flim-brief = { path = ".", features = ["insecure-http-for-tests"] }
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }

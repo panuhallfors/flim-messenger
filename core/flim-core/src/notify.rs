@@ -43,6 +43,9 @@ pub struct Notice {
     pub body: Option<String>,
     /// A voice message: the app shows a microphone.
     pub voice: bool,
+    /// The title of a voice message, if it has one yet. Never the summary or
+    /// the transcript.
+    pub title: Option<String>,
     pub emoji: Option<String>,
     pub at: u64,
 }
@@ -147,8 +150,15 @@ pub(crate) fn missed_call(db: &Db, chat: &ChatId, call_id: u64, at: u64) -> Resu
     )
 }
 
-/// Is there a reason not to alert for this? Returns the notice if there is none.
-fn judge(db: &Db, row: Row, now: u64) -> Result<Option<Notice>> {
+enum Judged {
+    Show(Box<Notice>),
+    Skip,
+    /// Not yet: a voice message is waiting for its title.
+    Wait,
+}
+
+/// Is there a reason not to alert for this?
+fn judge(db: &Db, row: Row, now: u64) -> Result<Judged> {
     let chat = ChatId::parse(&row.chat_id)?;
     let muted: bool = db.run(|c| {
         c.query_row(
@@ -160,7 +170,7 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Option<Notice>> {
         .map(Option::unwrap_or_default)
     })?;
     if muted || now.saturating_sub(row.at) > TOO_OLD_MS {
-        return Ok(None);
+        return Ok(Judged::Skip);
     }
     let message = match row.message_id {
         Some(id) => match messages::get(db, id)? {
@@ -170,10 +180,19 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Option<Notice>> {
             {
                 Some(message)
             }
-            _ => return Ok(None),
+            _ => return Ok(Judged::Skip),
         },
         None => None,
     };
+    let (title, waits) = match &message {
+        Some(message) if row.kind == NoticeKind::Message && is_voice(message) => {
+            crate::briefs::for_notice(db, message, now)?
+        }
+        _ => (None, false),
+    };
+    if waits && title.is_none() {
+        return Ok(Judged::Wait);
+    }
     let (sender, group) = match &chat {
         ChatId::Group(_) => (
             message
@@ -194,10 +213,10 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Option<Notice>> {
         }
         _ => None,
     };
-    let voice = message
-        .as_ref()
-        .is_some_and(|m| m.attachments.iter().any(|file| file.voice_message));
-    Ok(Some(Notice {
+    let voice = message.as_ref().is_some_and(is_voice);
+    // The text of a voice message is its title, and nothing else is shown.
+    let body = if voice { None } else { body };
+    Ok(Judged::Show(Box::new(Notice {
         key: row.key,
         kind: row.kind,
         chat_id: row.chat_id,
@@ -206,9 +225,14 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Option<Notice>> {
         group,
         body,
         voice,
+        title,
         emoji: row.emoji,
         at: row.at,
-    }))
+    })))
+}
+
+fn is_voice(message: &messages::StoredMessage) -> bool {
+    message.attachments.iter().any(|file| file.voice_message)
 }
 
 fn sender_chat(sender: &str) -> ChatId {
@@ -261,8 +285,9 @@ pub fn due(db: &Db, now: u64, open_chat: Option<&str>) -> Result<Vec<Notice>> {
         let key = row.key.clone();
         let in_open_chat = open_chat == Some(row.chat_id.as_str());
         let state = match judge(db, row, now)? {
-            Some(notice) if !in_open_chat => {
-                out.push(notice);
+            Judged::Wait => continue,
+            Judged::Show(notice) if !in_open_chat => {
+                out.push(*notice);
                 SHOWN
             }
             _ => SKIPPED,

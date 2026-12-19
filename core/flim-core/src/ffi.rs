@@ -12,6 +12,9 @@ use crate::{
     account::{self, Account},
     attachments::{self, Attachment, SharedKind},
     automatic, blocking,
+    briefs::{
+        self, BriefFailure, BriefMethod, BriefResult, BriefView, CodeStatus, OnDeviceJob, Question,
+    },
     calls::{self, Ringing},
     chats::{self, ChatFilter, ChatSummary, SearchResults},
     client::Client,
@@ -664,6 +667,124 @@ impl Core {
         self.noticing(&db, result)
     }
 
+    /// What a voice message shows: title, summary, transcript or the reason
+    /// it failed (decision 023).
+    pub fn brief_view(&self, message_id: i64) -> Result<BriefView> {
+        briefs::view(&*self.open()?, message_id)
+    }
+
+    /// Tells the core that a transcription method is in use, so that the user's
+    /// voice messages carry the mark and received ones are made.
+    pub fn brief_method_in_use(&self, in_use: bool) -> Result<()> {
+        briefs::set_method_in_use(&*self.open()?, in_use)
+    }
+
+    /// The received voice messages that should get a brief now, newest first.
+    /// Call it when Flim opens, and do them one at a time.
+    pub fn brief_candidates(&self) -> Result<Vec<i64>> {
+        let db = self.open()?;
+        briefs::candidates(&db, messages::now(), briefs::method_in_use(&db)?)
+    }
+
+    /// Makes a brief with a method that runs on a server, and shares it if it
+    /// is the user's own voice message and the minute has not passed. Returns
+    /// why it failed, if it did.
+    pub fn make_brief(&self, message_id: i64, method: BriefMethod) -> Result<Option<BriefFailure>> {
+        let db = self.open()?;
+        block_on(async {
+            briefs::make(
+                &mut self.client(db.clone())?,
+                &self.files(),
+                message_id,
+                &method,
+                messages::now(),
+            )
+            .await
+        })
+    }
+
+    /// For a method on the phone itself: the audio and the chat context.
+    pub fn brief_start_on_device(&self, message_id: i64) -> Result<OnDeviceJob> {
+        let db = self.open()?;
+        let (audio_path, context) = block_on(async {
+            briefs::start_on_device(
+                &mut self.client(db.clone())?,
+                &self.files(),
+                message_id,
+                messages::now(),
+            )
+            .await
+        })?;
+        Ok(OnDeviceJob {
+            audio_path,
+            context: context.into_iter().map(Into::into).collect(),
+        })
+    }
+
+    /// The result of a method on the phone itself, or why it failed. A result
+    /// on the user's own voice message is shared by itself if it is in time.
+    pub fn brief_finish_on_device(
+        &self,
+        message_id: i64,
+        result: Option<BriefResult>,
+        failure: Option<BriefFailure>,
+    ) -> Result<()> {
+        let db = self.open()?;
+        briefs::finish_on_device(
+            &db,
+            message_id,
+            result
+                .map(Into::into)
+                .ok_or(failure.unwrap_or(BriefFailure::General)),
+        )?;
+        if result_is_ready(&db, message_id)? {
+            let _ = block_on(async {
+                briefs::share(&mut self.client(db.clone())?, message_id, messages::now()).await
+            });
+        }
+        Ok(())
+    }
+
+    /// The question about visible summaries, if it should be asked now.
+    pub fn brief_question(&self, message_id: i64) -> Result<Option<Question>> {
+        briefs::question(&*self.open()?, message_id, messages::now())
+    }
+
+    /// The answer to the question: send summaries (and send this one), or not.
+    pub fn brief_answer(&self, message_id: i64, send: bool) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            briefs::answer(
+                &mut self.client(db.clone())?,
+                message_id,
+                send,
+                messages::now(),
+            )
+            .await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// "Share summary" in the message menu.
+    pub fn brief_share(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            briefs::share_visible(&mut self.client(db.clone())?, message_id, messages::now()).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// The check at the end of the setup (decision 024): the method makes a
+    /// brief of the sample recording. Returns why it failed, if it did.
+    pub fn brief_check_method(&self, sample_path: String, content_type: String, method: BriefMethod) -> Result<Option<BriefFailure>> {
+        block_on(briefs::check_method(&sample_path, &content_type, &method))
+    }
+
+    /// Asks Flim's service whether an invitation code is in use.
+    pub fn brief_check_code(&self, address: String, code: String) -> Result<CodeStatus> {
+        block_on(briefs::check_code(&address, &code))
+    }
+
     /// The notifications to show now, each given once (decision 020).
     /// `open_chat` is the chat on the screen, whose messages do not notify.
     pub fn notices_due(&self, open_chat: Option<String>) -> Result<Vec<Notice>> {
@@ -763,4 +884,8 @@ impl Core {
     pub fn delete_everything(&self) -> Result<()> {
         self.open()?.erase()
     }
+}
+
+fn result_is_ready(db: &Db, message_id: i64) -> Result<bool> {
+    Ok(briefs::view(db, message_id)?.state == briefs::BriefState::Ready)
 }

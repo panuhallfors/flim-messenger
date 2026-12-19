@@ -101,7 +101,7 @@ impl Pair {
         );
     }
 
-    fn delete(&self, at: u64, target: u64) {
+    pub(super) fn delete(&self, at: u64, target: u64) {
         self.they_send(
             at,
             DataMessage {

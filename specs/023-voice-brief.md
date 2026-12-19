@@ -4,7 +4,7 @@ slug: voice-brief
 title: Voice message title, summary and transcript
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -55,7 +55,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d023_a_brief_from_the_sender_is_attached_to_their_voice_message_also_if_it_comes_first`, `d023_the_texts_are_cut_at_the_limits_and_the_first_result_is_kept`, `d023_a_brief_about_a_voice_message_of_someone_else_is_ignored`, `d023_a_visible_reply_to_their_own_voice_message_is_folded_in_and_another_stays_a_message`, `d023_a_marked_voice_message_waits_for_the_senders_version_for_a_minute_and_none_coming_ends_it`, `d023_a_marked_voice_message_whose_version_never_comes_is_made_here_after_the_minute`, `d023_only_new_voice_messages_get_a_brief_by_themselves_and_older_ones_are_left_alone`, `d023_a_voice_message_over_a_month_old_or_in_a_request_gets_nothing_by_itself`, `d023_the_context_is_the_reply_target_and_five_messages_before_as_text`, `d023_the_visible_reply_is_cut_and_says_who_made_it_and_is_left_out_when_empty`, `d023_a_brief_is_made_with_the_method_and_stays_on_the_phone_if_the_minute_has_passed`, `d023_a_failure_is_shown_with_its_reason_and_a_later_try_can_make_it`, `d023_a_method_on_the_phone_gives_its_result_through_the_core`, `d023_the_question_comes_with_a_ready_summary_only_while_the_setting_is_ask_and_someone_lacks_flim`, `d023_deleting_a_voice_message_for_everyone_or_its_expiry_removes_its_brief`, `d021_a_long_transcript_is_shortened_from_the_end_to_fit_the_field`, `d020_a_notification_for_a_voice_message_waits_for_its_title_for_20_seconds`, `d020_a_voice_message_whose_title_does_not_come_is_notified_as_an_ordinary_one_after_20_seconds`.
+- Built: the `briefs` table, the hidden-field parts (marked voice message, "no brief", the brief itself), belief only from the sender of the voice message, folding of the visible reply, the one-minute rules counted from Signal's server time, the context, the question and its answer, sharing, and removal with the voice message.
+- Not run live: sending the hidden message and the visible reply (the fake server does not take sends), and how the reply looks in the official apps (prove early, above). The app calls `brief_candidates` when Flim opens and `make_brief` or `brief_start_on_device` one at a time.
 
 ### ios
 
@@ -71,3 +73,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: no visible summary is sent before the user has chosen
 - 2026-12-13: new voice messages get summaries when Flim opens, others on request
 - 2026-12-13: accepted
+- 2026-12-20: core built

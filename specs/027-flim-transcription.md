@@ -4,8 +4,8 @@ slug: flim-transcription
 title: Flim's transcription service
 kind: technical
 status:
-  core: accepted
-  server: accepted
+  core: built
+  server: built
 created: 2026-12-13
 amends: []
 ---
@@ -36,7 +36,13 @@ Design: [`027-flim-transcription.design.md`](027-flim-transcription.design.md)
 
 ### core
 
-- Tests: none yet
+- The app's side of the service is in `core/flim-brief` (`service`): one request with the audio, the context and the code, and the failures of the table in the design. Tests (2026-12-20, pass): `d027_a_valid_code_gets_a_brief_made_through_cortecs_with_flims_own_key`, `d027_an_unknown_or_revoked_code_is_refused_and_the_check_tells_which`.
+
+### server
+
+- Tests (2026-12-20, pass, against a real PostgreSQL and a faked Cortecs): `d027_a_valid_code_gets_a_brief_made_through_cortecs_with_flims_own_key`, `d027_an_unknown_or_revoked_code_is_refused_and_the_check_tells_which`, `d027_a_revoked_code_stays_revoked_and_a_removed_one_is_unknown`, `d027_the_same_code_works_on_more_than_one_phone`, `d027_a_voice_message_over_30_minutes_is_refused_as_too_long`, `d027_one_source_may_not_ask_over_and_over`, `d027_only_hashes_of_codes_are_kept_and_nothing_about_a_brief`.
+- Built: `servers/transcription/` with the admin commands `generate`, `revoke <id>` and `remove <id>`, and no access log. Source addresses are only in memory for the limit, so none are logged.
+- Not run: against Cortecs itself, the kubectl Job, the backups and the database service (decision 007). The routing fields `preference`, `eu_native` and `allow_zero_data_retention` are sent with the summary request as the Cortecs documentation describes; the transcription request carries none, so zero data retention for it must be set for the whole project at Cortecs. The service uses the prompt of decision 025 through the shared library, not a prompt of its own, which the design allows to change later.
 
 ### server
 
@@ -47,3 +53,4 @@ Design: [`027-flim-transcription.design.md`](027-flim-transcription.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-16: invitation codes instead of email accounts and plans; no paid transcription
+- 2026-12-20: core and server built

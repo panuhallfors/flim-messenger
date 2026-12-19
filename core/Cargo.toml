@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 [workspace]
-members = ["flim-core", "flim-cli", "uniffi-bindgen", "fake-signal"]
+members = ["flim-core", "flim-cli", "uniffi-bindgen", "fake-signal", "flim-brief"]
 exclude = ["vendor"]
 resolver = "2"
 

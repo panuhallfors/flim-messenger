@@ -178,7 +178,7 @@ async fn d022_a_chat_gets_its_own_token_only_after_registering_and_accepting() {
     let mut client = client(&pair).await;
     assert_eq!(
         token_in(
-            &send::own_flim_data(&mut client, &pair.chat())
+            &send::own_flim_data(&mut client, &pair.chat(), false)
                 .await
                 .unwrap()
         ),
@@ -186,14 +186,14 @@ async fn d022_a_chat_gets_its_own_token_only_after_registering_and_accepting() {
     );
     let (relay, mut client) = registered(&pair).await;
     let first = token_in(
-        &send::own_flim_data(&mut client, &pair.chat())
+        &send::own_flim_data(&mut client, &pair.chat(), false)
             .await
             .unwrap(),
     )
     .unwrap();
     // The same chat keeps its token, and it is at the relay before anyone has it.
     let again = token_in(
-        &send::own_flim_data(&mut client, &pair.chat())
+        &send::own_flim_data(&mut client, &pair.chat(), false)
             .await
             .unwrap(),
     )
@@ -211,7 +211,12 @@ async fn d022_a_chat_gets_its_own_token_only_after_registering_and_accepting() {
     // Another chat has another token.
     let other = crate::messages::ChatId::Contact(pair.own());
     chats::accepted(pair.db(), &other).unwrap();
-    let second = token_in(&send::own_flim_data(&mut client, &other).await.unwrap()).unwrap();
+    let second = token_in(
+        &send::own_flim_data(&mut client, &other, false)
+            .await
+            .unwrap(),
+    )
+    .unwrap();
     assert_ne!(first, second);
 }
 
@@ -222,7 +227,7 @@ async fn d022_someone_who_is_waiting_for_approval_is_given_no_token() {
     // Not accepted yet.
     assert_eq!(
         token_in(
-            &send::own_flim_data(&mut client, &pair.chat())
+            &send::own_flim_data(&mut client, &pair.chat(), false)
                 .await
                 .unwrap()
         ),
@@ -231,7 +236,7 @@ async fn d022_someone_who_is_waiting_for_approval_is_given_no_token() {
     known(&pair);
     assert!(
         token_in(
-            &send::own_flim_data(&mut client, &pair.chat())
+            &send::own_flim_data(&mut client, &pair.chat(), false)
                 .await
                 .unwrap()
         )
@@ -240,7 +245,7 @@ async fn d022_someone_who_is_waiting_for_approval_is_given_no_token() {
     crate::blocking::add_locally(pair.db(), &pair.chat()).unwrap();
     assert_eq!(
         token_in(
-            &send::own_flim_data(&mut client, &pair.chat())
+            &send::own_flim_data(&mut client, &pair.chat(), false)
                 .await
                 .unwrap()
         ),
@@ -317,7 +322,7 @@ async fn d022_muting_and_unmuting_keep_the_same_token_and_blocking_throws_it_awa
     known(&pair);
     let (relay, mut client) = registered(&pair).await;
     let token = token_in(
-        &send::own_flim_data(&mut client, &pair.chat())
+        &send::own_flim_data(&mut client, &pair.chat(), false)
             .await
             .unwrap(),
     )
@@ -345,7 +350,7 @@ async fn d022_muting_and_unmuting_keep_the_same_token_and_blocking_throws_it_awa
     assert_eq!(relay.asked().last().unwrap().method, "PUT");
     assert_eq!(
         token_in(
-            &send::own_flim_data(&mut client, &pair.chat())
+            &send::own_flim_data(&mut client, &pair.chat(), false)
                 .await
                 .unwrap()
         ),
@@ -364,7 +369,7 @@ async fn d022_a_relay_that_forgot_us_is_registered_with_again_and_gets_the_token
     known(&pair);
     let (relay, mut client) = registered(&pair).await;
     let token = token_in(
-        &send::own_flim_data(&mut client, &pair.chat())
+        &send::own_flim_data(&mut client, &pair.chat(), false)
             .await
             .unwrap(),
     )

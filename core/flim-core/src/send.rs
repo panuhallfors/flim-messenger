@@ -236,7 +236,14 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
                 })
                 .collect(),
             profile_key: Some(client.account.profile_key.to_vec()),
-            flim_data: Some(own_flim_data(client, &chat).await?),
+            flim_data: Some(
+                own_flim_data(
+                    client,
+                    &chat,
+                    crate::briefs::expected_for(&client.db, &message)?,
+                )
+                .await?,
+            ),
             ..DataMessage::default()
         };
         let outcome = match uploaded {
@@ -487,8 +494,13 @@ async fn deliver(
 /// The hidden field of a message of ours: the token of this chat if it has
 /// one, and the chat has been accepted. Strangers and blocked people learn
 /// nothing (decision 021).
-pub(crate) async fn own_flim_data(client: &mut Client, chat: &ChatId) -> Result<Vec<u8>> {
+pub(crate) async fn own_flim_data(
+    client: &mut Client,
+    chat: &ChatId,
+    brief_expected: bool,
+) -> Result<Vec<u8>> {
     let mut data = FlimData::new();
+    data.brief_expected = brief_expected;
     if !crate::chats::is_request(&client.db, chat)?
         && !crate::blocking::is_chat_blocked(&client.db, chat)?
     {
@@ -498,6 +510,33 @@ pub(crate) async fn own_flim_data(client: &mut Client, chat: &ChatId) -> Result<
     }
     crate::automatic::sent_field(&client.db, chat, now())?;
     Ok(data.encode_to_vec())
+}
+
+/// Sends a reply to a message of `quote_author`, with this hidden field. The
+/// reply is not kept as a message of its own: the app folds it into the voice
+/// message it answers (decision 023).
+pub(crate) async fn send_reply_to(
+    client: &mut Client,
+    chat: &ChatId,
+    text: &str,
+    quote_author: &str,
+    quote_sent_at: u64,
+    flim_data: Vec<u8>,
+) -> Result<()> {
+    let message = DataMessage {
+        body: Some(text.to_owned()),
+        quote: Some(libsignal_service::proto::data_message::Quote {
+            id: Some(quote_sent_at),
+            author_aci: Some(quote_author.to_owned()),
+            r#type: Some(libsignal_service::proto::data_message::quote::Type::Normal as i32),
+            ..Default::default()
+        }),
+        profile_key: Some(client.account.profile_key.to_vec()),
+        flim_data: Some(flim_data),
+        ..DataMessage::default()
+    };
+    deliver(client, chat, Payload::Message(message), now(), false).await?;
+    crate::automatic::sent_field(&client.db, chat, now())
 }
 
 /// Sends a message with nothing to display (decision 021).

@@ -165,6 +165,8 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
     let sender = content.metadata.sender;
     let own = ServiceId::from(account.aci());
     let sent_at = u64::try_from(content.metadata.client_timestamp.timestamp_millis()).unwrap_or(0);
+    let server_at =
+        u64::try_from(content.metadata.server_timestamp.timestamp_millis()).unwrap_or(0);
 
     match content.body {
         ContentBody::DataMessage(message) => {
@@ -178,6 +180,31 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
                 let first = messages::flim_user_seen(db, &sender)?.is_none();
                 messages::saw_flim_user(db, &sender, sent_at)?;
                 crate::automatic::arrived(db, &chat, &data, first, messages::now())?;
+                let who = sender.service_id_string();
+                if data.brief_expected {
+                    crate::briefs::expect(db, &chat, &who, sent_at, server_at, messages::now())?;
+                }
+                if let Some(none) = &data.no_brief {
+                    crate::briefs::none_coming(db, &chat, &who, none.target)?;
+                }
+                if let Some(brief) = &data.brief {
+                    // Believed only from the person whose voice message it is: a
+                    // visible reply must be to their own, and a hidden one has
+                    // nothing else in it.
+                    let hidden = message.body.as_deref().is_none_or(str::is_empty)
+                        && message.attachments.is_empty();
+                    let reply_to_own = message.quote.as_ref().is_some_and(|quote| {
+                        quote.id == Some(brief.target)
+                            && quote.author_aci.as_deref() == Some(who.as_str())
+                    });
+                    if hidden || reply_to_own {
+                        crate::briefs::from_sender(db, &chat, &who, brief)?;
+                    }
+                    // Folded into the voice message: no row of its own, no unread, no notice.
+                    if reply_to_own && !hidden {
+                        return Ok(Outcome::Nothing);
+                    }
+                }
                 if let Some(token) = data.doorbell_token.as_deref() {
                     crate::doorbell::remember(db, &chat, &sender.service_id_string(), token)?;
                 }

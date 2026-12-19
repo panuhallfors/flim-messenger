@@ -151,7 +151,7 @@ fn d016_text_and_time_in_other_picture_formats_go_too() {
     assert!(media::strip_metadata("video/mp4", b"x").is_err());
 }
 
-fn pointer(content_type: &str, flags: u32) -> AttachmentPointer {
+pub(super) fn pointer(content_type: &str, flags: u32) -> AttachmentPointer {
     AttachmentPointer {
         content_type: Some(content_type.into()),
         file_name: Some("a.bin".into()),
@@ -247,7 +247,7 @@ fn d016_what_is_fetched_by_itself_depends_on_the_network() {
     ));
 }
 
-fn file(pair: &Pair, name: &str, content_type: &str, bytes: &[u8]) -> OutgoingFile {
+pub(super) fn file(pair: &Pair, name: &str, content_type: &str, bytes: &[u8]) -> OutgoingFile {
     let path = pair.directory.path().join(name);
     std::fs::write(&path, bytes).unwrap();
     OutgoingFile {
@@ -260,7 +260,7 @@ fn file(pair: &Pair, name: &str, content_type: &str, bytes: &[u8]) -> OutgoingFi
     }
 }
 
-fn media_of<'a>(
+pub(super) fn media_of<'a>(
     files: &'a [OutgoingFile],
     folder: &'a std::path::Path,
     view_once: bool,

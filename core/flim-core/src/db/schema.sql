@@ -273,6 +273,35 @@ CREATE TABLE doorbell_tokens (
   start_at INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
+-- Title, summary and transcript of a voice message, named by chat, sender and
+-- time (decision 023). state: 0 expected from the sender, 1 none coming,
+-- 2 a method is working, 3 ready, 4 failed. The row may arrive before the
+-- voice message.
+CREATE TABLE briefs (
+  chat_id TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  state INTEGER NOT NULL,
+  title TEXT,
+  summary TEXT,
+  transcript TEXT,
+  made_here INTEGER NOT NULL DEFAULT 0,
+  failure INTEGER,
+  server_at INTEGER NOT NULL DEFAULT 0,
+  seen_at INTEGER NOT NULL DEFAULT 0,
+  shared_hidden INTEGER NOT NULL DEFAULT 0,
+  shared_visible INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (chat_id, sender, sent_at)
+) WITHOUT ROWID;
+
+-- A brief never outlives its voice message: removed, deleted for everyone or expired.
+CREATE TRIGGER briefs_follow_removal AFTER DELETE ON messages BEGIN
+  DELETE FROM briefs WHERE chat_id = old.chat_id AND sender = old.sender AND sent_at = old.sent_at;
+END;
+CREATE TRIGGER briefs_follow_deletion AFTER UPDATE OF deleted ON messages WHEN new.deleted = 1 BEGIN
+  DELETE FROM briefs WHERE chat_id = new.chat_id AND sender = new.sender AND sent_at = new.sent_at;
+END;
+
 -- When this Flim last sent the field in a chat, and the answers waiting to go
 -- (decision 021).
 CREATE TABLE field_sent (chat_id TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;

@@ -486,6 +486,7 @@ mod fake_signal;
 mod updates;
 
 mod automatic;
+mod briefs;
 mod calls;
 mod chats;
 mod conversation;

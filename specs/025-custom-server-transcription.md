@@ -4,7 +4,7 @@ slug: custom-server-transcription
 title: Transcription with a custom server
 kind: technical
 status:
-  core: accepted
+  core: built
 created: 2026-12-13
 amends: []
 ---
@@ -34,9 +34,12 @@ Design: [`025-custom-server-transcription.design.md`](025-custom-server-transcri
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): the eight tests of `core/flim-brief/tests/openai.rs` against a fake OpenAI-compatible server, and `d023_a_brief_is_made_with_the_method_and_stays_on_the_phone_if_the_minute_has_passed`.
+- Built: the library `core/flim-brief` (no Signal code), shared with `servers/transcription/`.
+- Not run against a real service.
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-20: core built

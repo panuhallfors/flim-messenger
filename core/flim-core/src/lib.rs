@@ -7,6 +7,7 @@ pub mod account;
 pub mod attachments;
 pub mod automatic;
 pub mod blocking;
+pub mod briefs;
 pub mod calls;
 pub mod chats;
 pub mod client;

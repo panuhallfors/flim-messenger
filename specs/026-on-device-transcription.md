@@ -4,7 +4,7 @@ slug: on-device-transcription
 title: Transcription on the phone
 kind: technical
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -40,7 +40,8 @@ Design: [`026-on-device-transcription.design.md`](026-on-device-transcription.de
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d023_a_method_on_the_phone_gives_its_result_through_the_core`.
+- Built: the core gives the audio and the context (`brief_start_on_device`) and takes the result or the reason (`brief_finish_on_device`). The speech and summary models are the app's.
 
 ### ios
 
@@ -54,3 +55,4 @@ Design: [`026-on-device-transcription.design.md`](026-on-device-transcription.de
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-20: core built

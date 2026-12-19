@@ -4,7 +4,7 @@ slug: transcription-setup
 title: Transcription setup
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -38,7 +38,8 @@ Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d024_the_check_makes_a_brief_of_the_sample_and_says_why_if_it_cannot`, and for the code check of Flim's service `d027_an_unknown_or_revoked_code_is_refused_and_the_check_tells_which`.
+- Built in the core: the check with a sample recording (`brief_check_method`), the check of an invitation code (`brief_check_code`), and the flag that a method is in use (`brief_method_in_use`). Keys and codes come from the app's secure storage with each call; the core keeps none. The screens and the sample clip are the app's.
 
 ### ios
 
@@ -53,3 +54,4 @@ Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-16: on this device first and recommended; Flim behind an invitation code; no subscriptions or in-app sales
+- 2026-12-20: core built
