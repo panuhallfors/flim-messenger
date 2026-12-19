@@ -66,6 +66,16 @@ description: Flim privacy policy (draft) — app, notifications, linking and web
     phone received one.</li>
 </ul>
 
+<h2 id="hidden-note">The note that Flim adds to messages</h2>
+<p>
+  Messages sent from Flim carry a small extra note that the official Signal apps
+  ignore and do not show. It tells another Flim app that you use Flim, so that
+  it can notify you through the push relay and share the title and summary of a
+  voice message with you. For notifications it holds a scrambled token that
+  belongs to that one chat. The note travels inside the encrypted message, so
+  Signal and Flim’s servers cannot read it. The people in the chat can.
+</p>
+
 <h2 id="linking">Linking with a second screen</h2>
 <p>
   If Signal is on the same phone as Flim, a small Flim server helps with the

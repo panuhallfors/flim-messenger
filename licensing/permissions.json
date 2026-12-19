@@ -1,0 +1,40 @@
+{
+  "permissions": [
+    {
+      "id": "signal-libsignal",
+      "whose": "Signal: libsignal and the other Signal repositories it uses (libsignal and its crates, SparsePostQuantumRatchet)",
+      "needed": "Written permission to distribute it in Flim through the App Store and TestFlight, for this app and future versions",
+      "given": false,
+      "by": null,
+      "on": null,
+      "kept_at": null
+    },
+    {
+      "id": "signal-independent-client",
+      "whose": "Signal: the service",
+      "needed": "Whether Signal accepts an independent client that links as an extra device and identifies itself as Flim. Apple may ask for it.",
+      "given": false,
+      "by": null,
+      "on": null,
+      "kept_at": null
+    },
+    {
+      "id": "whisperfish-libsignal-service-rs",
+      "whose": "Whisperfish: libsignal-service-rs",
+      "needed": "Confirmation that their permission covers the whole library, or a new one from its copyright holders",
+      "given": false,
+      "by": null,
+      "on": null,
+      "kept_at": null
+    },
+    {
+      "id": "flim-own-code",
+      "whose": "Flim's own code",
+      "needed": "An additional permission under section 7 of the AGPL, published with the licence. Contributions are accepted only with the same permission.",
+      "given": false,
+      "by": null,
+      "on": null,
+      "kept_at": null
+    }
+  ]
+}

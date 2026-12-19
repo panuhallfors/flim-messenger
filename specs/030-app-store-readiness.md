@@ -5,7 +5,7 @@ title: Ready for TestFlight and the App Store
 kind: technical
 status:
   ios: accepted
-  site: accepted
+  site: built
 created: 2026-12-13
 amends: []
 ---
@@ -56,10 +56,13 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### site
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `licensing/test.sh`: the lock is closed now, stays closed with some permissions missing or without who gave one, and opens only when all are given.
+- Built: `licensing/` with the list of permissions (none given), the lock check for the release script, drafts of the requests to Signal and Whisperfish, and a draft of the section 7 permission for Flim's own code. None of the drafts has been sent or published.
+- Not done: the release script and the two export methods (iOS), the listing texts, and the links on `/apps/ios` (there are none yet).
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-16: the request to Signal names all Signal repositories in Flim, not only libsignal (`SparsePostQuantumRatchet`, `partial-default`). Code under MPL-2.0 (UniFFI, `hpke-rs`) needs no permission: only its source and notices (project owner's reading, 2026-12-16).
+- 2026-12-20: site built: `licensing/` and its lock

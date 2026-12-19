@@ -8,8 +8,8 @@ Dates are `YYYY-MM-DD`. `never` means it has not been done yet.
 
 | Chore | Every | How | Last done |
 |---|---|---|---|
-| Known vulnerabilities in dependencies | month, and before a release | `cargo deny check advisories` in `core/` and each Rust server; read the findings, do not only silence them | never |
-| Licences | each new dependency, and before a release | `cargo deny check licenses`. The exceptions in `core/deny.toml` need the project owner's approval (decisions 002, 030) | never |
+| Known vulnerabilities in dependencies | month, and before a release | `cargo deny check advisories` in `core/` and each Rust server; read the findings, do not only silence them | 2026-12-20 |
+| Licences | each new dependency, and before a release | `cargo deny check licenses`. The exceptions in `core/deny.toml` need the project owner's approval (decisions 002, 030) | 2026-12-20 |
 | Secrets in the repository | before a release | Search the history and the tree for keys, tokens and device identifiers (`AGENTS.md`: the repository is public) | never |
 | Rotate secrets | year, or at once after a leak | Push keys, server credentials, API keys. The owner runs this; agents do not open the files | never |
 | Apple certificates, profiles and push keys | 2 months before each expires | Check the expiry dates in the developer account | never |

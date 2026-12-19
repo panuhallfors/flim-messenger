@@ -4,7 +4,7 @@ slug: public-site
 title: Public site
 kind: product
 status:
-  site: accepted
+  site: built
 created: 2026-12-13
 amends: []
 ---
@@ -34,9 +34,12 @@ Design: [`028-public-site.design.md`](028-public-site.design.md)
 
 ### site
 
-- Tests: none yet
+- Tests (2026-12-20, pass), `website/test/pages.test.mjs`: `d028_every_page_of_the_site_exists`, `d028_every_address_that_pages_link_to_on_the_site_exists`, `d028_no_page_loads_anything_from_another_site_or_sets_a_cookie`, and the tests of `/link` (decision 008).
+- Built: `/apps/android`, `/testers/ios`, `/versions.json` and a note on the privacy page about the hidden note that Flim adds to messages. The other pages were there before.
+- Not checked: that the privacy page matches the app (the iOS app is not written), and the headers and certificates at the host.
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-20: site built

@@ -94,3 +94,17 @@ async fn d003_the_file_is_read_at_most_once_a_day_and_the_request_names_no_one()
         assert!(!request.contains(header), "the request carries {header}");
     }
 }
+
+#[test]
+fn d003_the_version_file_of_the_site_is_one_the_core_reads_and_the_app_is_current() {
+    let file = include_bytes!("../../../../website/src/versions.json");
+    let installed = "0.1.0";
+    assert_eq!(
+        crate::updates::status_from_file(file, "ios", installed).unwrap(),
+        UpdateStatus::Current
+    );
+    assert_eq!(
+        crate::updates::status_from_file(file, "ios", "0.0.1").unwrap(),
+        UpdateStatus::Required
+    );
+}

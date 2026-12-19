@@ -5,7 +5,7 @@ title: iOS ad hoc distribution
 kind: technical
 status:
   ios: accepted
-  site: accepted
+  site: built
 created: 2026-12-13
 amends: []
 ---
@@ -50,10 +50,13 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### site
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d004_no_page_links_to_the_testers_page_and_it_asks_not_to_be_listed`.
+- Built: `/testers/ios`, with how to find the identifier on a Mac and what to do without one. It has `noindex`, `robots.txt` asks search engines to skip `/testers/`, and no page links to it. The Windows route is left out because it has not been checked.
+- Not part of this repository by design: the install page, the manifest and the build files (see the design).
 
 ## History
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-14: the design now says that Flim needs iOS 26 or later
+- 2026-12-20: site built: the testers' page

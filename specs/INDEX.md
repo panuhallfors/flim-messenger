@@ -10,8 +10,8 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 001 | [product-baseline](001-product-baseline.md) | — | — | — | — | — | Independent AGPL client for an existing Signal account, linked as an extra device; no analytics | — |
 | 002 | [shared-core](002-shared-core.md) | built | implementing | deferred | — | — | One Rust core on libsignal-service-rs holds all non-UI logic; native apps stay thin; works within the iOS extension's memory limit | [design](002-shared-core.design.md) |
-| 003 | [signal-compatibility](003-signal-compatibility.md) | built | accepted | deferred | — | accepted | Pinned versions, at least monthly updates, honest client name, and a clear "update required" state | [design](003-signal-compatibility.design.md) |
-| 004 | [ios-ad-hoc-distribution](004-ios-ad-hoc-distribution.md) | — | accepted | — | — | accepted | Flim for iPhone is first given to registered testers as ad hoc builds | [design](004-ios-ad-hoc-distribution.design.md) |
+| 003 | [signal-compatibility](003-signal-compatibility.md) | built | accepted | deferred | — | built | Pinned versions, at least monthly updates, honest client name, and a clear "update required" state | [design](003-signal-compatibility.design.md) |
+| 004 | [ios-ad-hoc-distribution](004-ios-ad-hoc-distribution.md) | — | accepted | — | — | built | Flim for iPhone is first given to registered testers as ad hoc builds | [design](004-ios-ad-hoc-distribution.design.md) |
 | 005 | [app-identity](005-app-identity.md) | — | accepted | deferred | — | — | Named Flim, id me.flim, own icon and splash, English and Finnish | [design](005-app-identity.design.md) |
 | 006 | [visual-language](006-visual-language.md) | — | accepted | deferred | — | — | Neutral surfaces, glass controls, one signature gradient; tokens, components and the index of reference boards | [design](006-visual-language.design.md) |
 | 007 | [server-deployment](007-server-deployment.md) | — | — | — | built | — | One UpCloud Kubernetes cluster, deployed with OpenTofu, for the push relay and link helper, with no history kept | [design](007-server-deployment.design.md) |
@@ -56,9 +56,9 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 
 | id | slug | core | ios | android | server | site | intent | design |
 |----|------|------|-----|---------|--------|------|--------|--------|
-| 028 | [public-site](028-public-site.md) | — | — | — | — | accepted | flim.me explains Flim, carries its policies and help, and hosts the linking page | [design](028-public-site.design.md) |
+| 028 | [public-site](028-public-site.md) | — | — | — | — | built | flim.me explains Flim, carries its policies and help, and hosts the linking page | [design](028-public-site.design.md) |
 | 029 | [wider-distribution](029-wider-distribution.md) | — | deferred | deferred | — | deferred | How Flim reaches people beyond the testers; Google Play on Android, route for iOS still open | [design](029-wider-distribution.design.md) |
-| 030 | [app-store-readiness](030-app-store-readiness.md) | — | accepted | — | — | accepted | A second iOS release route to TestFlight and the App Store, built now and locked until the licence permissions are in writing | [design](030-app-store-readiness.design.md) |
+| 030 | [app-store-readiness](030-app-store-readiness.md) | — | accepted | — | — | built | A second iOS release route to TestFlight and the App Store, built now and locked until the licence permissions are in writing | [design](030-app-store-readiness.design.md) |
 | 031 | [android-test-distribution](031-android-test-distribution.md) | — | — | deferred | — | deferred | Android testers use Google Play's test tracks, with the same version as a signed APK for people without Google Play | [design](031-android-test-distribution.design.md) |
 
 ## Later

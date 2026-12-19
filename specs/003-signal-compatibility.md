@@ -7,7 +7,7 @@ status:
   core: built
   ios: accepted
   android: deferred
-  site: accepted
+  site: built
 created: 2026-12-13
 amends: []
 ---
@@ -63,7 +63,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### site
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d003_the_version_file_names_the_newest_and_oldest_working_version` (the site's `versions.json` after a build) and, in the core, `d003_the_version_file_of_the_site_is_one_the_core_reads_and_the_app_is_current`.
+- Built: `/versions.json`, for iOS. The Android entry comes with its decision. It is updated by hand when a build can be downloaded.
 
 ## History
 
@@ -71,3 +72,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
 - 2026-12-20: core built: the reasons Signal cannot be used, and the daily version check
+- 2026-12-20: site built: the version file

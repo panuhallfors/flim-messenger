@@ -71,3 +71,9 @@ license-files = []
 [licenses.private]
 # Flim's own crates are AGPL.
 ignore = true
+
+[advisories]
+# chrono is marked unmaintained, with no safe upgrade. libsignal-service-rs
+# (pinned, decision 003) uses it for every timestamp. Look again with each
+# raising of the pins (MAINTENANCE.md); it is not a vulnerability.
+ignore = [{ id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; used by the pinned libsignal-service-rs" }]
