@@ -32,6 +32,8 @@ pub enum ChatEvent {
     Pinned,
     /// The person's safety number changed.
     SafetyNumberChanged,
+    /// A call (decision 018).
+    Call { call: crate::calls::CallLine },
     /// Something changed in a group (decision 014).
     GroupChanged {
         change: crate::group_state::GroupChange,
@@ -44,6 +46,7 @@ impl ChatEvent {
             Self::TimerChanged { seconds } => format!("timer:{seconds}"),
             Self::Pinned => "pinned".to_owned(),
             Self::SafetyNumberChanged => "safety".to_owned(),
+            Self::Call { call } => format!("call:0:{}", call.code()),
             Self::GroupChanged { change } => {
                 format!("group:{}", crate::group_state::encode(change))
             }
@@ -52,6 +55,7 @@ impl ChatEvent {
 
     pub fn from_text(text: &str) -> Option<Self> {
         match text.split_once(':') {
+            Some(("call", _)) => crate::calls::parse_body(text).map(|call| Self::Call { call }),
             Some(("group", rest)) => Some(Self::GroupChanged {
                 change: crate::group_state::decode(rest)?,
             }),
@@ -83,12 +87,8 @@ fn needs_a_newer_flim(message: &DataMessage) -> bool {
 fn unsupported_reason(message: &DataMessage) -> Option<&'static str> {
     if message.required_protocol_version.unwrap_or(0) > KNOWN_PROTOCOL_VERSION {
         Some("newer protocol version")
-    } else if !message.attachments.is_empty() {
-        Some("attachment")
     } else if !message.contact.is_empty() {
         Some("contact card")
-    } else if message.sticker.is_some() {
-        Some("sticker")
     } else if message.payment.is_some() {
         Some("payment")
     } else if message.gift_badge.is_some() {
@@ -112,14 +112,27 @@ fn classify(message: &DataMessage) -> Shown {
         return Shown::Event(ChatEvent::Pinned);
     }
     match message.body.as_deref() {
-        Some(body) if !body.is_empty() && !needs_a_newer_flim(message) => {
-            Shown::Text(body.to_owned())
-        }
         _ if needs_a_newer_flim(message) => Shown::Unsupported,
+        // Files and stickers are shown as files; the text is their caption.
+        body if !files_of(message).is_empty() => Shown::Text(body.unwrap_or_default().to_owned()),
         Some(body) if !body.is_empty() => Shown::Text(body.to_owned()),
         // Hidden Flim data, an unpin, and what has nothing to show.
         _ => Shown::Nothing,
     }
+}
+
+/// The files of a message: its attachments, or its sticker, which is shown
+/// as a picture.
+pub(crate) fn files_of(message: &DataMessage) -> Vec<libsignal_service::proto::AttachmentPointer> {
+    let mut files = message.attachments.clone();
+    if let Some(data) = message
+        .sticker
+        .as_ref()
+        .and_then(|sticker| sticker.data.clone())
+    {
+        files.push(data);
+    }
+    files
 }
 
 fn quote_of(message: &DataMessage) -> Option<Quote> {
@@ -167,6 +180,12 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         crate::group_state::note_revision(db, &chat, group.revision.unwrap_or(0))?;
     }
 
+    if let (ChatId::Group(_), Some(update)) = (&chat, &message.group_call_update) {
+        if let Some(era) = update.era_id.as_deref().filter(|era| !era.is_empty()) {
+            crate::calls::group_call_started(db, &chat, &sender, era, sent_at)?;
+        }
+        return Ok(Outcome::Nothing);
+    }
     if let Some(delete) = &message.delete {
         if let Some(target) = delete.target_sent_timestamp {
             delete_for_everyone(db, &chat, &sender_text, target)?;
@@ -263,6 +282,19 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         })?;
         stored.preview = Some(preview);
     }
+    let files = files_of(message);
+    if !files.is_empty() {
+        crate::attachments::note_received(db, stored.id, &files)?;
+    }
+    if message.is_view_once.unwrap_or(false) {
+        db.run(|c| {
+            c.execute(
+                "UPDATE messages SET view_once = 1 WHERE id = ?1",
+                [stored.id],
+            )
+        })?;
+    }
+    let stored = messages::get(db, stored.id)?.unwrap_or(stored);
     // Only messages from others, and not lines of the chat, are news.
     Ok(if !outgoing && stored.kind != MessageKind::Event {
         Outcome::NewMessage(stored)
@@ -297,6 +329,8 @@ fn store(
         state: MessageState::Sent,
         quote: None,
         preview: None,
+        attachments: Vec::new(),
+        view_once: false,
         edited: false,
         deleted: false,
         read: outgoing || kind == MessageKind::Event,
@@ -687,5 +721,27 @@ pub(crate) fn group_line(
         None,
         0,
     )?;
+    Ok(())
+}
+
+/// A call as a quiet line in a chat; a missed call is unread.
+pub(crate) fn call_line(db: &Db, chat: &ChatId, at: u64, body: &str, unread: bool) -> Result<()> {
+    let mut at = at;
+    while messages::find(db, &chat.to_text(), "call", at)?.is_some() {
+        at += 1;
+    }
+    let stored = store(
+        db,
+        chat,
+        "call",
+        at,
+        false,
+        (MessageKind::Event, body.to_owned()),
+        None,
+        0,
+    )?;
+    if let (true, Some(stored)) = (unread, stored) {
+        db.run(|c| c.execute("UPDATE messages SET read = 0 WHERE id = ?1", [stored.id]))?;
+    }
     Ok(())
 }

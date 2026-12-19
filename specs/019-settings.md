@@ -4,7 +4,7 @@ slug: settings
 title: Settings
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -37,7 +37,9 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d019_everything_is_off_until_the_account_says_and_then_it_follows_the_account`, `d019_a_choice_here_beats_the_account_and_going_back_follows_it_again`, `d019_with_read_receipts_off_the_user_does_not_see_others_either`, `d019_typing_shows_for_a_few_seconds_and_only_if_the_user_has_it_on`, `d019_nobody_waiting_for_approval_shows_as_typing`, `d019_the_log_covers_the_last_days_and_older_files_go`, `d002_no_log_line_names_what_must_not_be_logged`.
+- Built: the switches and their effect (read receipts sent and seen, typing sent and shown, link previews fetched), following the account's own values until changed, the voice summary choice (stored), the log file of the last days.
+- Waiting for the app: the page, appearance, the share sheet and the text before it. Transcription rows follow decisions 023 and 024. Blocked people: decision 015.
 
 ### ios
 
@@ -54,3 +56,4 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 - 2026-12-13: added the list of blocked people
 - 2026-12-13: the intent mentions the list of blocked people
 - 2026-12-13: accepted
+- 2026-12-20: core built

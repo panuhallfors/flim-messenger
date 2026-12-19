@@ -33,7 +33,8 @@ enum Payload {
 /// called with a connection (decision 012).
 pub async fn send_text(client: &mut Client, chat: &ChatId, text: &str) -> Result<()> {
     write_text(client, chat, text, None, None)?;
-    send_pending(client).await
+    // Text has no files to upload, so no folder is read.
+    send_pending(client, std::path::Path::new("")).await
 }
 
 /// Keeps a text message to send, with the message it replies to, if any.
@@ -48,15 +49,94 @@ pub fn write_text(
     if text.is_empty() {
         return Err(Error::Invalid("empty message"));
     }
+    write_message(client, chat, text, reply_to, preview, None)
+}
+
+/// A file the user chose or made: the app has put it at `path`, and the core
+/// keeps its own copy.
+#[derive(Clone, uniffi::Record)]
+pub struct OutgoingFile {
+    pub path: String,
+    pub content_type: String,
+    pub file_name: Option<String>,
+    pub voice_message: bool,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+}
+
+/// How a message with files is sent (decisions 016 and 017).
+pub struct Media<'a> {
+    pub files: &'a [OutgoingFile],
+    pub folder: &'a std::path::Path,
+    pub view_once: bool,
+}
+
+/// The most files in one message.
+const MOST_FILES: usize = 32;
+
+/// Keeps a message with files to send. Pictures lose where they were taken;
+/// a picture in a format that cannot be made clean here is refused, and the
+/// app converts it first.
+pub fn write_media(
+    client: &Client,
+    chat: &ChatId,
+    caption: &str,
+    reply_to: Option<i64>,
+    media: Media<'_>,
+) -> Result<StoredMessage> {
+    let files = media.files;
+    if files.is_empty() || files.len() > MOST_FILES {
+        return Err(Error::Invalid("number of files"));
+    }
+    if media.view_once
+        && (files.len() != 1
+            || !(files[0].content_type.starts_with("image/")
+                || files[0].content_type.starts_with("video/")))
+    {
+        return Err(Error::Invalid("view once needs one photo or video"));
+    }
+    if files.iter().any(|file| file.voice_message)
+        && (files.len() != 1 || !files[0].content_type.starts_with("audio/"))
+    {
+        return Err(Error::Invalid("a voice message is one audio file"));
+    }
+    // Everything is read and made clean before anything is stored.
+    let mut prepared = Vec::new();
+    for file in files {
+        let bytes = std::fs::read(&file.path)?;
+        if bytes.len() as u64 > crate::attachments::MAX_IN_MEMORY {
+            return Err(Error::Invalid("attachment too large"));
+        }
+        let bytes = if file.content_type.starts_with("image/") {
+            crate::media::strip_metadata(&file.content_type, &bytes)?
+        } else {
+            bytes
+        };
+        prepared.push(bytes);
+    }
+    let message = write_message(client, chat, caption, reply_to, None, Some(media.view_once))?;
+    for (position, (file, bytes)) in files.iter().zip(&prepared).enumerate() {
+        let name = crate::attachments::keep(media.folder, bytes)?;
+        crate::attachments::add_local(&client.db, message.id, position, &name, file, bytes.len())?;
+    }
+    messages::get(&client.db, message.id)?.ok_or(Error::Invalid("no such message"))
+}
+
+fn write_message(
+    client: &Client,
+    chat: &ChatId,
+    text: &str,
+    reply_to: Option<i64>,
+    preview: Option<Preview>,
+    view_once: Option<bool>,
+) -> Result<StoredMessage> {
     // The group's rules decide, so that nothing is sent that Signal would refuse.
     if let ChatId::Group(_) = chat
         && let Some(group) = crate::group_state::load(&client.db, chat)?
         && !crate::group_state::permissions(&group, &client.own_service_id().service_id_string())
             .can_send
     {
-        return Err(Error::Invalid(
-            "the group's rules do not allow writing here",
-        ));
+        return Err(Error::NotAllowed);
     }
     let quote = match reply_to {
         Some(id) => {
@@ -91,6 +171,8 @@ pub fn write_text(
         state: MessageState::Sending,
         quote,
         preview,
+        attachments: Vec::new(),
+        view_once: view_once.unwrap_or(false),
         edited: false,
         deleted: false,
         read: true,
@@ -117,7 +199,7 @@ const RETRY_FOR: u64 = 24 * 60 * 60 * 1000;
 /// Sends the messages that are waiting, oldest first. A connection problem
 /// leaves them waiting, for up to a day; any other refusal marks one as not
 /// sent, and the next ones are still tried.
-pub async fn send_pending(client: &mut Client) -> Result<()> {
+pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Result<()> {
     let mut held_back = false;
     for message in messages::sending(&client.db)? {
         let chat = ChatId::parse(&message.chat_id)?;
@@ -126,8 +208,12 @@ pub async fn send_pending(client: &mut Client) -> Result<()> {
             held_back = true;
             continue;
         }
+        // The files go up first, once each.
+        let uploaded = upload_files(client, &message, files).await;
         let data = DataMessage {
             body: Some(message.body.clone()),
+            attachments: crate::attachments::pointers_of(&client.db, message.id)?,
+            is_view_once: message.view_once.then_some(true),
             quote: message.quote.as_ref().map(|quote| {
                 libsignal_service::proto::data_message::Quote {
                     id: Some(quote.sent_at),
@@ -153,7 +239,11 @@ pub async fn send_pending(client: &mut Client) -> Result<()> {
             flim_data: Some(FlimData::new().encode_to_vec()),
             ..DataMessage::default()
         };
-        match deliver(client, &chat, Payload::Message(data), message.sent_at, true).await {
+        let outcome = match uploaded {
+            Ok(()) => deliver(client, &chat, Payload::Message(data), message.sent_at, true).await,
+            Err(error) => Err(error),
+        };
+        match outcome {
             Ok(timer) => messages::set_state(&client.db, message.id, MessageState::Sent, timer)?,
             Err(error) if error.problem() == Some(crate::Problem::Unreachable) => {
                 if now().saturating_sub(message.sent_at) > RETRY_FOR {
@@ -179,6 +269,34 @@ pub async fn send_pending(client: &mut Client) -> Result<()> {
     }
     if held_back {
         return Err(Error::SafetyNumberChanged);
+    }
+    Ok(())
+}
+
+/// Uploads the files of a message that have not gone up yet.
+async fn upload_files(
+    client: &mut Client,
+    message: &StoredMessage,
+    folder: &std::path::Path,
+) -> Result<()> {
+    for file in crate::attachments::to_upload(&client.db, message.id)? {
+        let bytes = std::fs::read(folder.join(&file.name))?;
+        let spec = libsignal_service::sender::AttachmentSpec {
+            content_type: file.content_type,
+            length: bytes.len(),
+            file_name: file.file_name,
+            voice_note: Some(file.flags & crate::attachments::VOICE_MESSAGE != 0),
+            width: file.width,
+            height: file.height,
+            ..Default::default()
+        };
+        let pointer = client
+            .sender()
+            .await?
+            .upload_attachment(spec, bytes, &mut rand::rng())
+            .await
+            .map_err(|_| Error::Invalid("upload"))?;
+        crate::attachments::uploaded(&client.db, file.id, &pointer)?;
     }
     Ok(())
 }
@@ -408,12 +526,17 @@ pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result
     if unread.is_empty() {
         return Ok(());
     }
+    // The sender is told only if the user sends read receipts, and the chat
+    // has been accepted: until then nobody can tell it has been seen
+    // (decision 015).
+    let receipts = crate::settings::in_force(&client.db)?.read_receipts
+        && !crate::chats::is_request(&client.db, chat)?;
     let read: Vec<_> = unread
-        .into_iter()
+        .iter()
         .map(
             |(sender, sent_at)| libsignal_service::proto::sync_message::Read {
-                sender_aci: Some(sender),
-                timestamp: Some(sent_at),
+                sender_aci: Some(sender.clone()),
+                timestamp: Some(*sent_at),
                 ..Default::default()
             },
         )
@@ -426,6 +549,104 @@ pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result
             ..libsignal_service::content::SyncMessage::with_padding(&mut rand::rng())
         })
         .await?;
+    if receipts {
+        let mut by_sender: Vec<(ServiceId, Vec<u64>)> = Vec::new();
+        for (sender, sent_at) in unread {
+            let Some(sender) = ServiceId::parse_from_service_id_string(&sender) else {
+                continue;
+            };
+            match by_sender.iter_mut().find(|(id, _)| *id == sender) {
+                Some((_, times)) => times.push(sent_at),
+                None => by_sender.push((sender, vec![sent_at])),
+            }
+        }
+        let mut sender = client.sender().await?;
+        sender.set_urgent(false);
+        for (recipient, times) in by_sender {
+            if recipient == client.own_service_id() {
+                continue;
+            }
+            let receipt = libsignal_service::proto::ReceiptMessage {
+                r#type: Some(libsignal_service::proto::receipt_message::Type::Read as i32),
+                timestamp: times,
+            };
+            sender
+                .send_message(
+                    &recipient,
+                    None,
+                    ContentBody::ReceiptMessage(receipt),
+                    now(),
+                    false,
+                    false,
+                )
+                .await?;
+        }
+    }
+    Ok(())
+}
+
+/// Tells a chat that the user started or stopped typing, if they send typing
+/// indicators and the chat has been accepted.
+pub async fn send_typing(client: &mut Client, chat: &ChatId, started: bool) -> Result<()> {
+    if !crate::settings::in_force(&client.db)?.typing_indicators
+        || crate::chats::is_request(&client.db, chat)?
+        || crate::blocking::is_blocked(
+            &client.db,
+            match chat {
+                ChatId::Contact(id) => *id,
+                ChatId::Group(_) => client.own_service_id(),
+            },
+            chat,
+        )?
+    {
+        return Ok(());
+    }
+    let at = now();
+    let typing = libsignal_service::proto::TypingMessage {
+        timestamp: Some(at),
+        action: Some(if started {
+            libsignal_service::proto::typing_message::Action::Started
+        } else {
+            libsignal_service::proto::typing_message::Action::Stopped
+        } as i32),
+        group_id: match chat {
+            ChatId::Group(key) => Some(groups::group_id(key).to_vec()),
+            ChatId::Contact(_) => None,
+        },
+    };
+    match chat {
+        ChatId::Contact(recipient) => {
+            let mut sender = client.sender().await?;
+            sender.set_urgent(false);
+            sender
+                .send_message(
+                    recipient,
+                    None,
+                    ContentBody::TypingMessage(typing),
+                    at,
+                    false,
+                    true,
+                )
+                .await?;
+        }
+        ChatId::Group(key) => {
+            let own = client.own_service_id();
+            let group = groups::fetch(client, key).await?;
+            let recipients: Vec<_> = group
+                .members
+                .iter()
+                .map(|member| ServiceId::from(member.aci))
+                .filter(|id| *id != own)
+                .map(|id| (id, None, false))
+                .collect();
+            let mut sender = client.sender().await?;
+            sender.set_urgent(false);
+            // Not delivered later: typing is only of use now.
+            let _ = sender
+                .send_message_to_group(recipients, ContentBody::TypingMessage(typing), at, true)
+                .await;
+        }
+    }
     Ok(())
 }
 
@@ -457,4 +678,41 @@ pub async fn set_timer(client: &mut Client, chat: &ChatId, seconds: u32) -> Resu
         seconds,
         version,
     )
+}
+
+/// Tells the user's other devices that a voice message was listened to.
+pub async fn send_viewed(client: &mut Client, sender: &str, sent_at: u64) -> Result<()> {
+    let viewed = libsignal_service::proto::sync_message::Viewed {
+        sender_aci: Some(sender.to_owned()),
+        timestamp: Some(sent_at),
+        ..Default::default()
+    };
+    client
+        .sender()
+        .await?
+        .send_sync_message(libsignal_service::content::SyncMessage {
+            viewed: vec![viewed],
+            ..libsignal_service::content::SyncMessage::with_padding(&mut rand::rng())
+        })
+        .await?;
+    Ok(())
+}
+
+/// Tells the user's other devices that a message that could be seen once was
+/// opened.
+pub async fn send_view_once_open(client: &mut Client, sender: &str, sent_at: u64) -> Result<()> {
+    let open = libsignal_service::proto::sync_message::ViewOnceOpen {
+        sender_aci: Some(sender.to_owned()),
+        timestamp: Some(sent_at),
+        ..Default::default()
+    };
+    client
+        .sender()
+        .await?
+        .send_sync_message(libsignal_service::content::SyncMessage {
+            content: Some(libsignal_service::proto::sync_message::Content::ViewOnceOpen(open)),
+            ..libsignal_service::content::SyncMessage::with_padding(&mut rand::rng())
+        })
+        .await?;
+    Ok(())
 }

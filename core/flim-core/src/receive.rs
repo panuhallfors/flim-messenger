@@ -180,6 +180,15 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
                 },
             )
         }
+        ContentBody::TypingMessage(typing) => {
+            crate::typing::apply(db, &sender, &typing, messages::now())?;
+            Ok(Outcome::Nothing)
+        }
+        // Never answered: Flim cannot take calls (decision 018).
+        ContentBody::CallMessage(call) => {
+            crate::calls::apply_message(db, &sender, sent_at, messages::now(), &call)?;
+            Ok(Outcome::Nothing)
+        }
         ContentBody::EditMessage(edit) => {
             let (Some(target), Some(message)) = (edit.target_sent_timestamp, edit.data_message)
             else {
@@ -198,6 +207,10 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
                 Some(receipt_message::Type::Read) => MessageState::Read,
                 _ => return Ok(Outcome::Nothing),
             };
+            // "If off, you won't see others' either" (decision 019).
+            if kind == MessageState::Read && !crate::settings::in_force(db)?.read_receipts {
+                return Ok(Outcome::Nothing);
+            }
             conversation::receipts(db, &sender, kind, &receipt.timestamp, messages::now())?;
             Ok(Outcome::Nothing)
         }
@@ -246,6 +259,20 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::Configuration(configuration)),
+            ..
+        }) => {
+            crate::settings::account_configuration(db, &configuration)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::CallEvent(event)),
+            ..
+        }) => {
+            crate::calls::apply_event(db, &event)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
             content: Some(sync_message::Content::Contacts(contacts)),
             ..
         }) => {
@@ -259,6 +286,23 @@ pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outc
             ..
         }) => {
             conversation::apply_request_response(db, &response)?;
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::ViewOnceOpen(open)),
+            ..
+        }) => {
+            if let (Some(sender), Some(at)) = (open.sender_aci, open.timestamp) {
+                crate::attachments::opened_elsewhere(db, &sender, at)?;
+            }
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage { viewed, .. }) if !viewed.is_empty() => {
+            for viewed in viewed {
+                if let (Some(sender), Some(at)) = (viewed.sender_aci, viewed.timestamp) {
+                    crate::attachments::played_elsewhere(db, &sender, at)?;
+                }
+            }
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage { read, .. }) if !read.is_empty() => {

@@ -129,7 +129,7 @@ async fn d015_a_message_to_a_person_whose_verified_number_changed_waits_for_a_co
     send::write_text(&pair.client, &pair.chat(), "hello", None, None).unwrap();
     let mut client = crate::client::Client::open(pair.db().clone()).unwrap();
     assert!(matches!(
-        send::send_pending(&mut client).await,
+        send::send_pending(&mut client, pair.directory.path()).await,
         Err(Error::SafetyNumberChanged)
     ));
     // It was not sent and it is not lost.

@@ -112,6 +112,8 @@ CREATE TABLE messages (
   preview_url TEXT,
   preview_title TEXT,
   preview_description TEXT,
+  -- Opened once, then gone (decision 016).
+  view_once INTEGER NOT NULL DEFAULT 0,
   edited INTEGER NOT NULL DEFAULT 0,
   deleted INTEGER NOT NULL DEFAULT 0,
   -- Received messages: read here or on another device.
@@ -148,6 +150,22 @@ CREATE TABLE contacts (
   number TEXT
 ) WITHOUT ROWID;
 
+-- Calls that ring now (decision 018).
+CREATE TABLE ringing (
+  call_id INTEGER PRIMARY KEY,
+  chat_id TEXT NOT NULL,
+  kind INTEGER NOT NULL,
+  since INTEGER NOT NULL
+);
+
+-- Who is typing, for a few seconds (decision 019).
+CREATE TABLE typing (
+  chat_id TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, sender)
+) WITHOUT ROWID;
+
 -- Search over what the messages say. The text is only here, on the phone.
 CREATE VIRTUAL TABLE message_search USING fts5(
   body, content = 'messages', content_rowid = 'id',
@@ -163,6 +181,29 @@ CREATE TRIGGER message_search_update AFTER UPDATE OF body ON messages BEGIN
   INSERT INTO message_search (message_search, rowid, body) VALUES ('delete', old.id, old.body);
   INSERT INTO message_search (rowid, body) VALUES (new.id, new.body);
 END;
+
+-- Photos, videos, files and voice messages of a message (decisions 016, 017).
+CREATE TABLE attachments (
+  id INTEGER PRIMARY KEY,
+  message_id INTEGER NOT NULL REFERENCES messages (id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  content_type TEXT NOT NULL,
+  file_name TEXT,
+  size INTEGER NOT NULL DEFAULT 0,
+  -- Signal's flags: 1 voice message, 2 borderless, 8 GIF.
+  flags INTEGER NOT NULL DEFAULT 0,
+  width INTEGER,
+  height INTEGER,
+  caption TEXT,
+  -- What to fetch it with, until it has been fetched or if it was sent here.
+  pointer BLOB,
+  -- The file's name in the files folder, once it is on the phone.
+  path TEXT,
+  -- 0 waiting to be fetched or uploaded, 1 on the phone, 2 failed.
+  state INTEGER NOT NULL DEFAULT 0,
+  played INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX attachments_by_message ON attachments (message_id, position);
 
 -- One reaction for each person and message. They may arrive before the message.
 CREATE TABLE reactions (

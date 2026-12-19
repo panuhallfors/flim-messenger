@@ -58,7 +58,8 @@ pub fn start_note_to_self(db: &Db, own: &ServiceId, at: u64) -> Result<()> {
     Ok(())
 }
 
-/// Whether the chat is waiting for the user to accept it.
+/// Whether the chat is waiting for the user to accept it. Someone the phone
+/// has never heard of is a request too.
 pub fn is_request(db: &Db, chat: &ChatId) -> Result<bool> {
     Ok(db
         .run(|c| {
@@ -69,7 +70,7 @@ pub fn is_request(db: &Db, chat: &ChatId) -> Result<bool> {
             )
             .optional()
         })?
-        .unwrap_or(false))
+        .unwrap_or(true))
 }
 
 /// Marks a chat as accepted, here, when the user did so or when another

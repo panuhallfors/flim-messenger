@@ -410,8 +410,20 @@ mod fake_signal;
 
 mod updates;
 
+mod calls;
 mod chats;
 mod conversation;
 mod groups;
 mod local_data;
+mod logging;
+mod media;
 mod safety;
+mod settings;
+
+/// The orientation a JPEG names, for the tests of what was kept.
+fn media_orientation(bytes: &[u8]) -> Option<u16> {
+    let at = bytes.windows(6).position(|window| window == b"Exif\0\0")?;
+    let tiff = &bytes[at + 6..];
+    // Written by the core: big endian, one entry, value at offset 18 of the TIFF part.
+    (tiff.get(..2)? == b"MM").then(|| u16::from_be_bytes([tiff[18], tiff[19]]))
+}

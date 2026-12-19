@@ -194,6 +194,8 @@ impl Db {
                 "drafts",
                 "verified",
                 "contacts",
+                "ringing",
+                "typing",
                 "group_state",
                 "flim_peers",
                 "blocked",

@@ -167,3 +167,15 @@ pub fn title(db: &Db, chat: &ChatId) -> Result<Title> {
         }),
     }
 }
+
+/// Asks the main device for the account's settings (receipts, typing
+/// indicators, link previews). They arrive with a later fetch.
+pub async fn request_configuration(client: &mut Client) -> Result<()> {
+    let own = client.own_service_id();
+    client
+        .sender()
+        .await?
+        .send_sync_message_request(&own, request::Type::Configuration)
+        .await?;
+    Ok(())
+}

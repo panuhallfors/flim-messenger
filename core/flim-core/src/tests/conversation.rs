@@ -6,7 +6,7 @@
 use chrono::{TimeZone, Utc};
 use libsignal_service::{
     content::{Content, ContentBody, DataMessage, Metadata},
-    proto::{AttachmentPointer, EditMessage, ReceiptMessage, data_message, receipt_message},
+    proto::{EditMessage, ReceiptMessage, data_message, receipt_message},
 };
 use prost::Message;
 
@@ -42,7 +42,7 @@ impl Pair {
         apply(self.db(), &self.client.account, content).unwrap()
     }
 
-    fn they_send(&self, at: u64, message: DataMessage) -> Outcome {
+    pub(super) fn they_send(&self, at: u64, message: DataMessage) -> Outcome {
         let message = DataMessage {
             timestamp: Some(at),
             ..message
@@ -60,7 +60,7 @@ impl Pair {
         )
     }
 
-    fn stored(&self, at: u64) -> StoredMessage {
+    pub(super) fn stored(&self, at: u64) -> StoredMessage {
         messages::find(
             self.db(),
             &self.chat().to_text(),
@@ -285,6 +285,10 @@ async fn d012_only_the_author_can_delete_a_message_for_everyone() {
 #[tokio::test]
 async fn d012_a_message_goes_through_sending_sent_delivered_and_read() {
     let pair = pair().await;
+    // Read receipts are on (decision 019 turns them off until the account says).
+    let mut mine = crate::settings::get(pair.db()).unwrap();
+    mine.read_receipts = Some(true);
+    crate::settings::set(pair.db(), &mine).unwrap();
     let message = pair.written("hello");
     assert_eq!(message.state, MessageState::Sending);
     messages::set_state(pair.db(), message.id, MessageState::Sent, 0).unwrap();
@@ -372,10 +376,6 @@ async fn d012_a_timer_change_that_changes_nothing_is_no_line() {
     assert_eq!(lines, 1);
 }
 
-fn attachment() -> AttachmentPointer {
-    AttachmentPointer::default()
-}
-
 #[tokio::test]
 async fn d013_what_flim_cannot_show_is_a_placeholder_in_the_right_place() {
     let pair = pair().await;
@@ -383,7 +383,7 @@ async fn d013_what_flim_cannot_show_is_a_placeholder_in_the_right_place() {
     let outcome = pair.they_send(
         2_000,
         DataMessage {
-            attachments: vec![attachment()],
+            payment: Some(data_message::Payment::default()),
             ..DataMessage::default()
         },
     );
@@ -485,7 +485,7 @@ async fn d013_what_arrived_is_kept_and_shown_when_a_later_version_can() {
     pair.they_send(
         1_000,
         DataMessage {
-            attachments: vec![attachment()],
+            payment: Some(data_message::Payment::default()),
             ..DataMessage::default()
         },
     );
@@ -654,7 +654,7 @@ async fn d013_what_was_kept_is_read_again_once_after_each_new_version() {
     pair.they_send(
         1_000,
         DataMessage {
-            attachments: vec![attachment()],
+            payment: Some(data_message::Payment::default()),
             ..DataMessage::default()
         },
     );

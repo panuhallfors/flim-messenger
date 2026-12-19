@@ -10,7 +10,9 @@ use tokio::time::Instant;
 use crate::{
     Problem, Result,
     account::{self, Account},
+    attachments::{self, Attachment, SharedKind},
     blocking,
+    calls::{self, Ringing},
     chats::{self, ChatFilter, ChatSummary, SearchResults},
     client::Client,
     contacts::{self, Contact, Title},
@@ -24,7 +26,9 @@ use crate::{
     receive::{self, FetchReport, Limits},
     safety::{self, SafetyNumber},
     send,
+    settings::{self, InForce, Settings},
     timeline::{self, Timeline},
+    typing,
     updates::{self, UpdateStatus},
 };
 
@@ -58,6 +62,13 @@ pub struct Blocked {
     pub value: String,
 }
 
+/// Starts keeping the log file in `directory` (decision 019). Call it once,
+/// when the app starts.
+#[uniffi::export]
+pub fn start_logging(directory: String) -> Result<()> {
+    crate::log::start(std::path::Path::new(&directory))
+}
+
 /// The length of the database key an app makes and keeps.
 #[uniffi::export]
 pub fn database_key_length() -> u32 {
@@ -88,6 +99,20 @@ impl Core {
         Ok(db)
     }
 
+    /// The folder the files are kept in.
+    fn files(&self) -> PathBuf {
+        attachments::folder(&self.directory)
+    }
+
+    /// Removes what has expired, and the files nothing holds any more
+    /// (decision 009), and ends what a view-once message left open.
+    fn expire(&self, db: &Db) -> Result<()> {
+        if messages::expire(db, messages::now())? > 0 {
+            attachments::sweep(db, &self.files())?;
+        }
+        attachments::finish_interrupted(db, &self.files())
+    }
+
     /// A client for Signal, which is the fake server in tests that name one.
     fn client(&self, db: Arc<Db>) -> Result<Client> {
         #[cfg(test)]
@@ -116,6 +141,7 @@ async fn after_linking(db: Arc<Db>) -> Result<()> {
     client.refresh_registration().await?;
     let _ = contacts::request(&mut client).await;
     let _ = blocking::request_list(&mut client).await;
+    let _ = contacts::request_configuration(&mut client).await;
     Ok(())
 }
 
@@ -194,7 +220,7 @@ impl Core {
         let _lock = FetchLock::acquire(&self.directory)?;
         let db = self.open()?;
         // Expired messages go before anything is shown (decision 009).
-        messages::expire(&db, messages::now())?;
+        self.expire(&db)?;
         let result = block_on(async {
             let mut client = self.client(db.clone())?;
             if !notification_mode {
@@ -217,7 +243,7 @@ impl Core {
     /// (decision 009).
     pub fn recent_messages(&self, limit: u32) -> Result<Vec<StoredMessage>> {
         let db = self.open()?;
-        messages::expire(&db, messages::now())?;
+        self.expire(&db)?;
         messages::recent(&db, limit)
     }
 
@@ -245,7 +271,7 @@ impl Core {
     /// The chats to show, in order (decision 010).
     pub fn chats(&self, filter: ChatFilter) -> Result<Vec<ChatSummary>> {
         let db = self.open()?;
-        messages::expire(&db, messages::now())?;
+        self.expire(&db)?;
         let own = Account::require(&db)?.aci().into();
         chats::list(&db, &own, filter, messages::now())
     }
@@ -259,7 +285,7 @@ impl Core {
     /// leaves the phone.
     pub fn search(&self, text: String, limit: u32) -> Result<SearchResults> {
         let db = self.open()?;
-        messages::expire(&db, messages::now())?;
+        self.expire(&db)?;
         chats::search(&db, &text, limit)
     }
 
@@ -301,7 +327,7 @@ impl Core {
         utc_offset_seconds: i32,
     ) -> Result<Timeline> {
         let db = self.open()?;
-        messages::expire(&db, messages::now())?;
+        self.expire(&db)?;
         timeline::build(&db, &ChatId::parse(&chat_id)?, limit, utc_offset_seconds)
     }
 
@@ -353,16 +379,133 @@ impl Core {
     /// phone. None if there is no link or the page gives nothing to show
     /// (decision 012). Not for a message request that is not accepted.
     pub fn preview_of_link(&self, text: String) -> Result<Option<Preview>> {
+        // Only if the user has link previews on, here or in their account.
+        if !settings::in_force(&*self.open()?)?.link_previews {
+            return Ok(None);
+        }
         match link_preview::first_link(&text) {
             Some(link) => block_on(async { link_preview::fetch(&link).await }),
             None => Ok(None),
         }
     }
 
+    /// Writes a message with photos, videos, files or a voice message
+    /// (decisions 016 and 017). The core keeps its own copy of each file, so
+    /// the app may remove its own. Pictures lose where they were taken.
+    pub fn write_media(
+        &self,
+        chat_id: String,
+        files: Vec<send::OutgoingFile>,
+        caption: String,
+        reply_to: Option<i64>,
+        view_once: bool,
+    ) -> Result<StoredMessage> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let folder = self.files();
+        let stored = send::write_media(
+            &self.client(db.clone())?,
+            &chat,
+            &caption,
+            reply_to,
+            send::Media {
+                files: &files,
+                folder: &folder,
+                view_once,
+            },
+        )?;
+        chats::set_draft(&db, &chat, "")?;
+        Ok(stored)
+    }
+
+    /// Fetches one file onto the phone, if it is not there.
+    pub fn fetch_attachment(&self, attachment_id: i64) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            attachments::fetch(&mut self.client(db.clone())?, &self.files(), attachment_id).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// Fetches what is fetched without the user asking: on Wi-Fi everything
+    /// that fits, on a mobile network photos only (decision 016).
+    pub fn fetch_attachments_automatically(&self, on_wifi: bool) -> Result<u32> {
+        let db = self.open()?;
+        let result = block_on(async {
+            attachments::fetch_automatically(&mut self.client(db.clone())?, &self.files(), on_wifi)
+                .await
+        });
+        self.noticing(&db, result).map(|count| count as u32)
+    }
+
+    /// Where a file is on the phone, once it is there.
+    pub fn attachment_path(&self, attachment_id: i64) -> Result<Option<String>> {
+        Ok(
+            attachments::path_of(&*self.open()?, &self.files(), attachment_id)?
+                .map(|path| path.to_string_lossy().into_owned()),
+        )
+    }
+
+    /// A voice message was listened to: the user's other devices are told.
+    pub fn voice_message_played(&self, attachment_id: i64) -> Result<()> {
+        let db = self.open()?;
+        if let Some((sender, sent_at)) = attachments::mark_played(&db, attachment_id)? {
+            let result = block_on(async {
+                send::send_viewed(&mut self.client(db.clone())?, &sender, sent_at).await
+            });
+            return match self.noticing(&db, result) {
+                Err(error) if error.problem() == Some(Problem::Unreachable) => Ok(()),
+                other => other,
+            };
+        }
+        Ok(())
+    }
+
+    /// The user opens a message that can be seen once. The files can be shown
+    /// now; [`Core::finish_view_once`] removes them.
+    pub fn open_view_once(&self, message_id: i64) -> Result<Vec<Attachment>> {
+        let db = self.open()?;
+        attachments::open_view_once(&db, message_id)?;
+        Ok(messages::get(&db, message_id)?
+            .map(|message| message.attachments)
+            .unwrap_or_default())
+    }
+
+    /// The user is done looking: it is gone here and on the other devices.
+    pub fn finish_view_once(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        if let Some((sender, sent_at)) =
+            attachments::finish_view_once(&db, &self.files(), message_id)?
+        {
+            let result = block_on(async {
+                send::send_view_once_open(&mut self.client(db.clone())?, &sender, sent_at).await
+            });
+            return match self.noticing(&db, result) {
+                Err(error) if error.problem() == Some(Problem::Unreachable) => Ok(()),
+                other => other,
+            };
+        }
+        Ok(())
+    }
+
+    /// Everything shared in a chat: media, files or links.
+    pub fn shared(
+        &self,
+        chat_id: String,
+        kind: SharedKind,
+        limit: u32,
+    ) -> Result<Vec<StoredMessage>> {
+        let db = self.open()?;
+        self.expire(&db)?;
+        attachments::shared(&db, &ChatId::parse(&chat_id)?, kind, limit)
+    }
+
     /// Sends the messages that are waiting, oldest first.
     pub fn send_waiting(&self) -> Result<()> {
         let db = self.open()?;
-        let result = block_on(async { send::send_pending(&mut self.client(db.clone())?).await });
+        let result = block_on(async {
+            send::send_pending(&mut self.client(db.clone())?, &self.files()).await
+        });
         self.noticing(&db, result)
     }
 
@@ -461,6 +604,48 @@ impl Core {
             .into_iter()
             .map(|(kind, value)| Blocked { kind, value })
             .collect())
+    }
+
+    /// The log of the last days, for the user to save and share. It holds no
+    /// messages, names, numbers or keys.
+    pub fn log_text(&self) -> Result<String> {
+        crate::log::read(&self.directory)
+    }
+
+    /// What the user has set in Flim (decision 019).
+    pub fn settings(&self) -> Result<Settings> {
+        settings::get(&*self.open()?)
+    }
+
+    pub fn set_settings(&self, settings: Settings) -> Result<()> {
+        settings::set(&*self.open()?, &settings)
+    }
+
+    /// What is in force: the choice here, or else the account's.
+    pub fn settings_in_force(&self) -> Result<InForce> {
+        settings::in_force(&*self.open()?)
+    }
+
+    /// The calls that ring now, for the quiet banner (decision 018). Flim
+    /// cannot answer them.
+    pub fn ringing_calls(&self) -> Result<Vec<Ringing>> {
+        calls::ringing(&*self.open()?, messages::now())
+    }
+
+    /// Who is typing in a chat now.
+    pub fn typing(&self, chat_id: String) -> Result<Vec<String>> {
+        typing::typing_in(&*self.open()?, &ChatId::parse(&chat_id)?, messages::now())
+    }
+
+    /// The user started or stopped typing in a chat. Nothing is sent if they
+    /// send no typing indicators.
+    pub fn send_typing(&self, chat_id: String, started: bool) -> Result<()> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result = block_on(async {
+            send::send_typing(&mut self.client(db.clone())?, &chat, started).await
+        });
+        self.noticing(&db, result)
     }
 
     /// Sets how long messages last in a chat with one person; 0 turns it off.

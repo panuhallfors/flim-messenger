@@ -29,10 +29,10 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | 013 | [unsupported-messages](013-unsupported-messages.md) | built | accepted | deferred | — | — | Unknown or unsupported content gets one plain placeholder that points to Signal | [design](013-unsupported-messages.design.md) |
 | 014 | [groups](014-groups.md) | implementing | accepted | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
 | 015 | [trust-and-requests](015-trust-and-requests.md) | implementing | accepted | deferred | — | — | Unknown senders need approval; block, delete and verify people as in Signal | [design](015-trust-and-requests.design.md) |
-| 016 | [media-and-files](016-media-and-files.md) | accepted | accepted | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |
-| 017 | [voice-messages](017-voice-messages.md) | accepted | accepted | deferred | — | — | Recording is the primary action in every chat; tap for hands-free, hold to talk | [design](017-voice-messages.design.md) |
-| 018 | [calls-as-information](018-calls-as-information.md) | accepted | accepted | deferred | — | — | Calls appear as events, with a quiet banner while one rings; Flim never places or answers them | [design](018-calls-as-information.design.md) |
-| 019 | [settings](019-settings.md) | accepted | accepted | deferred | — | — | One short page: transcription, appearance, reaction notifications, receipts, typing, link previews, blocked people; the rest stays in Signal | [design](019-settings.design.md) |
+| 016 | [media-and-files](016-media-and-files.md) | implementing | accepted | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |
+| 017 | [voice-messages](017-voice-messages.md) | built | accepted | deferred | — | — | Recording is the primary action in every chat; tap for hands-free, hold to talk | [design](017-voice-messages.design.md) |
+| 018 | [calls-as-information](018-calls-as-information.md) | built | accepted | deferred | — | — | Calls appear as events, with a quiet banner while one rings; Flim never places or answers them | [design](018-calls-as-information.design.md) |
+| 019 | [settings](019-settings.md) | built | accepted | deferred | — | — | One short page: transcription, appearance, reaction notifications, receipts, typing, link previews, blocked people; the rest stays in Signal | [design](019-settings.design.md) |
 
 ## Notifications
 

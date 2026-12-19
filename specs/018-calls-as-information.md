@@ -4,7 +4,7 @@ slug: calls-as-information
 title: Calls as information
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -46,7 +46,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d018_a_call_that_rings_shows_in_the_banner_and_stops_after_a_minute`, `d018_an_old_call_never_rings`, `d018_a_caller_who_gives_up_leaves_a_missed_call_and_one_answered_elsewhere_does_not`, `d018_nobody_blocked_or_waiting_for_approval_makes_a_call_ring`, `d018_a_call_the_other_devices_handled_is_recorded_as_such`, `d018_a_call_answered_elsewhere_while_it_rings_stops_ringing_and_is_not_missed`, `d018_a_group_call_that_someone_started_is_one_line`.
+- Built: call messages are received and never answered; ringing calls for the banner; lines for missed, answered and outgoing calls from what the user's other devices sync; group calls as one line.
+- Not seen: "Group call ended" (the prove-early point: the group call update carries only the start, so that line is left out); real call messages from Signal.
 
 ### ios
 
@@ -61,3 +63,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: dropped call lengths
 - 2026-12-13: accepted
+- 2026-12-20: core built

@@ -109,6 +109,10 @@ pub struct StoredMessage {
     /// Of the user's own messages; received ones are `Sent`.
     pub state: MessageState,
     pub quote: Option<Quote>,
+    /// Photos, videos, files and voice messages.
+    pub attachments: Vec<crate::attachments::Attachment>,
+    /// Opened once, then gone, on all the user's devices.
+    pub view_once: bool,
     /// What the first link of the message looks like.
     pub preview: Option<Preview>,
     pub edited: bool,
@@ -126,7 +130,11 @@ pub struct Reaction {
 
 pub(crate) const COLUMNS: &str = "id, chat_id, sender, sent_at, received_at, outgoing, kind, body, \
      expires_in, expire_start, state, quote_author, quote_sent_at, quote_body, edited, deleted, read, \
-     preview_url, preview_title, preview_description";
+     preview_url, preview_title, preview_description, view_once, \
+     (SELECT json_group_array(json_object('id', id, 'content_type', content_type, \
+        'file_name', file_name, 'size', size, 'flags', flags, 'width', width, 'height', height, \
+        'caption', caption, 'state', state, 'played', played)) \
+      FROM (SELECT * FROM attachments WHERE message_id = messages.id ORDER BY position))";
 
 pub(crate) fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredMessage> {
     let quote_author: Option<String> = row.get(11)?;
@@ -153,6 +161,8 @@ pub(crate) fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredMessag
         edited: row.get(14)?,
         deleted: row.get(15)?,
         read: row.get(16)?,
+        view_once: row.get(20)?,
+        attachments: crate::attachments::parse_listed(&row.get::<_, String>(21)?),
         preview: match row.get::<_, Option<String>>(17)? {
             Some(url) => Some(Preview {
                 url,
@@ -182,9 +192,9 @@ pub fn insert(db: &Db, message: &StoredMessage, original: Option<&[u8]>) -> Resu
             "INSERT OR IGNORE INTO messages
              (chat_id, sender, sent_at, received_at, outgoing, kind, body, expires_in,
               expire_start, state, quote_author, quote_sent_at, quote_body, edited, deleted,
-              read, original, preview_url, preview_title, preview_description)
+              read, original, preview_url, preview_title, preview_description, view_once)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                     ?18, ?19, ?20)",
+                     ?18, ?19, ?20, ?21)",
             params![
                 message.chat_id,
                 message.sender,
@@ -206,6 +216,7 @@ pub fn insert(db: &Db, message: &StoredMessage, original: Option<&[u8]>) -> Resu
                 message.preview.as_ref().map(|preview| &preview.url),
                 message.preview.as_ref().map(|preview| &preview.title),
                 message.preview.as_ref().map(|preview| &preview.description),
+                message.view_once,
             ],
         )?;
         Ok((added > 0).then(|| c.last_insert_rowid()))
@@ -236,7 +247,7 @@ pub fn unread_in(db: &Db, chat: &str) -> Result<u32> {
     Ok(db.run(|c| {
         c.query_row(
             "SELECT COUNT(*) FROM messages WHERE chat_id = ?1 AND NOT outgoing AND NOT read
-             AND kind != 2 AND NOT deleted",
+             AND NOT deleted",
             [chat],
             |row| row.get(0),
         )

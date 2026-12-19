@@ -6,6 +6,7 @@
 pub mod account;
 pub mod attachments;
 pub mod blocking;
+pub mod calls;
 pub mod chats;
 pub mod client;
 pub mod contacts;
@@ -19,12 +20,16 @@ pub mod groups;
 pub mod link;
 pub mod link_preview;
 pub mod lock;
+pub mod log;
+pub mod media;
 pub mod messages;
 pub mod protocol;
 pub mod receive;
 pub mod safety;
 pub mod send;
+pub mod settings;
 pub mod timeline;
+pub mod typing;
 pub mod updates;
 
 pub use error::{Error, Problem, Result};

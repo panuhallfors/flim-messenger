@@ -4,7 +4,7 @@ slug: voice-messages
 title: Recording and playing voice messages
 kind: product
 status:
-  core: accepted
+  core: built
   ios: accepted
   android: deferred
 created: 2026-12-13
@@ -38,7 +38,9 @@ Design: [`017-voice-messages.design.md`](017-voice-messages.design.md)
 
 ### core
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `d017_a_voice_message_is_played_once_and_the_other_devices_know`, `d017_a_voice_message_from_another_app_is_a_voice_message`, `d016_view_once_is_for_one_photo_or_video_and_a_voice_message_for_one_recording`.
+- Built: a voice message is one audio file with the voice flag, in both directions; played state, also from the user's other devices; kept out of the shared-media view.
+- Waiting for the app: recording, hold to talk, cancelling and recovering after a call, the waveform and playback speed. Waiting for live Signal: playing in the official apps.
 
 ### ios
 
@@ -53,3 +55,4 @@ Design: [`017-voice-messages.design.md`](017-voice-messages.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: added playback speed
 - 2026-12-13: accepted
+- 2026-12-20: core built
