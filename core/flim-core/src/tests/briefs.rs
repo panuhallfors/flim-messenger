@@ -728,13 +728,23 @@ async fn d024_the_check_makes_a_brief_of_the_sample_and_says_why_if_it_cannot() 
     std::fs::write(&sample, b"sound").unwrap();
     let path = sample.to_string_lossy().into_owned();
     let good = fake_service(200).await;
-    assert_eq!(briefs::check_method(&path, "audio/mp4", &method(&good)).await.unwrap(), None);
+    assert_eq!(
+        briefs::check_method(&path, "audio/mp4", &method(&good))
+            .await
+            .unwrap(),
+        None
+    );
     let refused = fake_service(401).await;
     assert_eq!(
-        briefs::check_method(&path, "audio/mp4", &method(&refused)).await.unwrap(),
+        briefs::check_method(&path, "audio/mp4", &method(&refused))
+            .await
+            .unwrap(),
         Some(BriefFailure::SignInRefused)
     );
     // Nothing is kept by a check.
-    let rows: i64 = pair.db().run(|c| c.query_row("SELECT COUNT(*) FROM briefs", [], |r| r.get(0))).unwrap();
+    let rows: i64 = pair
+        .db()
+        .run(|c| c.query_row("SELECT COUNT(*) FROM briefs", [], |r| r.get(0)))
+        .unwrap();
     assert_eq!(rows, 0);
 }

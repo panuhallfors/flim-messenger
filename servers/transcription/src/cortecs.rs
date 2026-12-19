@@ -13,6 +13,11 @@ pub const ADDRESS: &str = "https://api.cortecs.ai/v1";
 pub const TRANSCRIPTION_MODEL: &str = "faster-whisper-large-v3";
 pub const SUMMARY_MODEL: &str = "ministral-8b:latest";
 
+/// What the summary model is told by Flim's own service (decision 027). It is
+/// its own text, so that tuning it for this model never changes what custom
+/// servers get (decision 025). It starts as the same words.
+pub const SYSTEM_MESSAGE: &str = "Below is a transcription of a voice message from a person to another person, with optional surrounding chat context. Please create a title (maximum four words, maximum 35 characters), and a short summary (the summary should be maximum four short sentences, and maximum 20 words, and maximum 160 characters) about what is covered in the message. Write both the title and the summary in the same language as the voice message transcript. Use the same tone of voice as the sender has in the original voice message; if the original message is informal, then also write informally. Do not refer to who is the one sending the message (example: instead of saying 'The speaker likes roses', just write 'I like roses'). Only capitalize the first letter of the title (apart from names of course). If you cannot find the title, just write an empty string. If you cannot find the summary, just write an empty string. Use the chat context only to place what was said; do not invent spoken words that are not in the transcript. Reply with only a JSON object with string fields \"title\" and \"summary\", and nothing else.";
+
 pub struct Cortecs {
     settings: openai::Settings,
 }
@@ -34,6 +39,7 @@ impl Cortecs {
                 summary_key: key.to_owned(),
                 summary_model: SUMMARY_MODEL.to_owned(),
                 summary_extra: extra.as_object().cloned(),
+                system_message: SYSTEM_MESSAGE.to_owned(),
             },
         }
     }

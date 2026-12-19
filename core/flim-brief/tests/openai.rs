@@ -99,6 +99,7 @@ fn settings(base: &str) -> Settings {
         summary_key: "key-for-writing".into(),
         summary_model: "write-1".into(),
         summary_extra: None,
+        system_message: openai::CUSTOM_SERVER_SYSTEM_MESSAGE.into(),
     }
 }
 
@@ -186,8 +187,11 @@ async fn d025_the_prompt_is_the_exact_one_with_the_transcript_and_the_context_in
     let body: serde_json::Value = serde_json::from_slice(&seen.lock().unwrap()[1].body).unwrap();
     assert_eq!(body["model"], "write-1");
     assert_eq!(body["messages"][0]["role"], "system");
-    assert_eq!(body["messages"][0]["content"], openai::SYSTEM_MESSAGE);
-    assert!(openai::SYSTEM_MESSAGE.ends_with("and nothing else."));
+    assert_eq!(
+        body["messages"][0]["content"],
+        openai::CUSTOM_SERVER_SYSTEM_MESSAGE
+    );
+    assert!(openai::CUSTOM_SERVER_SYSTEM_MESSAGE.ends_with("and nothing else."));
     assert_eq!(
         body["messages"][1]["content"],
         "Transcript:\nYes, see you at six.\n\nChat context:\nReply target: yes\nSender: Anni\nText: Are we still on for Friday?\n\nSender: Juho\nText: Photo\n\n"

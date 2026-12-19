@@ -19,4 +19,4 @@ cargo test                                                                      
 
 The same program, started as a one-off Kubernetes Job with `generate`, `revoke <id>` or `remove <id>`. Read the output with `kubectl logs`. Only `generate` prints a code, once.
 
-The title and summary come from the shared library `core/flim-brief`, with the prompt of decision 025. The routing fields sent to Cortecs (`preference`, `eu_native`, `allow_zero_data_retention`) are those of its documentation; the transcription request carries none of them, so zero data retention for it has to be set for the whole project at Cortecs. This has not been run against Cortecs.
+The title and summary come from the shared library `core/flim-brief`, with a prompt of its own (`cortecs.rs`), separate from the one for custom servers. The routing fields sent to Cortecs (`preference`, `eu_native`, `allow_zero_data_retention`) are those of its documentation; the transcription request carries none of them, so zero data retention for it has to be set for the whole project at Cortecs. This has not been run against Cortecs.

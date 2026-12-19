@@ -776,7 +776,12 @@ impl Core {
 
     /// The check at the end of the setup (decision 024): the method makes a
     /// brief of the sample recording. Returns why it failed, if it did.
-    pub fn brief_check_method(&self, sample_path: String, content_type: String, method: BriefMethod) -> Result<Option<BriefFailure>> {
+    pub fn brief_check_method(
+        &self,
+        sample_path: String,
+        content_type: String,
+        method: BriefMethod,
+    ) -> Result<Option<BriefFailure>> {
         block_on(briefs::check_method(&sample_path, &content_type, &method))
     }
 

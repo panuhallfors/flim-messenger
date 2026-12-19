@@ -572,9 +572,12 @@ pub async fn make(
     }
 }
 
-
 /// Runs the method on one recording.
-async fn run(method: &BriefMethod, audio: &Audio, context: Vec<ContextItem>) -> std::result::Result<Brief, Failure> {
+async fn run(
+    method: &BriefMethod,
+    audio: &Audio,
+    context: Vec<ContextItem>,
+) -> std::result::Result<Brief, Failure> {
     let context = &context[..];
     match method {
         BriefMethod::Custom {
@@ -594,6 +597,7 @@ async fn run(method: &BriefMethod, audio: &Audio, context: Vec<ContextItem>) -> 
                     summary_key: summary_key.clone(),
                     summary_model: summary_model.clone(),
                     summary_extra: None,
+                    system_message: flim_brief::openai::CUSTOM_SERVER_SYSTEM_MESSAGE.into(),
                 },
                 audio,
                 context,
@@ -617,8 +621,15 @@ async fn run(method: &BriefMethod, audio: &Audio, context: Vec<ContextItem>) -> 
 
 /// The check of decision 024: the method makes a brief of a short sample
 /// recording that the app brings along. Nothing is stored or sent.
-pub async fn check_method(sample_path: &str, content_type: &str, method: &BriefMethod) -> Result<Option<BriefFailure>> {
-    let audio = Audio { bytes: std::fs::read(sample_path)?, content_type: content_type.to_owned() };
+pub async fn check_method(
+    sample_path: &str,
+    content_type: &str,
+    method: &BriefMethod,
+) -> Result<Option<BriefFailure>> {
+    let audio = Audio {
+        bytes: std::fs::read(sample_path)?,
+        content_type: content_type.to_owned(),
+    };
     Ok(run(method, &audio, Vec::new()).await.err().map(Into::into))
 }
 
