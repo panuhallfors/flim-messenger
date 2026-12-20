@@ -40,6 +40,11 @@ public final class ChatInfoModel {
     public private(set) var requesting = 0
     public private(set) var permissions: Permissions?
     public private(set) var announcementsOnly = false
+    /// The group as it stands, for the access rules and the link.
+    public private(set) var state: GroupState?
+    /// Those who have asked to join, and those who are invited, with names.
+    public private(set) var requests: [Member] = []
+    public private(set) var invitations: [Member] = []
     /// Counts for the row to the shared media, files and links.
     public private(set) var mediaCount = 0
 
@@ -59,7 +64,8 @@ public final class ChatInfoModel {
             let title = try source.title(chatId: chatID)
             let group = isGroup ? try source.group(chatId: chatID) : nil
             var titles: [String: Title] = [:]
-            for member in group?.members ?? [] { titles[member.id] = try? source.title(chatId: ChatKind.chatID(forPerson: member.id)) }
+            let others = (group?.invited ?? []) + (group?.requesting ?? [])
+            for id in (group?.members.map(\.id) ?? []) + others { titles[id] = try? source.title(chatId: ChatKind.chatID(forPerson: id)) }
             let media = try source.shared(chatId: chatID, kind: .media, limit: 500).count
             return (
                 title, group, isGroup ? try source.groupPermissions(chatId: chatID) : nil,
@@ -79,6 +85,10 @@ public final class ChatInfoModel {
             invited = group.invited.count
             requesting = group.requesting.count
             announcementsOnly = group.announcementsOnly
+            state = group
+            let named = { (id: String) in Member(id: id, name: titles[id].map { DisplayName($0) } ?? .unknown, admin: false, isYou: id == own) }
+            requests = group.requesting.map(named)
+            invitations = group.invited.map(named)
             members = group.members.map { member in
                 Member(id: member.id, name: titles[member.id].map { DisplayName($0) } ?? .unknown, admin: member.admin, isYou: member.id == own)
             }

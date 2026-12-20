@@ -21,6 +21,10 @@ final class FakeConversation: ConversationSource {
     let permissions = Mutex<Permissions?>(nil)
     let read = Mutex<[UInt64]>([])
     let sendWaitingCalls = Mutex(0)
+    let deletedForMe = Mutex<[Int64]>([])
+    let places = Mutex<[(Double, Double)]>([])
+    let polls = Mutex<[(String, [String], Bool)]>([])
+    let cards = Mutex<[ContactCard]>([])
 
     func timeline(chatId: String, limit: UInt32, utcOffsetSeconds: Int32) throws -> Timeline {
         Timeline(entries: entries.withLock { $0 }, openAt: 0, moreBefore: limit < 100)
@@ -56,6 +60,19 @@ final class FakeConversation: ConversationSource {
     func group(chatId: String) throws -> GroupState? { nil }
     func groupPermissions(chatId: String) throws -> Permissions? { permissions.withLock { $0 } }
     func needsConfirmation(chatId: String) throws -> Bool { false }
+    func deleteMessageForMe(messageId: Int64) throws { deletedForMe.withLock { $0.append(messageId) } }
+    func writeLocation(chatId: String, latitude: Double, longitude: Double, replyTo: Int64?) throws -> StoredMessage {
+        places.withLock { $0.append((latitude, longitude)) }
+        return message(id: 300, chat: chatId, outgoing: true, body: "place")
+    }
+    func writePoll(chatId: String, question: String, options: [String], allowMultiple: Bool) throws -> StoredMessage {
+        polls.withLock { $0.append((question, options, allowMultiple)) }
+        return message(id: 301, chat: chatId, outgoing: true, body: question, kind: .poll)
+    }
+    func writeContact(chatId: String, card: ContactCard) throws -> StoredMessage {
+        cards.withLock { $0.append(card) }
+        return message(id: 302, chat: chatId, outgoing: true, body: card.givenName, kind: .contact)
+    }
 }
 
 func entry(

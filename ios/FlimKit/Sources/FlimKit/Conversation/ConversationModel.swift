@@ -29,6 +29,10 @@ public protocol ConversationSource: Sendable {
     func group(chatId: String) throws -> GroupState?
     func groupPermissions(chatId: String) throws -> Permissions?
     func needsConfirmation(chatId: String) throws -> Bool
+    func deleteMessageForMe(messageId: Int64) throws
+    func writeLocation(chatId: String, latitude: Double, longitude: Double, replyTo: Int64?) throws -> StoredMessage
+    func writePoll(chatId: String, question: String, options: [String], allowMultiple: Bool) throws -> StoredMessage
+    func writeContact(chatId: String, card: ContactCard) throws -> StoredMessage
 }
 
 extension Core: ConversationSource {}
@@ -292,20 +296,54 @@ public final class ConversationModel {
         let replyID = replyingTo?.id
         let preview = linkPreview
         let editedID = editing?.id
-        do {
+        return await writeAndSend({
             if let editedID {
-                try await background { try source.edit(messageId: editedID, text: body) }
+                try source.edit(messageId: editedID, text: body)
             } else {
-                _ = try await background { try source.writeText(chatId: chatID, text: body, replyTo: replyID, preview: preview) }
+                _ = try source.writeText(chatId: chatID, text: body, replyTo: replyID, preview: preview)
             }
-            text = ""
-            replyingTo = nil
-            editing = nil
-            linkPreview = nil
-            typingSent = false
+        }, then: {
+            self.text = ""
+            self.replyingTo = nil
+            self.editing = nil
+            self.linkPreview = nil
+            self.typingSent = false
+        })
+    }
+
+    /// Sends a place as a link to a map (decision 016).
+    @discardableResult
+    public func sendLocation(latitude: Double, longitude: Double) async -> Bool {
+        let (source, chatID, replyID) = (source, chatID, replyingTo?.id)
+        return await writeAndSend({ _ = try source.writeLocation(chatId: chatID, latitude: latitude, longitude: longitude, replyTo: replyID) },
+                                  then: { self.replyingTo = nil })
+    }
+
+    /// Sends a poll (decision 016).
+    @discardableResult
+    public func sendPoll(_ draft: PollDraft) async -> Bool {
+        guard draft.canSend else { return true }
+        let (source, chatID) = (source, chatID)
+        let (question, options, multiple) = (draft.question.trimmingCharacters(in: .whitespacesAndNewlines), draft.filledOptions, draft.allowMultiple)
+        return await writeAndSend({ _ = try source.writePoll(chatId: chatID, question: question, options: options, allowMultiple: multiple) }, then: {})
+    }
+
+    /// Sends a contact card (decision 016).
+    @discardableResult
+    public func sendContact(_ card: ContactCard) async -> Bool {
+        let (source, chatID) = (source, chatID)
+        return await writeAndSend({ _ = try source.writeContact(chatId: chatID, card: card) }, then: {})
+    }
+
+    /// Writes with the core, shows it, and sends it. A failure leaves "Try again" on the message.
+    private func writeAndSend(_ write: @escaping @Sendable () throws -> Void, then done: () -> Void) async -> Bool {
+        let source = source
+        do {
+            try await background(write)
+            done()
             failure = nil
             await load()
-            // Sending takes a connection, and a failure leaves "Try again" on the message.
+            // Sending takes a connection.
             _ = try? await background { try source.sendWaiting() }
             await load()
             return true
@@ -333,6 +371,13 @@ public final class ConversationModel {
         let mine = item.reactions.first { $0.mine }?.emoji
         let chosen: String? = mine == emoji ? nil : emoji
         _ = try? await background { try source.react(messageId: item.id, emoji: chosen) }
+        await load()
+    }
+
+    /// Removes a message from this phone and the user's other devices only (decision 012).
+    public func deleteForMe(_ item: MessageItem) async {
+        let source = source
+        _ = try? await background { try source.deleteMessageForMe(messageId: item.id) }
         await load()
     }
 
