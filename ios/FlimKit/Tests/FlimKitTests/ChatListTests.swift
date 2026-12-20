@@ -260,3 +260,35 @@ final class FakeChatSource: ChatListSource {
         #expect(model.results.isEmpty && !model.searched)
     }
 }
+
+@Suite("012 events") struct EventDescriptionTests {
+    let en = Locale(identifier: "en_GB")
+
+    @Test func aTimerIsOffOrSetToALength() {
+        #expect(EventDescription.of(.timerChanged(seconds: 0), name: { $0 }, locale: en) == EventDescription("chat.event.timerOff"))
+        #expect(EventDescription.of(.timerChanged(seconds: 3600), name: { $0 }, locale: en).arguments == ["1 hour"])
+        #expect(TimerFormat.text(seconds: 30, locale: en) == "30 seconds")
+        #expect(TimerFormat.text(seconds: 604_800, locale: en) == "1 week")
+        #expect(TimerFormat.text(seconds: 2_419_200, locale: en) == "4 weeks")
+        #expect(TimerFormat.common.first == 0)
+    }
+
+    @Test func peopleInGroupEventsAreNamedFromTheirAccounts() {
+        let description = EventDescription.of(.groupChanged(change: .joined(id: "x")), name: { "Anni \($0)" }, locale: en)
+        #expect(description == EventDescription("group.event.joined %@", ["Anni x"]))
+        #expect(EventDescription.people(in: .groupChanged(change: .added(id: "y"))) == ["y"])
+        #expect(EventDescription.people(in: .groupChanged(change: .descriptionChanged)).isEmpty)
+        #expect(EventDescription.people(in: .pinned).isEmpty)
+    }
+
+    @Test func callsSayWhatHappenedAndNeverOfferToCall() {
+        func call(_ kind: CallKind, outgoing: Bool, _ outcome: CallOutcome, who: String? = nil) -> ChatEvent {
+            .call(call: CallLine(kind: kind, outgoing: outgoing, outcome: outcome, who: who))
+        }
+        let names: (String) -> String = { _ in "Anni" }
+        #expect(EventDescription.of(call(.voice, outgoing: false, .missed), name: names).key == "chat.call.voiceMissed")
+        #expect(EventDescription.of(call(.video, outgoing: true, .noAnswer), name: names).key == "chat.call.videoNoAnswer")
+        #expect(EventDescription.of(call(.voice, outgoing: true, .answered), name: names).key == "chat.call.voiceOutgoing")
+        #expect(EventDescription.of(call(.group, outgoing: false, .started, who: "x"), name: names).arguments == ["Anni"])
+    }
+}

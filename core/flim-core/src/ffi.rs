@@ -202,6 +202,14 @@ impl Core {
         })
     }
 
+    /// The user's own account, in the form that `sender` and `reactor` have, so
+    /// that the app can tell its own reaction. `None` before linking.
+    pub fn own_id(&self) -> Result<Option<String>> {
+        let db = self.open()?;
+        Ok(Account::load(&db)?
+            .map(|account| libsignal_protocol::ServiceId::from(account.aci()).service_id_string()))
+    }
+
     pub fn is_linked(&self) -> Result<bool> {
         Ok(self.link_state()? == LinkState::Linked)
     }

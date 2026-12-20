@@ -65,6 +65,8 @@ import Testing
         let literal = try NSRegularExpression(pattern: "\"([a-z][A-Za-z0-9]*(?:\\.[A-Za-z0-9]+)+)(?: [^\"]*)?\"")
         let knownBase = Set(known.map { String($0.split(separator: " ").first ?? "") })
 
+        // Identifiers that look like keys: the app group.
+        let notTexts: Set<String> = ["group.me.flim"]
         var missing: [String] = []
         for folder in ["Flim", "NotificationService", "Shared"] {
             let directory = Self.ios.appending(path: folder)
@@ -73,7 +75,7 @@ import Testing
                 let text = try String(contentsOf: file, encoding: .utf8)
                 for match in literal.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                     let key = String(text[Range(match.range(at: 1), in: text)!])
-                    if areas.contains(String(key.split(separator: ".").first ?? "")) && !knownBase.contains(key) {
+                    if areas.contains(String(key.split(separator: ".").first ?? "")) && !knownBase.contains(key) && !notTexts.contains(key) {
                         missing.append("\(file.lastPathComponent): \(key)")
                     }
                 }

@@ -316,3 +316,25 @@ async fn d009_a_refusal_that_means_unlinked_is_remembered_and_nothing_else_is() 
         .unwrap();
     assert_eq!(core.link_state().unwrap(), LinkState::NotLinked);
 }
+
+#[tokio::test]
+async fn d012_the_core_names_the_users_own_account() {
+    let pair = pair().await;
+    let core = Core::new(
+        pair.directory.path().to_str().unwrap().to_owned(),
+        pair.key.as_bytes().to_vec(),
+    )
+    .unwrap();
+    let own = core.own_id().unwrap().expect("a linked account");
+    let account = account::Account::load(pair.db()).unwrap().unwrap();
+    assert_eq!(
+        own,
+        libsignal_protocol::ServiceId::from(account.aci()).service_id_string()
+    );
+    let core_for_erasing = core.clone();
+    tokio::task::spawn_blocking(move || core_for_erasing.delete_everything())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(core.own_id().unwrap(), None);
+}
