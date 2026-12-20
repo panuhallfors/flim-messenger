@@ -66,9 +66,23 @@ targets:
         aps-environment: development
         com.apple.security.application-groups: [group.me.flim]
         keychain-access-groups: ["$(AppIdentifierPrefix)me.flim.shared"]
+    scheme:
+      testTargets: [FlimSnapshotTests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.flim
+
+  FlimSnapshotTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [FlimSnapshotTests]
+    dependencies:
+      - target: Flim
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.flim.snapshots
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Flim.app/Flim
+        BUNDLE_LOADER: $(TEST_HOST)
 
   NotificationService:
     type: app-extension

@@ -15,6 +15,6 @@ while IFS= read -r file; do
     cat /tmp/flim-parse.txt
     failed=1
   fi
-done < <(find "$ios/Flim" "$ios/NotificationService" "$ios/Shared" -name '*.swift' | sort)
+done < <(find "$ios/Flim" "$ios/NotificationService" "$ios/Shared" "$ios/FlimSnapshotTests" -name '*.swift' | sort)
 [ "$failed" = 0 ] && echo "Syntax ok."
 exit "$failed"
