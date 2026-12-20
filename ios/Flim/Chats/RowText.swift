@@ -80,6 +80,8 @@ extension ChatRow {
             return line + Text(Image(systemName: iconName ?? "paperclip")) + Text(" \(words)") + (caption.map { Text(" · \($0)") } ?? Text(""))
         case .text(let text): return line + Text(text)
         case .deleted: return line + Text("chats.deleted")
+        case .poll(let question): return line + Text(Image(systemName: "chart.bar")) + Text(" \(question)")
+        case .contact(let name): return line + Text(Image(systemName: "person.crop.circle")) + Text(" \(name)")
         case .unsupported: return line + Text("chats.unsupported")
         case .event(let event): return Text(Words.event(event))
         case .empty: return Text("")

@@ -13,7 +13,8 @@ use crate::{
     attachments::{self, Attachment, SharedKind},
     automatic, blocking,
     briefs::{
-        self, BriefFailure, BriefMethod, BriefResult, BriefView, CodeStatus, OnDeviceJob, Question,
+        self, BriefFailure, BriefMethod, BriefResult, BriefView, CodeStatus, MethodCheck, OnDeviceJob,
+        Question,
     },
     calls::{self, Ringing},
     chats::{self, ChatFilter, ChatSummary, SearchResults},
@@ -1072,13 +1073,13 @@ impl Core {
     }
 
     /// The check at the end of the setup (decision 024): the method makes a
-    /// brief of the sample recording. Returns why it failed, if it did.
+    /// brief of the sample recording. Returns the brief it made, or why it failed.
     pub fn brief_check_method(
         &self,
         sample_path: String,
         content_type: String,
         method: BriefMethod,
-    ) -> Result<Option<BriefFailure>> {
+    ) -> Result<MethodCheck> {
         block_on(briefs::check_method(&sample_path, &content_type, &method))
     }
 

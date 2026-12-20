@@ -113,7 +113,12 @@ struct CustomServerScreen: View {
     @ViewBuilder private var status: some View {
         switch model.checking {
         case .running: HStack { ProgressView(); Text("custom.checking") }
-        case .worked: Label("custom.worked", systemImage: "checkmark.circle").foregroundStyle(Color(palette.controlAccent))
+        case .worked(let title, let summary):
+            VStack(alignment: .leading, spacing: 4) {
+                Label("custom.worked", systemImage: "checkmark.circle").foregroundStyle(Color(palette.controlAccent))
+                Text(title).font(.system(size: 15, weight: .semibold))
+                Text(summary).font(.system(size: 14)).foregroundStyle(Color(palette.textSecondary))
+            }
         case .failed(let problem): Text(LocalizedStringKey(problem.key)).foregroundStyle(Color(palette.critical))
         default: EmptyView()
         }

@@ -14,8 +14,8 @@ public final class TranscriptionSetupModel {
     public enum Checking: Equatable, Sendable {
         case idle
         case running
-        /// It works, and the method is in use.
-        case worked
+        /// It works, and the method is in use. The title and summary are what it made of the sample.
+        case worked(title: String, summary: String)
         case failed(BriefProblem)
         case codeUnknown
         case codeRevoked
@@ -72,10 +72,10 @@ public final class TranscriptionSetupModel {
             let result = await Self.check(source: source, samplePath: samplePath, method: method)
             guard !Task.isCancelled else { return }
             switch result {
-            case .worked:
+            case .worked(let title, let summary):
                 model.settings.custom = server
                 await model.use(.custom)
-                model.checking = .worked
+                model.checking = .worked(title: title, summary: summary)
             case .failed(let failure):
                 model.checking = .failed(BriefProblem(failure, ownServer: true))
             }
@@ -123,15 +123,18 @@ public final class TranscriptionSetupModel {
     }
 
     private enum CheckResult {
-        case worked
+        case worked(title: String, summary: String)
         case failed(BriefFailure)
     }
 
     private static func check(source: any BriefSource, samplePath: String, method: BriefMethod) async -> CheckResult {
         // The check makes a brief of the sample: it returns why it failed, if it did.
         do {
-            let failure = try await background { try source.briefCheckMethod(samplePath: samplePath, contentType: "audio/mp4", method: method) }
-            return failure.map(CheckResult.failed) ?? .worked
+            let check = try await background { try source.briefCheckMethod(samplePath: samplePath, contentType: "audio/mp4", method: method) }
+            switch check {
+            case .worked(let title, let summary): return .worked(title: title, summary: summary)
+            case .failed(let failure): return .failed(failure)
+            }
         } catch {
             return .failed(.noAnswer)
         }

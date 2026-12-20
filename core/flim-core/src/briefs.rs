@@ -684,12 +684,31 @@ pub async fn check_method(
     sample_path: &str,
     content_type: &str,
     method: &BriefMethod,
-) -> Result<Option<BriefFailure>> {
+) -> Result<MethodCheck> {
     let audio = Audio {
         bytes: std::fs::read(sample_path)?,
         content_type: content_type.to_owned(),
     };
-    Ok(run(method, &audio, Vec::new()).await.err().map(Into::into))
+    Ok(match run(method, &audio, Vec::new()).await {
+        Ok(brief) => {
+            let brief = brief.limited();
+            MethodCheck::Worked {
+                title: brief.title,
+                summary: brief.summary,
+            }
+        }
+        Err(failure) => MethodCheck::Failed {
+            failure: failure.into(),
+        },
+    })
+}
+
+/// What a method did with the sample recording (decision 024).
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum MethodCheck {
+    /// The brief it made, to show.
+    Worked { title: String, summary: String },
+    Failed { failure: BriefFailure },
 }
 
 // ---- when to make one ----

@@ -16,7 +16,7 @@ public protocol BriefSource: Sendable {
     func briefQuestion(messageId: Int64) throws -> Question?
     func briefAnswer(messageId: Int64, send: Bool) throws
     func briefShare(messageId: Int64) throws
-    func briefCheckMethod(samplePath: String, contentType: String, method: BriefMethod) throws -> BriefFailure?
+    func briefCheckMethod(samplePath: String, contentType: String, method: BriefMethod) throws -> MethodCheck
     func briefCheckCode(address: String, code: String) throws -> CodeStatus
     func attachmentClose(path: String) throws
 }

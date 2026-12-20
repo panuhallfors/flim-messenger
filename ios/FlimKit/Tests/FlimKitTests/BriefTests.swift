@@ -32,7 +32,9 @@ final class FakeBrief: BriefSource {
     func briefQuestion(messageId: Int64) throws -> Question? { Question(messageId: messageId, title: "Dinner", summary: "At seven.") }
     func briefAnswer(messageId: Int64, send: Bool) throws { answers.withLock { $0.append(send) } }
     func briefShare(messageId: Int64) throws {}
-    func briefCheckMethod(samplePath: String, contentType: String, method: BriefMethod) throws -> BriefFailure? { checkFailure.withLock { $0 } }
+    func briefCheckMethod(samplePath: String, contentType: String, method: BriefMethod) throws -> MethodCheck {
+        checkFailure.withLock { $0 }.map { MethodCheck.failed(failure: $0) } ?? .worked(title: "Dinner", summary: "At seven.")
+    }
     func briefCheckCode(address: String, code: String) throws -> CodeStatus { codeStatus.withLock { $0 } }
     func attachmentClose(path: String) throws { closed.withLock { $0.append(path) } }
 }
@@ -226,7 +228,7 @@ let customServer: CustomServer = {
         #expect(store.load().inUse == .flim)
         source.checkFailure.withLock { $0 = nil }
         model.saveCustom()
-        for _ in 0..<200 where model.checking != .worked { try? await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<200 where model.checking != .worked(title: "Dinner", summary: "At seven.") { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(store.load().inUse == .custom && store.load().custom == customServer)
         #expect(source.inUse.withLock { $0 }.last == true)
         await model.switchTo(.flim)

@@ -37,6 +37,10 @@ public enum RowPreview: Equatable, Sendable {
     case attachment(AttachmentSummary, caption: String?)
     case text(String)
     case deleted
+    /// A poll, by its question (decision 016).
+    case poll(String)
+    /// A contact card, by the name (decision 016).
+    case contact(String)
     /// Something Flim cannot show (decision 013).
     case unsupported
     /// A quiet line: a timer, a pin, a group change.
@@ -99,6 +103,8 @@ public struct ChatRow: Identifiable, Equatable, Sendable {
         guard let latest else { return .empty }
         switch latest.kind {
         case .unsupported: return .unsupported
+        case .poll: return latest.deleted ? .deleted : .poll(latest.body)
+        case .contact: return latest.deleted ? .deleted : .contact(latest.body)
         case .event:
             guard let event = chatEvent(body: latest.body) else { return .empty }
             if case .call(let line) = event, line.outcome == .missed { return .missedCall(line.kind) }
