@@ -12,6 +12,9 @@ const page = document.getElementById("page");
 const helper = page.dataset.helper.replace(/\/$/, "");
 const steps = ["loading", "pair", "signal", "done", "failed"];
 
+/** A short break in the connection is not the end of a link. */
+const MOST_FAILURES = 5;
+
 function show(step) {
   for (const name of steps) {
     document.getElementById(`step-${name}`).hidden = name !== step;
@@ -81,10 +84,20 @@ async function run() {
   draw(document.getElementById("pairing-code"), `flim-link:${session}:${base64url(secret)}`);
   show("pair");
 
+  let failures = 0;
   let publicKey = null;
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    const status = await ask(`/${session}/status`, token);
+    let status;
+    try {
+      status = await ask(`/${session}/status`, token);
+    } catch (error) {
+      // A session that has ended is 404. Anything else may pass.
+      failures += 1;
+      if (error.message === "404" || failures > MOST_FAILURES) throw error;
+      continue;
+    }
+    failures = 0;
     if (status.state === "done") return show("done");
     if (status.key && !publicKey) publicKey = await openKey(status.key, secret, session);
     if (publicKey && status.address) {
