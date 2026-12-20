@@ -1,0 +1,13 @@
+// Copyright 2026 Panu Hällfors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+/// The addresses of Flim's own services, named in decisions 007, 022 and 027.
+/// Nothing else is contacted without a decision that says so.
+public enum Endpoints {
+    public static let linkHelper = "https://link.flim.me"
+    public static let relay = "https://push.flim.me"
+    public static let transcription = "https://summaries.flim.me"
+    public static let linkPage = "flim.me/link"
+}

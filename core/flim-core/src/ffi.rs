@@ -74,6 +74,15 @@ pub fn start_logging(directory: String) -> Result<()> {
     crate::log::start(std::path::Path::new(&directory))
 }
 
+/// What a quiet line in a chat says (`MessageKind::Event`): a changed timer, a
+/// pin, a new safety number, a call or a change in a group. The apps turn it
+/// into text in their language (decision 005). `None` for a line this version
+/// does not know.
+#[uniffi::export]
+pub fn chat_event(body: String) -> Option<crate::conversation::ChatEvent> {
+    crate::conversation::ChatEvent::from_text(&body)
+}
+
 /// The length of the database key an app makes and keeps.
 #[uniffi::export]
 pub fn database_key_length() -> u32 {

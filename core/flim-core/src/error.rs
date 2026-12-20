@@ -36,6 +36,9 @@ pub enum Error {
     /// Signal refused the linking reply because it waited too long (decision 008).
     #[error("the link took too long")]
     LinkExpired,
+    /// The account already has the most linked devices Signal allows (decision 008).
+    #[error("the account has the most linked devices Signal allows")]
+    TooManyDevices,
     #[error("this device is not linked")]
     NotLinked,
     #[error("this device is already linked")]
@@ -90,6 +93,11 @@ impl From<ProvisioningError> for Error {
             ProvisioningError::ServiceError(ServiceError::InvalidDeviceVerificationCode)
         ) {
             Self::LinkExpired
+        } else if matches!(
+            error,
+            ProvisioningError::ServiceError(ServiceError::DeviceLimitReached { .. })
+        ) {
+            Self::TooManyDevices
         } else {
             Self::Provisioning(Box::new(error))
         }

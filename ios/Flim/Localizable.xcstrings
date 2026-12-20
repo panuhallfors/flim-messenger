@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "chat.backToChats" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Chats"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takaisin keskusteluihin"
+          }
+        }
+      }
+    },
+    "chat.stripLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keskustelut"
+          }
+        }
+      }
+    },
     "chats.unread" : {
       "localizations" : {
         "en" : {
@@ -81,6 +113,22 @@
         }
       }
     },
+    "common.continue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatka"
+          }
+        }
+      }
+    },
     "common.copy" : {
       "localizations" : {
         "en" : {
@@ -141,6 +189,838 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yritä uudelleen"
+          }
+        }
+      }
+    },
+    "link.code.countdown %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New code in %lld s"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uusi koodi %lld s kuluttua"
+          }
+        }
+      }
+    },
+    "link.code.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan with Signal"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skannaa Signalilla"
+          }
+        }
+      }
+    },
+    "link.code.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your phone stays the primary device. Flim gets your new messages from now on."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puhelimesi pysyy pääasiallisena laitteena. Flim saa uudet viestisi tästä eteenpäin."
+          }
+        }
+      }
+    },
+    "link.code.showNew" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show a new code"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä uusi koodi"
+          }
+        }
+      }
+    },
+    "link.failed.again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link again"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä uudelleen"
+          }
+        }
+      }
+    },
+    "link.failed.declined" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was changed. Your earlier chats are still here."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitään ei muutettu. Aiemmat keskustelusi ovat yhä tallessa."
+          }
+        }
+      }
+    },
+    "link.failed.expired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking took too long. Start again and finish it a little faster."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistäminen kesti liian kauan. Aloita alusta ja tee se hieman nopeammin."
+          }
+        }
+      }
+    },
+    "link.failed.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking did not finish"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistäminen ei onnistunut"
+          }
+        }
+      }
+    },
+    "link.failed.helperUnreachable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking with Signal on this phone is not available right now. You can link with Signal on another phone instead."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistäminen Signalilla tässä puhelimessa ei ole juuri nyt käytettävissä. Voit yhdistää toisessa puhelimessa olevalla Signalilla."
+          }
+        }
+      }
+    },
+    "link.failed.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Try again."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokin meni pieleen. Yritä uudelleen."
+          }
+        }
+      }
+    },
+    "link.failed.otherPath" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link with Signal on another phone"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä toisessa puhelimessa olevalla Signalilla"
+          }
+        }
+      }
+    },
+    "link.failed.tooManyDevices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Signal account already has the most linked devices Signal allows. Remove one in Signal, then try again."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal-tililläsi on jo enimmäismäärä yhdistettyjä laitteita. Poista yksi Signalissa ja yritä sitten uudelleen."
+          }
+        }
+      }
+    },
+    "link.failed.unreachable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim cannot reach Signal. Check the connection and try again."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim ei saa yhteyttä Signaliin. Tarkista yhteys ja yritä uudelleen."
+          }
+        }
+      }
+    },
+    "link.failed.wrongCode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is not the code that flim.me/link shows. Try again."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä ei ole flim.me/link-sivun näyttämä koodi. Yritä uudelleen."
+          }
+        }
+      }
+    },
+    "link.historyNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New messages arrive from now on. Older ones stay in Signal."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uudet viestit tulevat tästä eteenpäin. Vanhat viestit jäävät Signaliin."
+          }
+        }
+      }
+    },
+    "link.name.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatka"
+          }
+        }
+      }
+    },
+    "link.name.footnote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can unlink Flim at any time from Signal on your phone, or from Flim’s settings."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voit irrottaa Flimin milloin tahansa Signalista puhelimellasi tai Flimin asetuksista."
+          }
+        }
+      }
+    },
+    "link.name.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name this device"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimeä tämä laite"
+          }
+        }
+      }
+    },
+    "link.name.label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device name"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laitteen nimi"
+          }
+        }
+      }
+    },
+    "link.name.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll see the name in Signal’s list of linked devices."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näet nimen Signalin yhdistettyjen laitteiden luettelossa."
+          }
+        }
+      }
+    },
+    "link.pair.address %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
+    "link.pair.cameraDenied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim has no access to the camera. Allow it in Settings, or paste the code from the page."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimillä ei ole pääsyä kameraan. Salli se Asetuksissa tai liitä sivun koodi."
+          }
+        }
+      }
+    },
+    "link.pair.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the page on another screen"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa sivu toisella näytöllä"
+          }
+        }
+      }
+    },
+    "link.pair.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a computer or another screen, open the page below. It shows a code. Scan it here."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa alla oleva sivu tietokoneella tai toisella näytöllä. Se näyttää koodin. Skannaa se tässä."
+          }
+        }
+      }
+    },
+    "link.pair.paste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the code"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liitä koodi"
+          }
+        }
+      }
+    },
+    "link.path.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where is Signal?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missä Signal on?"
+          }
+        }
+      }
+    },
+    "link.path.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is Signal on this phone?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onko Signal tässä puhelimessa?"
+          }
+        }
+      }
+    },
+    "link.path.otherPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On another phone"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toisessa puhelimessa"
+          }
+        }
+      }
+    },
+    "link.path.thisPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this phone"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tässä puhelimessa"
+          }
+        }
+      }
+    },
+    "link.qrLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code to scan with Signal"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signalilla skannattava koodi"
+          }
+        }
+      }
+    },
+    "link.replace.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase and link"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista ja yhdistä"
+          }
+        }
+      }
+    },
+    "link.replace.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are linking to a different Signal account. The chats from the earlier account will be erased from Flim."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistät eri Signal-tiliin. Aiemman tilin keskustelut poistetaan Flimistä."
+          }
+        }
+      }
+    },
+    "link.replace.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the chats on this phone?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korvataanko tämän puhelimen keskustelut?"
+          }
+        }
+      }
+    },
+    "link.step.back" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the page says “Done”, come back to Flim."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun sivu sanoo ”Valmis”, palaa Flimiin."
+          }
+        }
+      }
+    },
+    "link.step.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Signal on your phone."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa Signal puhelimellasi."
+          }
+        }
+      }
+    },
+    "link.step.scan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Link new device and scan this code."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napauta Yhdistä uusi laite ja skannaa tämä koodi."
+          }
+        }
+      }
+    },
+    "link.step.scanOther" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Link new device and scan the code on the other screen."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napauta Yhdistä uusi laite ja skannaa toisella näytöllä oleva koodi."
+          }
+        }
+      }
+    },
+    "link.step.settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Settings › Linked devices."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mene kohtaan Asetukset › Yhdistetyt laitteet."
+          }
+        }
+      }
+    },
+    "link.sync.contacts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacts"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhteystiedot"
+          }
+        }
+      }
+    },
+    "link.sync.groups" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryhmät"
+          }
+        }
+      }
+    },
+    "link.sync.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing your chats"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkronoidaan keskusteluja"
+          }
+        }
+      }
+    },
+    "link.sync.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting your contacts and groups from Signal. Keep Flim open."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haetaan yhteystietoja ja ryhmiä Signalista. Pidä Flim auki."
+          }
+        }
+      }
+    },
+    "link.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link device"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä laite"
+          }
+        }
+      }
+    },
+    "link.wait.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now link in Signal"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä nyt Signalissa"
+          }
+        }
+      }
+    },
+    "link.wait.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the page open. Flim finishes by itself when you come back."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pidä sivu auki. Flim viimeistelee yhdistämisen itse, kun palaat."
+          }
+        }
+      }
+    },
+    "link.welcome.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to my Signal account"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä Signal-tilini"
+          }
+        }
+      }
+    },
+    "link.welcome.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim links to your existing account as an extra device, like Signal Desktop. Your chats stay end-to-end encrypted."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim yhdistetään olemassa olevaan tiliisi lisälaitteena, kuten Signal Desktop. Keskustelusi pysyvät päästä päähän salattuina."
+          }
+        }
+      }
+    },
+    "link.welcome.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A calmer way to use your Signal account."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rauhallisempi tapa käyttää Signal-tiliäsi."
+          }
+        }
+      }
+    },
+    "link.welcome.independent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim is an independent, open-source app. It is not made by or affiliated with Signal Messenger."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim on riippumaton avoimen lähdekoodin sovellus. Signal Messenger ei ole tehnyt sitä eikä ole sidoksissa siihen."
+          }
+        }
+      }
+    },
+    "link.welcome.point1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice messages with a title and summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääniviestit otsikolla ja tiivistelmällä"
+          }
+        }
+      }
+    },
+    "link.welcome.point2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groups, reactions, replies and more"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryhmät, reaktiot, vastaukset ja paljon muuta"
+          }
+        }
+      }
+    },
+    "link.welcome.point3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal protocol end to end"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal-protokolla päästä päähän"
           }
         }
       }

@@ -333,6 +333,9 @@ fn d008_signal_refusing_an_old_reply_is_reported_as_link_expired() {
     assert!(matches!(Error::from(refused), Error::LinkExpired));
     let other = ProvisioningError::MissingMessage;
     assert!(matches!(Error::from(other), Error::Provisioning(_)));
+    let full =
+        ProvisioningError::ServiceError(ServiceError::DeviceLimitReached { current: 5, max: 5 });
+    assert!(matches!(Error::from(full), Error::TooManyDevices));
 }
 
 /// A helper that answers like the real one: it takes the key, then has no reply
@@ -505,4 +508,29 @@ fn media_orientation(bytes: &[u8]) -> Option<u16> {
     let tiff = &bytes[at + 6..];
     // Written by the core: big endian, one entry, value at offset 18 of the TIFF part.
     (tiff.get(..2)? == b"MM").then(|| u16::from_be_bytes([tiff[18], tiff[19]]))
+}
+
+#[test]
+fn d012_the_apps_can_read_a_quiet_line() {
+    use crate::{calls::CallKind, conversation::ChatEvent, ffi::chat_event};
+
+    assert_eq!(
+        chat_event("timer:3600".into()),
+        Some(ChatEvent::TimerChanged { seconds: 3600 })
+    );
+    assert_eq!(chat_event("pinned".into()), Some(ChatEvent::Pinned));
+    assert_eq!(
+        chat_event("safety".into()),
+        Some(ChatEvent::SafetyNumberChanged)
+    );
+    let call = ChatEvent::Call {
+        call: crate::calls::CallLine {
+            kind: CallKind::Voice,
+            outgoing: false,
+            outcome: crate::calls::CallOutcome::Missed,
+            who: None,
+        },
+    };
+    assert_eq!(chat_event(call.to_text()), Some(call));
+    assert_eq!(chat_event("something new".into()), None);
 }
