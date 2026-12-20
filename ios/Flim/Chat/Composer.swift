@@ -8,6 +8,7 @@ import SwiftUI
 /// With text in the field the camera hides and the mic becomes Send.
 struct Composer: View {
     @Bindable var model: ConversationModel
+    let send: () async -> Void
     var attach: () -> Void = {}
     var camera: () -> Void = {}
     var record: () -> Void = {}
@@ -38,7 +39,7 @@ struct Composer: View {
                     GlassCircleButton(systemImage: "camera", label: "chat.takePhoto", action: camera)
                     PrimaryCircleButton(systemImage: "mic", label: "chat.recordVoiceMessage", action: record)
                 } else {
-                    PrimaryCircleButton(systemImage: "paperplane", label: "chat.send") { Task { await model.send() } }
+                    PrimaryCircleButton(systemImage: "paperplane", label: "chat.send") { Task { await send() } }
                         .disabled(!model.canSend)
                 }
             }

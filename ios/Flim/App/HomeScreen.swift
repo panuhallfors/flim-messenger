@@ -9,6 +9,8 @@ private struct OpenChat: Identifiable {
     let id: String
     let origin: Origin
     let model: ConversationModel
+    let trust: TrustModel
+    let info: ChatInfoModel
 }
 
 /// The chat list with a chat opening over it as a popup (decisions 010 and 011).
@@ -19,6 +21,7 @@ struct HomeScreen: View {
     @State private var open: OpenChat?
     @State private var showingNewChat = false
     @State private var contacts: [NewChatSheet.Contact] = []
+    @State private var showingInfo = false
     @Environment(\.palette) private var palette
 
     init(environment: AppEnvironment) {
@@ -36,7 +39,13 @@ struct HomeScreen: View {
             }
             if let open {
                 ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
-                    ConversationScreen(model: open.model, openInfo: {})
+                    ConversationScreen(
+                        model: open.model, trust: open.trust,
+                        confirmSend: {
+                            await SendConfirmation.confirm(chatID: open.id, source: environment.core)
+                            return true
+                        },
+                        openInfo: { showingInfo = true }, close: close)
                 }
                 .id(open.id)
                 .transition(.identity)
@@ -48,6 +57,9 @@ struct HomeScreen: View {
                 openChat(id, nil)
             }
         }
+        .sheet(isPresented: $showingInfo) {
+            if let open { ChatInfoScreen(info: open.info, conversation: open.model, trust: open.trust, environment: environment) }
+        }
         .task {
             await list.reload()
             for await _ in environment.changes.changes() { await list.reload() }
@@ -58,7 +70,9 @@ struct HomeScreen: View {
         let model = ConversationModel(chatID: id, source: environment.core)
         model.readOnly = environment.app.phase == .unlinkedElsewhere
         let origin: Origin = frame.map { .row(Frame(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)) } ?? .strip
-        open = OpenChat(id: id, origin: origin, model: model)
+        open = OpenChat(
+            id: id, origin: origin, model: model, trust: TrustModel(chatID: id, source: environment.core),
+            info: ChatInfoModel(chatID: id, source: environment.core))
     }
 
     private func close() {

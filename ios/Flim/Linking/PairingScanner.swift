@@ -2,12 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import AVFoundation
+import CoreImage
+import FlimKit
 import SwiftUI
 
-/// Scans the pairing code that flim.me/link shows. The camera is asked for
-/// only on this path (decision 008).
-struct PairingScanner: UIViewControllerRepresentable {
+/// A code the camera read: its text, and its raw bytes when it holds bytes (Signal's safety number code).
+struct ScannedCode {
+    let text: String?
+    let bytes: Data?
+}
+
+/// Scans a QR code. The camera is asked for only when a screen needs it:
+/// the pairing code of flim.me/link (decision 008) and a safety number (decision 015).
+struct PairingScanner: View {
     let found: (String) -> Void
+    let denied: () -> Void
+
+    var body: some View {
+        QRScanner(found: { code in if let text = code.text { found(text) } }, denied: denied)
+    }
+}
+
+struct QRScanner: UIViewControllerRepresentable {
+    let found: (ScannedCode) -> Void
     let denied: () -> Void
 
     func makeUIViewController(context: Context) -> ScannerController {
@@ -18,11 +35,11 @@ struct PairingScanner: UIViewControllerRepresentable {
 
     final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
         private let session = AVCaptureSession()
-        private let found: (String) -> Void
+        private let found: (ScannedCode) -> Void
         private let denied: () -> Void
         private var reported = false
 
-        init(found: @escaping (String) -> Void, denied: @escaping () -> Void) {
+        init(found: @escaping (ScannedCode) -> Void, denied: @escaping () -> Void) {
             self.found = found
             self.denied = denied
             super.init(nibName: nil, bundle: nil)
@@ -70,9 +87,13 @@ struct PairingScanner: UIViewControllerRepresentable {
         func metadataOutput(
             _ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection
         ) {
-            guard !reported, let text = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
+            guard !reported, let object = objects.first as? AVMetadataMachineReadableCodeObject else { return }
             reported = true
-            found(text)
+            var bytes: Data?
+            if let descriptor = object.descriptor as? CIQRCodeDescriptor {
+                bytes = QRPayload.byteModeData(payload: descriptor.errorCorrectedPayload, version: descriptor.symbolVersion)
+            }
+            found(ScannedCode(text: object.stringValue, bytes: bytes))
         }
     }
 }

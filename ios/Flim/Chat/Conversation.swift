@@ -7,7 +7,11 @@ import SwiftUI
 /// An open chat (decisions 011 and 012): header, timeline and composer. The strip is the popup's.
 struct ConversationScreen: View {
     @Bindable var model: ConversationModel
+    let trust: TrustModel
+    let confirmSend: () async -> Bool
     let openInfo: () -> Void
+    let close: () -> Void
+    @State private var asksToConfirm = false
     @State private var actions: MessageItem?
     @State private var scrollTarget: String?
     @Environment(\.palette) private var palette
@@ -18,8 +22,12 @@ struct ConversationScreen: View {
             header
             timeline
             if let typing = typingLine { typing }
-            if model.canWrite {
-                Composer(model: model)
+            if trust.state == .request {
+                RequestBar(model: trust, close: close)
+            } else if trust.state == .blocked {
+                BlockedBar(model: trust, isGroup: model.isGroup)
+            } else if model.canWrite {
+                Composer(model: model, send: send)
             } else {
                 Text("chat.onlyAdminsWrite").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)).padding(16)
             }
@@ -36,6 +44,18 @@ struct ConversationScreen: View {
             }
         }
         .onDisappear { Task { await model.leave() } }
+        .task { await trust.load() }
+        .alert("chat.safetyChanged.title", isPresented: $asksToConfirm) {
+            Button("chat.safetyChanged.send") { Task { if await confirmSend() { await model.send() } } }
+            Button("common.cancel", role: .cancel) {}
+        } message: {
+            Text("chat.safetyChanged.message")
+        }
+    }
+
+    /// Sending to someone whose safety number changed needs a confirmation first (decision 015).
+    private func send() async {
+        if !(await model.send()) { asksToConfirm = true }
     }
 
     private var header: some View {

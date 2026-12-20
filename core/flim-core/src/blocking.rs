@@ -189,6 +189,22 @@ pub async fn set_in_list(client: &mut Client, chat: &ChatId, blocked: bool) -> R
     Ok(())
 }
 
+/// The groups the phone knows, as the block list names them mapped to their chat.
+pub fn known_groups(db: &Db) -> Result<std::collections::HashMap<String, String>> {
+    let chats: Vec<String> = db.run(|c| {
+        c.prepare("SELECT id FROM chats WHERE id LIKE 'g:%'")?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    })?;
+    Ok(chats
+        .into_iter()
+        .filter_map(|text| match ChatId::parse(&text) {
+            Ok(chat @ ChatId::Group(_)) => Some((entry(&chat).1, text)),
+            _ => None,
+        })
+        .collect())
+}
+
 /// The block list as kind and value pairs.
 pub fn entries(db: &Db) -> Result<Vec<(String, String)>> {
     Ok(db.run(|c| {

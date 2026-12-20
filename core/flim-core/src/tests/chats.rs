@@ -477,3 +477,47 @@ mod people {
         );
     }
 }
+
+#[tokio::test]
+async fn d015_a_chat_knows_whether_it_is_blocked() {
+    let pair = pair().await;
+    let someone = pair.someone_else_writes(20, 1_000, "hello");
+    let core = crate::ffi::Core::new(
+        pair.directory.path().to_str().unwrap().to_owned(),
+        pair.key.as_bytes().to_vec(),
+    )
+    .unwrap();
+    let chat = someone.to_text();
+    assert!(!core.is_blocked(chat.clone()).unwrap());
+    crate::blocking::add_locally(pair.db(), &someone).unwrap();
+    assert!(core.is_blocked(chat).unwrap());
+}
+
+#[tokio::test]
+async fn d015_the_block_list_names_the_chats_the_phone_knows() {
+    use crate::messages::ChatId;
+
+    let pair = pair().await;
+    let person = pair.someone_else_writes(21, 1_000, "hello");
+    let group = ChatId::Group([7; 32]);
+    pair.db()
+        .run(|c| {
+            c.execute(
+                "INSERT OR IGNORE INTO chats (id, first_activity, accepted) VALUES (?1, 1, 1)",
+                [group.to_text()],
+            )
+        })
+        .unwrap();
+    crate::blocking::add_locally(pair.db(), &person).unwrap();
+    crate::blocking::add_locally(pair.db(), &group).unwrap();
+    let core = crate::ffi::Core::new(
+        pair.directory.path().to_str().unwrap().to_owned(),
+        pair.key.as_bytes().to_vec(),
+    )
+    .unwrap();
+    let list = core.blocked().unwrap();
+    let chats: Vec<_> = list.iter().filter_map(|b| b.chat_id.clone()).collect();
+    assert!(chats.contains(&person.to_text()));
+    assert!(chats.contains(&group.to_text()));
+    assert_eq!(list.len(), 2);
+}

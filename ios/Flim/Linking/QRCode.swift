@@ -18,9 +18,11 @@ struct QRCodeView: View {
         }
     }
 
-    static func image(for text: String) -> UIImage? {
+    static func image(for text: String) -> UIImage? { image(for: Data(text.utf8)) }
+
+    static func image(for message: Data) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
+        filter.message = message
         filter.correctionLevel = "M"
         guard let output = filter.outputImage else { return nil }
         let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))

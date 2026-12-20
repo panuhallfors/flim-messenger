@@ -65,6 +65,9 @@ pub enum LinkState {
 pub struct Blocked {
     pub kind: String,
     pub value: String,
+    /// The chat of this person or group, to name and unblock it. `None` for a
+    /// phone number, and for a group the phone does not know.
+    pub chat_id: Option<String>,
 }
 
 /// Starts keeping the log file in `directory` (decision 019). Call it once,
@@ -675,12 +678,31 @@ impl Core {
         self.noticing(&db, result)
     }
 
+    /// Whether the person or group of a chat is blocked: the chat shows "You
+    /// blocked this person" and "Unblock" in place of the composer.
+    pub fn is_blocked(&self, chat_id: String) -> Result<bool> {
+        blocking::is_chat_blocked(&*self.open()?, &ChatId::parse(&chat_id)?)
+    }
+
     /// Everyone the user has blocked, as kind (`aci`, `group` or `number`) and
     /// value, also those blocked in Signal.
     pub fn blocked(&self) -> Result<Vec<Blocked>> {
-        Ok(blocking::entries(&*self.open()?)?
+        let db = self.open()?;
+        let known_groups = blocking::known_groups(&db)?;
+        Ok(blocking::entries(&db)?
             .into_iter()
-            .map(|(kind, value)| Blocked { kind, value })
+            .map(|(kind, value)| {
+                let chat_id = match kind.as_str() {
+                    "aci" => Some(format!("c:{value}")),
+                    "group" => known_groups.get(&value).cloned(),
+                    _ => None,
+                };
+                Blocked {
+                    kind,
+                    value,
+                    chat_id,
+                }
+            })
             .collect())
     }
 
