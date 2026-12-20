@@ -25,12 +25,17 @@ struct HomeScreen: View {
     @State private var showingNewChat = false
     @State private var contacts: [NewChatSheet.Contact] = []
     @State private var showingInfo = false
+    @State private var showingSettings = false
+    @State private var settings: SettingsModel
+    @State private var calls: CallBannerModel
     @Environment(\.palette) private var palette
 
     init(environment: AppEnvironment) {
         self.environment = environment
         _list = State(initialValue: ChatListModel(source: environment.core))
         _search = State(initialValue: SearchModel(source: environment.core))
+        _settings = State(initialValue: SettingsModel(source: environment.core))
+        _calls = State(initialValue: CallBannerModel(source: environment.core))
     }
 
     var body: some View {
@@ -38,7 +43,7 @@ struct HomeScreen: View {
             VStack(spacing: 0) {
                 if environment.app.phase == .unlinkedElsewhere { UnlinkedBanner(app: environment.app) }
                 ChatListScreen(
-                    model: list, search: search, openChat: openChat, openSettings: {}, newChat: { Task { await loadContacts() } })
+                    model: list, search: search, openChat: openChat, openSettings: { showingSettings = true }, newChat: { Task { await loadContacts() } })
             }
             if let open {
                 ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
@@ -52,6 +57,17 @@ struct HomeScreen: View {
                 }
                 .id(open.id)
                 .transition(.identity)
+            }
+        }
+        .overlay(alignment: .top) { CallBanner(model: calls).padding(.top, 4) }
+        .sheet(isPresented: $showingSettings) {
+            SettingsScreen(model: settings, environment: environment)
+        }
+        // A call that rings only matters while Flim is open: look again when anything changes and every few seconds (decision 018).
+        .task {
+            while !Task.isCancelled {
+                await calls.refresh()
+                try? await Task.sleep(for: .seconds(3))
             }
         }
         .sheet(isPresented: $showingNewChat) {

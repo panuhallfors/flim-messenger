@@ -10,6 +10,14 @@ struct FlimApp: App {
     @State private var environment: AppEnvironment?
     @State private var failure: String?
 
+    private func scheme(for appearance: Appearance) -> ColorScheme? {
+        switch appearance {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -21,6 +29,7 @@ struct FlimApp: App {
                     ProgressView()
                 }
             }
+            .preferredColorScheme(environment.map { scheme(for: $0.appearance) } ?? nil)
             .flimTheme()
             .task {
                 guard environment == nil else { return }

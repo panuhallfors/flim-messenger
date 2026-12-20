@@ -10,4 +10,7 @@ public enum Endpoints {
     public static let relay = "https://push.flim.me"
     public static let transcription = "https://summaries.flim.me"
     public static let linkPage = "flim.me/link"
+    /// Pages of the website that the app opens in the browser, never in the app.
+    public static let privacyPolicy = "https://flim.me/privacy"
+    public static let sourceCode = "https://flim.me/source"
 }

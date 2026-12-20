@@ -3,11 +3,15 @@
 
 import FlimKit
 import Foundation
+import Observation
 
 /// What the whole app shares: the core, the model of where the app is, and the
 /// changes that tell screens to look again.
 @MainActor
+@Observable
 final class AppEnvironment {
+    /// Light, dark or the phone's own; kept in the app's storage, since it is needed before the core opens (decision 019).
+    var appearance = Appearance.stored() { didSet { appearance.store() } }
     let core: Core
     /// The microphone, shared by every chat so that one recording happens at a time.
     let recorder = MicrophoneRecorder()
