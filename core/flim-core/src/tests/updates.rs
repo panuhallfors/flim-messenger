@@ -75,14 +75,19 @@ async fn d003_the_file_is_read_at_most_once_a_day_and_the_request_names_no_one()
     assert_eq!(stored_status(&db).unwrap(), UpdateStatus::Current);
     let first = check(&db, &url, "ios", "0.1.0", 1_000).await.unwrap();
     assert_eq!(first, UpdateStatus::Required);
-    // Within a day: no request, and the same answer, even for another version.
-    let again = check(&db, &url, "ios", "0.3.0", 1_000 + CHECK_EVERY_SECONDS - 1)
+    // Within a day: no request, and the same answer.
+    let again = check(&db, &url, "ios", "0.1.0", 1_000 + CHECK_EVERY_SECONDS - 2)
         .await
         .unwrap();
     assert_eq!(again, UpdateStatus::Required);
-    assert_eq!(requests.lock().unwrap().len(), 1);
     assert_eq!(stored_status(&db).unwrap(), UpdateStatus::Required);
-    // After a day it reads again, and the update has been installed.
+    // The update has been installed, which the same file tells without a request.
+    let updated = check(&db, &url, "ios", "0.3.0", 1_000 + CHECK_EVERY_SECONDS - 1)
+        .await
+        .unwrap();
+    assert_eq!(updated, UpdateStatus::Current);
+    assert_eq!(requests.lock().unwrap().len(), 1);
+    // After a day it reads again.
     let later = check(&db, &url, "ios", "0.3.0", 1_000 + CHECK_EVERY_SECONDS)
         .await
         .unwrap();

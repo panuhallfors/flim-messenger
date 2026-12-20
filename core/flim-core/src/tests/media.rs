@@ -95,6 +95,22 @@ fn d016_a_photo_loses_where_it_was_taken_and_keeps_which_way_up_it_is() {
 }
 
 #[test]
+fn d016_details_after_the_start_of_the_picture_go_too() {
+    let secret = exif(6, true);
+    let mut photo = jpeg(None, &[]);
+    let clean = media::strip_metadata("image/jpeg", &photo).unwrap();
+    // Between two parts of the picture, and in a second one after the end.
+    let end = photo.len() - 2;
+    assert_eq!(&photo[end..], [0xFF, 0xD9]);
+    photo.splice(end..end, secret);
+    photo.extend(jpeg(Some(6), b"somewhere"));
+    let stripped = media::strip_metadata("image/jpeg", &photo).unwrap();
+    assert!(!contains(&stripped, b"somewhere"));
+    // Only the way up is kept of the details.
+    assert_eq!(stripped.len() - clean.len(), 36);
+}
+
+#[test]
 fn d016_text_and_time_in_other_picture_formats_go_too() {
     let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
     let chunk = |kind: &[u8; 4], data: &[u8]| {
@@ -291,10 +307,9 @@ async fn d016_a_photo_is_made_clean_before_it_is_kept_for_sending() {
     );
     let attachment = &message.attachments[0];
     assert_eq!(attachment.state, AttachmentState::Present);
-    let path = attachments::path_of(pair.db(), &folder, attachment.id)
+    let kept = attachments::contents(pair.db(), &folder, attachment.id)
         .unwrap()
         .unwrap();
-    let kept = std::fs::read(path).unwrap();
     assert!(!contains(&kept, b"GPSLatitude"));
     // Waiting for upload: a file that is on the phone and has no pointer.
     assert_eq!(
@@ -442,7 +457,7 @@ async fn d016_the_files_of_a_message_that_is_gone_are_removed_from_the_phone() {
     assert_eq!(attachments::sweep(pair.db(), &folder).unwrap(), 1);
     assert_eq!(count(), 0);
     // So does a file nothing ever held, left by an interrupted run.
-    attachments::keep(&folder, b"orphan").unwrap();
+    attachments::keep(&folder, &attachments::seal(b"orphan".to_vec())).unwrap();
     assert_eq!(attachments::sweep(pair.db(), &folder).unwrap(), 1);
 }
 
@@ -486,12 +501,13 @@ async fn d016_a_view_once_photo_can_be_opened_once_and_is_then_gone_everywhere()
     let message = pair.stored(1_000);
     assert!(message.view_once);
     // Present on the phone, as if fetched.
-    let name = attachments::keep(&folder, b"photo").unwrap();
+    let sealed = attachments::seal(b"photo".to_vec());
+    let name = attachments::keep(&folder, &sealed).unwrap();
     pair.db()
         .run(|c| {
             c.execute(
-                "UPDATE attachments SET state = 1, path = ?1, pointer = NULL",
-                [name],
+                "UPDATE attachments SET state = 1, path = ?1, key = ?2, pointer = NULL",
+                rusqlite::params![name, sealed.key],
             )
         })
         .unwrap();
@@ -507,10 +523,15 @@ async fn d016_a_view_once_photo_can_be_opened_once_and_is_then_gone_everywhere()
         attachments::open_view_once(pair.db(), message.id),
         Err(Error::NotAllowed)
     ));
+    let copy = attachments::open_copy(pair.db(), &folder, message.attachments[0].id)
+        .unwrap()
+        .unwrap();
     let told = attachments::finish_view_once(pair.db(), &folder, message.id).unwrap();
+    assert!(!copy.exists());
     assert_eq!(told, Some((pair.sender_id().service_id_string(), 1_000)));
     let gone = pair.stored(1_000);
     assert!(gone.deleted && gone.attachments.is_empty() && !gone.view_once);
+    attachments::close_all_copies(&folder).unwrap();
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
     assert!(attachments::open_view_once(pair.db(), message.id).is_err());
 }
@@ -640,4 +661,130 @@ async fn d016_everything_shared_in_a_chat_is_found_by_kind_without_view_once_and
     assert_eq!(times(SharedKind::Media), [2_000, 1_000]);
     assert_eq!(times(SharedKind::Files), [3_000]);
     assert_eq!(times(SharedKind::Links), [6_000]);
+}
+
+/// Everything in a folder and the folders in it.
+fn all_files(folder: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        if entry.path().is_dir() {
+            found.extend(all_files(&entry.path()));
+        } else {
+            found.push(entry.path());
+        }
+    }
+    found
+}
+
+/// A document sent from here, under a name.
+fn own_document(pair: &Pair, name: &str) -> i64 {
+    let mut document = file(pair, "source", "text/plain", b"a secret plan");
+    document.file_name = Some(name.into());
+    let folder = pair.directory.path().join("files");
+    let files = [document];
+    let media = media_of(&files, &folder, false);
+    send::write_media(&pair.client, &pair.chat(), "", None, media)
+        .unwrap()
+        .attachments[0]
+        .id
+}
+
+#[tokio::test]
+async fn d009_each_file_is_kept_encrypted_with_a_key_of_its_own() {
+    let pair = pair().await;
+    let folder = pair.directory.path().join("files");
+    let (one, two) = (own_document(&pair, "a.txt"), own_document(&pair, "a.txt"));
+    let kept = all_files(&folder);
+    assert_eq!(kept.len(), 2);
+    for path in &kept {
+        assert!(!contains(&std::fs::read(path).unwrap(), b"secret"));
+    }
+    let keys: i64 = pair
+        .db()
+        .run(|c| {
+            c.query_row("SELECT COUNT(DISTINCT key) FROM attachments", [], |r| {
+                r.get(0)
+            })
+        })
+        .unwrap();
+    assert_eq!(keys, 2);
+    for id in [one, two] {
+        assert_eq!(
+            attachments::contents(pair.db(), &folder, id)
+                .unwrap()
+                .unwrap(),
+            b"a secret plan"
+        );
+    }
+    // One that was changed on the phone is not shown.
+    for path in &kept {
+        let mut bytes = std::fs::read(path).unwrap();
+        bytes[20] ^= 1;
+        std::fs::write(path, bytes).unwrap();
+    }
+    assert!(attachments::contents(pair.db(), &folder, one).is_err());
+    assert!(
+        attachments::contents(pair.db(), &folder, 999)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn d009_a_decrypted_copy_lasts_only_while_it_is_open() {
+    let pair = pair().await;
+    let folder = pair.directory.path().join("files");
+    let id = own_document(&pair, "../../plan.txt");
+    let open = || {
+        attachments::open_copy(pair.db(), &folder, id)
+            .unwrap()
+            .unwrap()
+    };
+    let (one, two) = (open(), open());
+    // The sender's name for it, but never in another folder.
+    assert_eq!(one.file_name().unwrap(), "plan.txt");
+    assert!(one.starts_with(&folder));
+    assert_eq!(std::fs::read(&one).unwrap(), b"a secret plan");
+    // Closing one leaves the other, and so does a sweep while it is in use.
+    attachments::close_copy(&folder, &one).unwrap();
+    attachments::sweep(pair.db(), &folder).unwrap();
+    assert!(!one.exists() && two.exists());
+    // Closing twice does no harm.
+    attachments::close_copy(&folder, &one).unwrap();
+    // It goes with its message.
+    pair.db()
+        .run(|c| c.execute("DELETE FROM messages", []))
+        .unwrap();
+    attachments::sweep(pair.db(), &folder).unwrap();
+    assert!(all_files(&folder).is_empty());
+}
+
+#[tokio::test]
+async fn d009_what_was_open_when_the_app_stopped_is_removed_when_it_starts_and_not_before() {
+    let pair = pair().await;
+    let folder = pair.directory.path().join("files");
+    let copy = attachments::open_copy(pair.db(), &folder, own_document(&pair, "a.txt"))
+        .unwrap()
+        .unwrap();
+    pair.they_send(
+        1_000,
+        DataMessage {
+            attachments: vec![pointer("image/jpeg", 0)],
+            is_view_once: Some(true),
+            ..DataMessage::default()
+        },
+    );
+    attachments::open_view_once(pair.db(), pair.stored(1_000).id).unwrap();
+    let core = crate::ffi::Core::new(
+        pair.directory.path().to_str().unwrap().to_owned(),
+        pair.key.as_bytes().to_vec(),
+    )
+    .unwrap();
+    // The app or the extension reads messages while something is being shown.
+    core.recent_messages(10).unwrap();
+    assert!(copy.exists() && !pair.stored(1_000).deleted);
+    core.started().unwrap();
+    assert!(!copy.exists() && pair.stored(1_000).deleted);
+    // The file itself stays.
+    assert_eq!(all_files(&folder).len(), 1);
 }

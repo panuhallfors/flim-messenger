@@ -114,7 +114,11 @@ pub(crate) fn reaction(
     emoji: &str,
     at: u64,
 ) -> Result<()> {
-    if !crate::settings::get(db)?.reaction_notifications {
+    let own = crate::account::Account::require(db)?
+        .aci()
+        .service_id_string();
+    // The user's own, from another device, is no news.
+    if reactor == own || !crate::settings::get(db)?.reaction_notifications {
         return Ok(());
     }
     let own_message: Option<i64> = db.run(|c| {
@@ -137,14 +141,20 @@ pub(crate) fn reaction(
     )
 }
 
-/// A call that was missed, once.
-pub(crate) fn missed_call(db: &Db, chat: &ChatId, call_id: u64, at: u64) -> Result<()> {
+/// A call that was missed, once. `line` is its line in the chat.
+pub(crate) fn missed_call(
+    db: &Db,
+    chat: &ChatId,
+    call_id: u64,
+    line: Option<i64>,
+    at: u64,
+) -> Result<()> {
     add(
         db,
         &format!("c:{call_id}"),
         NoticeKind::MissedCall,
         chat,
-        None,
+        line,
         None,
         at,
     )
@@ -197,7 +207,7 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Judged> {
         ChatId::Group(_) => (
             message
                 .as_ref()
-                .map(|m| contacts::title(db, &sender_chat(&m.sender)))
+                .map(|m| contacts::title(db, &sender_chat(reactor(&row).unwrap_or(&m.sender))))
                 .transpose()?
                 .unwrap_or(Title {
                     name: None,
@@ -233,6 +243,17 @@ fn judge(db: &Db, row: Row, now: u64) -> Result<Judged> {
 
 fn is_voice(message: &messages::StoredMessage) -> bool {
     message.attachments.iter().any(|file| file.voice_message)
+}
+
+/// Who reacted, which is in the key that [`reaction`] makes.
+fn reactor(row: &Row) -> Option<&str> {
+    let (person, _) = row
+        .key
+        .strip_prefix("r:")?
+        .split_once(':')?
+        .1
+        .rsplit_once(':')?;
+    Some(person)
 }
 
 fn sender_chat(sender: &str) -> ChatId {
@@ -284,20 +305,22 @@ pub fn due(db: &Db, now: u64, open_chat: Option<&str>) -> Result<Vec<Notice>> {
     for row in rows(db, WAITING)? {
         let key = row.key.clone();
         let in_open_chat = open_chat == Some(row.chat_id.as_str());
-        let state = match judge(db, row, now)? {
+        let notice = match judge(db, row, now)? {
             Judged::Wait => continue,
-            Judged::Show(notice) if !in_open_chat => {
-                out.push(*notice);
-                SHOWN
-            }
-            _ => SKIPPED,
+            Judged::Show(notice) if !in_open_chat => Some(*notice),
+            _ => None,
         };
-        db.run(|c| {
+        let state = if notice.is_some() { SHOWN } else { SKIPPED };
+        // The app and its notification extension may both ask: one of them gets it.
+        let mine = db.run(|c| {
             c.execute(
-                "UPDATE notices SET state = ?2 WHERE key = ?1",
-                params![key, state],
+                "UPDATE notices SET state = ?2 WHERE key = ?1 AND state = ?3",
+                params![key, state, WAITING],
             )
-        })?;
+        })? == 1;
+        if mine {
+            out.extend(notice);
+        }
     }
     Ok(out)
 }

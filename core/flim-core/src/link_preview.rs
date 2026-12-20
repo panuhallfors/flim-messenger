@@ -103,6 +103,8 @@ pub(crate) async fn fetch_with(
         // answers differently the second time changes nothing.
         let client = reqwest::Client::builder()
             .redirect(Policy::none())
+            // A proxy would look the name up again, unchecked.
+            .no_proxy()
             .timeout(TIMEOUT)
             .resolve(&host, address)
             .user_agent("Mozilla/5.0 (compatible; link preview)")

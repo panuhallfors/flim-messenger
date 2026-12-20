@@ -110,12 +110,23 @@ impl Core {
     }
 
     /// Removes what has expired, and the files nothing holds any more
-    /// (decision 009), and ends what a view-once message left open.
+    /// (decision 009).
     fn expire(&self, db: &Db) -> Result<()> {
         if messages::expire(db, messages::now())? > 0 {
             attachments::sweep(db, &self.files())?;
         }
-        attachments::finish_interrupted(db, &self.files())
+        Ok(())
+    }
+
+    /// Erases everything. What is left to tell the relay is told at the next
+    /// [`Core::doorbell_sync`].
+    fn erase(&self, db: &Db) -> Result<()> {
+        db.erase()?;
+        self.erase_files()
+    }
+
+    fn erase_files(&self) -> Result<()> {
+        attachments::remove_folder(&self.files())
     }
 
     /// A client for Signal, which is the fake server in tests that name one.
@@ -134,6 +145,8 @@ impl Core {
             && error.problem() == Some(Problem::Unlinked)
         {
             account::mark_unlinked(db)?;
+            // No more empty notifications (decision 009).
+            let _ = block_on(doorbell::unregister(db));
         }
         result
     }
@@ -160,6 +173,15 @@ impl Core {
             #[cfg(test)]
             test_server: Default::default(),
         }))
+    }
+
+    /// Removes what the app left open when it last stopped: decrypted copies of
+    /// files, and view-once messages that were being looked at. The app calls
+    /// this once when it starts, before it shows anything. The notification
+    /// extension does not, since the app may be showing them.
+    pub fn started(&self) -> Result<()> {
+        attachments::close_all_copies(&self.files())?;
+        attachments::finish_interrupted(&*self.open()?, &self.files())
     }
 
     pub fn link_state(&self) -> Result<LinkState> {
@@ -242,9 +264,14 @@ impl Core {
                 let _ = crate::groups::refresh_stale(&mut client).await;
                 let _ = doorbell::sync(&mut client).await;
                 let _ = automatic::send_due(&mut client, messages::now()).await;
+                let _ = send::send_reads(&mut client).await;
             }
             Ok(report)
         });
+        if !notification_mode {
+            // The files of what was deleted or opened on another device.
+            attachments::sweep(&db, &self.files())?;
+        }
         self.noticing(&db, result)
     }
 
@@ -266,12 +293,16 @@ impl Core {
     /// The user has read the chat up to the message sent at `up_to`: they are
     /// read here, the timers of those messages start (decision 009), and the
     /// user's other devices are told. If they cannot be told for lack of a
-    /// connection, this device still has it right.
+    /// connection, this device has it right, and they are told later.
     pub fn messages_read(&self, chat_id: String, up_to: u64) -> Result<()> {
         let db = self.open()?;
         let chat = ChatId::parse(&chat_id)?;
-        let result =
-            block_on(async { send::mark_read(&mut self.client(db.clone())?, &chat, up_to).await });
+        send::note_read(&db, &chat, up_to)?;
+        // A device Signal has removed can still be read on (decision 009).
+        if account::is_unlinked(&db)? {
+            return Ok(());
+        }
+        let result = block_on(async { send::send_reads(&mut self.client(db.clone())?).await });
         match self.noticing(&db, result) {
             Err(error) if error.problem() == Some(Problem::Unreachable) => Ok(()),
             other => other,
@@ -448,12 +479,26 @@ impl Core {
         self.noticing(&db, result).map(|count| count as u32)
     }
 
-    /// Where a file is on the phone, once it is there.
-    pub fn attachment_path(&self, attachment_id: i64) -> Result<Option<String>> {
+    /// The contents of a file, once it is on the phone. For photos and
+    /// anything else that can be shown from memory: nothing decrypted is
+    /// written to the phone's storage (decision 009).
+    pub fn attachment_contents(&self, attachment_id: i64) -> Result<Option<Vec<u8>>> {
+        attachments::contents(&*self.open()?, &self.files(), attachment_id)
+    }
+
+    /// The path of a decrypted copy of a file, once the file is on the phone,
+    /// for what can only read a file, such as playing a video or sharing. Each
+    /// call makes a new copy, to be removed with [`Core::attachment_close`].
+    pub fn attachment_open(&self, attachment_id: i64) -> Result<Option<String>> {
         Ok(
-            attachments::path_of(&*self.open()?, &self.files(), attachment_id)?
+            attachments::open_copy(&*self.open()?, &self.files(), attachment_id)?
                 .map(|path| path.to_string_lossy().into_owned()),
         )
+    }
+
+    /// Removes a copy that was made to be opened.
+    pub fn attachment_close(&self, path: String) -> Result<()> {
+        attachments::close_copy(&self.files(), path.as_ref())
     }
 
     /// A voice message was listened to: the user's other devices are told.
@@ -516,6 +561,7 @@ impl Core {
         let result = block_on(async {
             let mut client = self.client(db.clone())?;
             send::send_pending(&mut client, &self.files()).await?;
+            send::send_reads(&mut client).await?;
             // Answers to people who have just shown that they use Flim (decision 021).
             automatic::send_due(&mut client, messages::now()).await
         });
@@ -586,7 +632,9 @@ impl Core {
         let db = self.open()?;
         let chat = ChatId::parse(&chat_id)?;
         let result = block_on(async {
-            blocking::delete_request(&mut self.client(db.clone())?, &chat).await
+            blocking::delete_request(&mut self.client(db.clone())?, &chat).await?;
+            attachments::sweep(&db, &self.files())?;
+            Ok(())
         });
         self.noticing(&db, result)
     }
@@ -660,9 +708,15 @@ impl Core {
         doorbell::set_muted(&*self.open()?, &ChatId::parse(&chat_id)?, until)
     }
 
-    /// Brings the relay in line with the tokens here. Call it after a fetch.
+    /// Brings the relay in line with the tokens here. Call it when there is a
+    /// connection, also when no account is linked: then it removes what could
+    /// not be removed from the relay on unlinking (decision 009).
     pub fn doorbell_sync(&self) -> Result<()> {
         let db = self.open()?;
+        block_on(doorbell::finish_leaving(&db))?;
+        if !self.is_linked()? {
+            return Ok(());
+        }
         let result = block_on(async { doorbell::sync(&mut self.client(db.clone())?).await });
         self.noticing(&db, result)
     }
@@ -679,8 +733,16 @@ impl Core {
         briefs::set_method_in_use(&*self.open()?, in_use)
     }
 
-    /// The received voice messages that should get a brief now, newest first.
-    /// Call it when Flim opens, and do them one at a time.
+    /// The first line of the visible summaries, "Summary by Flim Messenger" in
+    /// the app's language. Call it at each start (decision 023).
+    pub fn brief_heading(&self, text: String) -> Result<()> {
+        briefs::set_heading(&*self.open()?, &text)
+    }
+
+    /// The voice messages that should get a brief now, newest first. Call it
+    /// when Flim opens and when a voice message arrives while it is open, and
+    /// do them one at a time. Stop at `NoAnswer` and `AllowanceUsedUp`: the
+    /// same ones are listed when Flim is opened the next time.
     pub fn brief_candidates(&self) -> Result<Vec<i64>> {
         let db = self.open()?;
         briefs::candidates(&db, messages::now(), briefs::method_in_use(&db)?)
@@ -722,7 +784,8 @@ impl Core {
     }
 
     /// The result of a method on the phone itself, or why it failed. A result
-    /// on the user's own voice message is shared by itself if it is in time.
+    /// on the user's own voice message is shared by itself if it is in time,
+    /// which may take until the minute is over if there is no connection.
     pub fn brief_finish_on_device(
         &self,
         message_id: i64,
@@ -737,11 +800,9 @@ impl Core {
                 .map(Into::into)
                 .ok_or(failure.unwrap_or(BriefFailure::General)),
         )?;
-        if result_is_ready(&db, message_id)? {
-            let _ = block_on(async {
-                briefs::share(&mut self.client(db.clone())?, message_id, messages::now()).await
-            });
-        }
+        let _ = block_on(async {
+            briefs::announce(&mut self.client(db.clone())?, message_id, messages::now()).await
+        });
         Ok(())
     }
 
@@ -796,6 +857,8 @@ impl Core {
         let db = self.open()?;
         self.expire(&db)?;
         let now = messages::now();
+        // A call that has rung for a minute is a missed one.
+        calls::settle(&db, now)?;
         notify::tidy(&db, now)?;
         notify::due(&db, now, open_chat.as_deref())
     }
@@ -851,7 +914,9 @@ impl Core {
     pub fn delete_for_everyone(&self, message_id: i64) -> Result<()> {
         let db = self.open()?;
         let result = block_on(async {
-            send::send_delete_for_everyone(&mut self.client(db.clone())?, message_id).await
+            send::send_delete_for_everyone(&mut self.client(db.clone())?, message_id).await?;
+            attachments::sweep(&db, &self.files())?;
+            Ok(())
         });
         self.noticing(&db, result)
     }
@@ -880,17 +945,17 @@ impl Core {
     pub fn unlink(&self) -> Result<()> {
         let db = self.open()?;
         if account::is_unlinked(&db)? {
-            return db.erase();
+            return self.delete_everything();
         }
-        block_on(async { Client::open(db)?.unlink().await })
+        let result = block_on(async { self.client(db)?.unlink().await });
+        self.erase_files()?;
+        result
     }
 
     /// Erases everything on the phone, for a device Signal has removed.
     pub fn delete_everything(&self) -> Result<()> {
-        self.open()?.erase()
+        let db = self.open()?;
+        let _ = block_on(doorbell::unregister(&db));
+        self.erase(&db)
     }
-}
-
-fn result_is_ready(db: &Db, message_id: i64) -> Result<bool> {
-    Ok(briefs::view(db, message_id)?.state == briefs::BriefState::Ready)
 }

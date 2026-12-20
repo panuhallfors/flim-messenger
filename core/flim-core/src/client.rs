@@ -217,7 +217,8 @@ impl Client {
             Ok(mut socket) => socket.unlink_device(device).await.map_err(Into::into),
             Err(error) => Err(error),
         };
-        // The relay forgets this device too, if it can be reached (decision 022).
+        // The relay forgets this device too, now or when it can be reached
+        // (decisions 009 and 022).
         let _ = crate::doorbell::unregister(&self.db).await;
         // Erased also when Signal cannot be told (decision 009).
         self.db.erase()?;

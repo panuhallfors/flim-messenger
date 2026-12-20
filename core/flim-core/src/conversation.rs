@@ -8,7 +8,7 @@
 use libsignal_protocol::ServiceId;
 use libsignal_service::content::DataMessage;
 use prost::Message;
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 
 use crate::{
     Result,
@@ -411,10 +411,13 @@ pub(crate) fn delete_for_everyone(db: &Db, chat: &ChatId, author: &str, target: 
                     "DELETE FROM reactions WHERE chat_id = ?1 AND target_author = ?2 AND target_sent_at = ?3",
                     params![message.chat_id, message.sender, message.sent_at as i64],
                 )?;
+                // The files go at the next sweep.
+                c.execute("DELETE FROM attachments WHERE message_id = ?1", [message.id])?;
                 // The words and what was kept of the original go; the place stays.
                 c.execute(
                     "UPDATE messages SET deleted = 1, body = '', original = NULL, quote_author = NULL,
-                     quote_sent_at = NULL, quote_body = NULL, kind = 0 WHERE id = ?1",
+                     quote_sent_at = NULL, quote_body = NULL, preview_url = NULL, preview_title = NULL,
+                     preview_description = NULL, view_once = 0, kind = 0 WHERE id = ?1",
                     [message.id],
                 )
             })?;
@@ -543,7 +546,7 @@ pub(crate) fn receipts(
                     [*sent_at as i64],
                     |row| row.get::<_, i64>(0),
                 )
-                .ok()
+                .optional()?
             else {
                 return Ok(());
             };
@@ -555,9 +558,10 @@ pub(crate) fn receipts(
             )?;
             // A failed or unsent message that is reported as delivered was sent.
             c.execute(
-                "UPDATE messages SET state = (SELECT MAX(kind) FROM receipts WHERE message_id = ?1)
+                "UPDATE messages SET state = (SELECT MAX(kind) FROM receipts WHERE message_id = ?1),
+                 expire_start = CASE WHEN expires_in > 0 THEN COALESCE(expire_start, ?2) END
                  WHERE id = ?1 AND state < (SELECT MAX(kind) FROM receipts WHERE message_id = ?1)",
-                [id],
+                params![id, at as i64],
             )?;
             Ok(())
         })?;
@@ -674,6 +678,11 @@ pub(crate) fn key_changed(db: &Db, address: &str) -> Result<()> {
     };
     crate::safety::key_changed(db, address)?;
     let chat = ChatId::Contact(person);
+    // Someone the user only shares a group with has no chat to show it in, and
+    // must not get one that looks like a message request.
+    if !messages::chats(db)?.contains(&chat.to_text()) {
+        return Ok(());
+    }
     let mut at = messages::now();
     // Two changes in the same millisecond are still two lines.
     while messages::find(db, &chat.to_text(), address, at)?.is_some() {
@@ -727,8 +736,15 @@ pub(crate) fn group_line(
     Ok(())
 }
 
-/// A call as a quiet line in a chat; a missed call is unread.
-pub(crate) fn call_line(db: &Db, chat: &ChatId, at: u64, body: &str, unread: bool) -> Result<()> {
+/// A call as a quiet line in a chat; a missed call is unread. Returns the
+/// line's number.
+pub(crate) fn call_line(
+    db: &Db,
+    chat: &ChatId,
+    at: u64,
+    body: &str,
+    unread: bool,
+) -> Result<Option<i64>> {
     let mut at = at;
     while messages::find(db, &chat.to_text(), "call", at)?.is_some() {
         at += 1;
@@ -743,8 +759,8 @@ pub(crate) fn call_line(db: &Db, chat: &ChatId, at: u64, body: &str, unread: boo
         None,
         0,
     )?;
-    if let (true, Some(stored)) = (unread, stored) {
+    if let (true, Some(stored)) = (unread, &stored) {
         db.run(|c| c.execute("UPDATE messages SET read = 0 WHERE id = ?1", [stored.id]))?;
     }
-    Ok(())
+    Ok(stored.map(|stored| stored.id))
 }

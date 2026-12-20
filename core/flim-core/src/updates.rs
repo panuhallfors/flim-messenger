@@ -21,6 +21,9 @@ pub const CHECK_EVERY_SECONDS: i64 = 24 * 60 * 60;
 
 const STATUS_KEY: &str = "update_status";
 const CHECKED_KEY: &str = "update_checked_at";
+/// The file as it was last read, to tell again after an update without asking.
+const FILE_KEY: &str = "update_file";
+const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum UpdateStatus {
@@ -88,14 +91,13 @@ fn is_due(db: &Db, now: i64) -> Result<bool> {
     Ok(last.is_none_or(|last| now - last >= CHECK_EVERY_SECONDS || now < last))
 }
 
-fn store(db: &Db, status: UpdateStatus, now: i64) -> Result<()> {
+fn store_status(db: &Db, status: UpdateStatus) -> Result<()> {
     let name: &[u8] = match status {
         UpdateStatus::Current => b"current",
         UpdateStatus::Available => b"available",
         UpdateStatus::Required => b"required",
     };
     db.set(STATUS_KEY, name)?;
-    db.set(CHECKED_KEY, &now.to_le_bytes())?;
     Ok(())
 }
 
@@ -108,16 +110,25 @@ pub async fn check(
     installed: &str,
     now: i64,
 ) -> Result<UpdateStatus> {
+    // The installed version may have changed since, so that an answer that Flim
+    // must be updated no longer holds.
+    if let Some(file) = db.get(FILE_KEY)? {
+        store_status(db, status_from_file(&file, platform, installed)?)?;
+    }
     if !is_due(db, now)? {
         return stored_status(db);
     }
     // A plain request: no cookies, no user agent, no account.
     let response = reqwest::Client::new()
         .get(url)
+        .timeout(TIMEOUT)
         .send()
         .await?
         .error_for_status()?;
-    let status = status_from_file(&response.bytes().await?, platform, installed)?;
-    store(db, status, now)?;
+    let file = response.bytes().await?;
+    let status = status_from_file(&file, platform, installed)?;
+    store_status(db, status)?;
+    db.set(FILE_KEY, &file)?;
+    db.set(CHECKED_KEY, &now.to_le_bytes())?;
     Ok(status)
 }

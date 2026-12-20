@@ -107,8 +107,8 @@ fn call_line_body(call_id: u64, line: &CallLine) -> String {
     format!("call:{call_id}:{}", line.code())
 }
 
-/// Puts the line for a call in its chat, replacing what an earlier event of
-/// the same call said. A missed call is unread.
+/// Puts the line for a call in its chat, if the call has none yet. A missed
+/// call is unread.
 fn put_line(db: &Db, chat: &ChatId, call_id: u64, at: u64, line: &CallLine) -> Result<()> {
     let body = call_line_body(call_id, line);
     let unread = line.outcome == CallOutcome::Missed;
@@ -120,20 +120,32 @@ fn put_line(db: &Db, chat: &ChatId, call_id: u64, at: u64, line: &CallLine) -> R
         )
         .optional()
     })?;
-    if let Some(id) = existing {
-        // What was already read stays read.
-        db.run(|c| {
-            c.execute(
-                "UPDATE messages SET body = ?1 WHERE id = ?2",
-                params![body, id],
-            )
-        })?;
+    if existing.is_some() {
         return Ok(());
     }
-    crate::conversation::call_line(db, chat, at, &body, unread)?;
+    let id = crate::conversation::call_line(db, chat, at, &body, unread)?;
     if unread {
-        crate::notify::missed_call(db, chat, call_id, at)?;
+        crate::notify::missed_call(db, chat, call_id, id, at)?;
     }
+    Ok(())
+}
+
+/// Corrects the line of a call, if it has one, with what another device of the
+/// user's says: that is who handled it. One that was not missed after all is
+/// read, and one that was read stays read.
+fn correct_line(db: &Db, chat: &ChatId, call_id: u64, line: &CallLine) -> Result<()> {
+    db.run(|c| {
+        c.execute(
+            "UPDATE messages SET body = ?1, read = read OR ?2
+             WHERE chat_id = ?3 AND kind = 2 AND body LIKE ?4",
+            params![
+                call_line_body(call_id, line),
+                line.outcome != CallOutcome::Missed,
+                chat.to_text(),
+                format!("call:{call_id}:%")
+            ],
+        )
+    })?;
     Ok(())
 }
 
@@ -196,18 +208,14 @@ pub(crate) fn apply_event(db: &Db, event: &CallEvent) -> Result<()> {
     };
     // It is no longer ringing here, if it was.
     db.run(|c| c.execute("DELETE FROM ringing WHERE call_id = ?1", [call_id as i64]))?;
-    put_line(
-        db,
-        &chat,
-        call_id,
-        at,
-        &CallLine {
-            kind,
-            outgoing,
-            outcome,
-            who: None,
-        },
-    )
+    let line = CallLine {
+        kind,
+        outgoing,
+        outcome,
+        who: None,
+    };
+    correct_line(db, &chat, call_id, &line)?;
+    put_line(db, &chat, call_id, at, &line)
 }
 
 /// A call message arrived. It is never answered. An offer makes the call ring

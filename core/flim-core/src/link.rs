@@ -280,6 +280,9 @@ impl PairingCode {
     }
 }
 
+/// The helper ends a session after this at the latest.
+const SESSION: Duration = Duration::from_secs(600);
+
 /// One request to the helper: its answer, or `None` when it has nothing yet.
 async fn helper_get(client: &reqwest::Client, url: String, token: &str) -> Result<Option<Vec<u8>>> {
     let response = client.get(url).bearer_auth(token).send().await?;
@@ -300,7 +303,9 @@ pub async fn helper_reply(
     pairing: &PairingCode,
     key: &LinkingKey,
 ) -> Result<Vec<u8>> {
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()?;
     let base = format!("{helper}/v1/sessions/{}", pairing.session);
     let pickup = URL_SAFE_NO_PAD.encode(rand::random::<[u8; 32]>());
     let given = client
@@ -317,9 +322,15 @@ pub async fn helper_reply(
         StatusCode::NOT_FOUND | StatusCode::CONFLICT => return Err(Error::LinkExpired),
         status => return Err(Error::Helper(status.as_u16())),
     }
+    let started = std::time::Instant::now();
     loop {
-        if let Some(reply) = helper_get(&client, format!("{base}/reply"), &pickup).await? {
-            return Ok(reply);
+        match helper_get(&client, format!("{base}/reply"), &pickup).await {
+            Ok(Some(reply)) => return Ok(reply),
+            Ok(None) => {}
+            // While the user is in Signal the system may drop our connection.
+            // The helper still has the reply when Flim is back.
+            Err(Error::Network(_)) if started.elapsed() < SESSION => {}
+            Err(error) => return Err(error),
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     }

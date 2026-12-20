@@ -10,10 +10,12 @@ use libsignal_service::{
     sender::MessageSenderError,
 };
 use prost::Message;
+use rusqlite::params;
 
 use crate::{
     Error, Result,
     client::Client,
+    db::Db,
     flim_data::{FlimData, MAX_SIZE},
     groups,
     link_preview::Preview,
@@ -112,13 +114,18 @@ pub fn write_media(
         } else {
             bytes
         };
-        prepared.push(bytes);
+        prepared.push((bytes.len(), crate::attachments::seal(bytes)));
     }
+    // The message and its files together, so that it is never sent without them
+    // and a sweep does not take a file that is about to be listed.
+    let transaction = client.db.transaction()?;
     let message = write_message(client, chat, caption, reply_to, None, Some(media.view_once))?;
-    for (position, (file, bytes)) in files.iter().zip(&prepared).enumerate() {
-        let name = crate::attachments::keep(media.folder, bytes)?;
-        crate::attachments::add_local(&client.db, message.id, position, &name, file, bytes.len())?;
+    for (position, (file, (size, sealed))) in files.iter().zip(&prepared).enumerate() {
+        let name = crate::attachments::keep(media.folder, sealed)?;
+        let kept = (name.as_str(), &sealed.key);
+        crate::attachments::add_local(&client.db, message.id, position, kept, file, *size)?;
     }
+    transaction.commit()?;
     messages::get(&client.db, message.id)?.ok_or(Error::Invalid("no such message"))
 }
 
@@ -167,7 +174,8 @@ fn write_message(
         kind: MessageKind::Text,
         body: text.to_owned(),
         expires_in: timer,
-        expire_start: (timer > 0).then_some(sent_at),
+        // It runs from when Signal has accepted it.
+        expire_start: None,
         state: MessageState::Sending,
         quote,
         preview,
@@ -196,8 +204,8 @@ fn unused_time(client: &Client, chat: &ChatId) -> Result<u64> {
 /// 012), in milliseconds.
 const RETRY_FOR: u64 = 24 * 60 * 60 * 1000;
 
-/// Sends the messages that are waiting, oldest first. A connection problem
-/// leaves them waiting, for up to a day; any other refusal marks one as not
+/// Sends the messages that are waiting, oldest first. What keeps Flim from
+/// using Signal at all leaves them waiting, for up to a day; any other refusal marks one as not
 /// sent, and the next ones are still tried.
 pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Result<()> {
     let mut held_back = false;
@@ -257,7 +265,7 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
                 // rings (decision 022). A ring that fails is not repeated.
                 let _ = crate::doorbell::ring(&client.db, &chat).await;
             }
-            Err(error) if error.problem() == Some(crate::Problem::Unreachable) => {
+            Err(error) if error.problem().is_some() => {
                 if now().saturating_sub(message.sent_at) > RETRY_FOR {
                     messages::set_state(
                         &client.db,
@@ -292,7 +300,8 @@ async fn upload_files(
     folder: &std::path::Path,
 ) -> Result<()> {
     for file in crate::attachments::to_upload(&client.db, message.id)? {
-        let bytes = std::fs::read(folder.join(&file.name))?;
+        let bytes = crate::attachments::contents(&client.db, folder, file.id)?
+            .ok_or(Error::Invalid("file to send"))?;
         let spec = libsignal_service::sender::AttachmentSpec {
             content_type: file.content_type,
             length: bytes.len(),
@@ -307,7 +316,7 @@ async fn upload_files(
             .await?
             .upload_attachment(spec, bytes, &mut rand::rng())
             .await
-            .map_err(|_| Error::Invalid("upload"))?;
+            .map_err(MessageSenderError::from)?;
         crate::attachments::uploaded(&client.db, file.id, &pointer)?;
     }
     Ok(())
@@ -403,14 +412,18 @@ pub async fn send_delete_for_everyone(client: &mut Client, id: i64) -> Result<()
     }
     let chat = ChatId::parse(&target.chat_id)?;
     if target.state != MessageState::Failed {
-        let data = DataMessage {
-            delete: Some(libsignal_service::proto::data_message::Delete {
-                target_sent_timestamp: Some(target.sent_at),
-            }),
-            profile_key: Some(client.account.profile_key.to_vec()),
-            ..DataMessage::default()
-        };
-        deliver(client, &chat, Payload::Message(data), now(), true).await?;
+        // The visible summary of a voice message goes with it (decision 023).
+        let summary = crate::briefs::visible_reply_at(&client.db, &target)?;
+        for sent_at in summary.into_iter().chain([target.sent_at]) {
+            let data = DataMessage {
+                delete: Some(libsignal_service::proto::data_message::Delete {
+                    target_sent_timestamp: Some(sent_at),
+                }),
+                profile_key: Some(client.account.profile_key.to_vec()),
+                ..DataMessage::default()
+            };
+            deliver(client, &chat, Payload::Message(data), now(), true).await?;
+        }
     }
     crate::conversation::delete_for_everyone(&client.db, &chat, &target.sender, target.sent_at)
 }
@@ -514,7 +527,7 @@ pub(crate) async fn own_flim_data(
 
 /// Sends a reply to a message of `quote_author`, with this hidden field. The
 /// reply is not kept as a message of its own: the app folds it into the voice
-/// message it answers (decision 023).
+/// message it answers (decision 023). Returns when it was sent.
 pub(crate) async fn send_reply_to(
     client: &mut Client,
     chat: &ChatId,
@@ -522,7 +535,7 @@ pub(crate) async fn send_reply_to(
     quote_author: &str,
     quote_sent_at: u64,
     flim_data: Vec<u8>,
-) -> Result<()> {
+) -> Result<u64> {
     let message = DataMessage {
         body: Some(text.to_owned()),
         quote: Some(libsignal_service::proto::data_message::Quote {
@@ -535,8 +548,10 @@ pub(crate) async fn send_reply_to(
         flim_data: Some(flim_data),
         ..DataMessage::default()
     };
-    deliver(client, chat, Payload::Message(message), now(), false).await?;
-    crate::automatic::sent_field(&client.db, chat, now())
+    let sent_at = now();
+    deliver(client, chat, Payload::Message(message), sent_at, false).await?;
+    crate::automatic::sent_field(&client.db, chat, now())?;
+    Ok(sent_at)
 }
 
 /// Sends a message with nothing to display (decision 021).
@@ -587,19 +602,42 @@ pub(crate) async fn send_hidden_field(
 /// sender are not sent here: they depend on settings and on the chat having
 /// been accepted (decisions 015 and 019).
 pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result<()> {
-    let unread = messages::mark_read(&client.db, chat, up_to, now())?;
-    if unread.is_empty() {
+    note_read(&client.db, chat, up_to)?;
+    send_reads(client).await
+}
+
+/// Marks what the user has read here, and keeps it until [`send_reads`] has
+/// told the others, which needs a connection.
+pub fn note_read(db: &Db, chat: &ChatId, up_to: u64) -> Result<()> {
+    let transaction = db.transaction()?;
+    for (sender, sent_at) in messages::mark_read(db, chat, up_to, now())? {
+        db.run(|c| {
+            c.execute(
+                "INSERT OR IGNORE INTO unsent_reads (chat_id, sender, sent_at) VALUES (?1, ?2, ?3)",
+                params![chat.to_text(), sender, sent_at as i64],
+            )
+        })?;
+    }
+    transaction.commit()
+}
+
+/// Tells the user's other devices, and the senders where they may know, what
+/// was read here. What cannot be told now is told at the next call.
+pub async fn send_reads(client: &mut Client) -> Result<()> {
+    let unsent: Vec<(String, String, u64)> = client.db.run(|c| {
+        c.prepare("SELECT chat_id, sender, sent_at FROM unsent_reads ORDER BY sent_at")?
+            .query_map([], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get::<_, i64>(2)? as u64))
+            })?
+            .collect()
+    })?;
+    if unsent.is_empty() {
         return Ok(());
     }
-    // The sender is told only if the user sends read receipts, and the chat
-    // has been accepted: until then nobody can tell it has been seen
-    // (decision 015).
-    let receipts = crate::settings::in_force(&client.db)?.read_receipts
-        && !crate::chats::is_request(&client.db, chat)?;
-    let read: Vec<_> = unread
+    let read: Vec<_> = unsent
         .iter()
         .map(
-            |(sender, sent_at)| libsignal_service::proto::sync_message::Read {
+            |(_, sender, sent_at)| libsignal_service::proto::sync_message::Read {
                 sender_aci: Some(sender.clone()),
                 timestamp: Some(*sent_at),
                 ..Default::default()
@@ -614,10 +652,16 @@ pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result
             ..libsignal_service::content::SyncMessage::with_padding(&mut rand::rng())
         })
         .await?;
-    if receipts {
+    if crate::settings::in_force(&client.db)?.read_receipts {
         let mut by_sender: Vec<(ServiceId, Vec<u64>)> = Vec::new();
-        for (sender, sent_at) in unread {
-            let Some(sender) = ServiceId::parse_from_service_id_string(&sender) else {
+        for (chat, sender, sent_at) in &unsent {
+            // Until a chat has been accepted nobody can tell it has been seen
+            // (decision 015).
+            if crate::chats::is_request(&client.db, &ChatId::parse(chat)?)? {
+                continue;
+            }
+            let sent_at = *sent_at;
+            let Some(sender) = ServiceId::parse_from_service_id_string(sender) else {
                 continue;
             };
             match by_sender.iter_mut().find(|(id, _)| *id == sender) {
@@ -635,7 +679,7 @@ pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result
                 r#type: Some(libsignal_service::proto::receipt_message::Type::Read as i32),
                 timestamp: times,
             };
-            sender
+            let told = sender
                 .send_message(
                     &recipient,
                     None,
@@ -644,9 +688,25 @@ pub async fn mark_read(client: &mut Client, chat: &ChatId, up_to: u64) -> Result
                     false,
                     false,
                 )
-                .await?;
+                .await
+                .map_err(Error::from);
+            // One person who cannot be told does not keep the rest waiting.
+            if let Err(error) = told
+                && error.problem().is_some()
+            {
+                return Err(error);
+            }
         }
     }
+    client.db.atomically(|c| {
+        for (chat, sender, sent_at) in &unsent {
+            c.execute(
+                "DELETE FROM unsent_reads WHERE chat_id = ?1 AND sender = ?2 AND sent_at = ?3",
+                params![chat, sender, *sent_at as i64],
+            )?;
+        }
+        Ok(())
+    })?;
     Ok(())
 }
 

@@ -256,11 +256,162 @@ async fn d023_only_new_voice_messages_get_a_brief_by_themselves_and_older_ones_a
             voice_id(&pair, now - 50 * SECOND)
         ]
     );
+    // A stopped app goes on with the same ones, until each is made or has failed.
+    assert_eq!(
+        briefs::candidates(pair.db(), now + SECOND, true).unwrap(),
+        ids
+    );
+    briefs::finish_on_device(pair.db(), ids[0], Ok(made())).unwrap();
+    briefs::finish_on_device(pair.db(), ids[1], Err(BriefFailure::ServiceFault)).unwrap();
     assert!(
         briefs::candidates(pair.db(), now + SECOND, true)
             .unwrap()
             .is_empty()
     );
+    // Lack of an answer is for the next time Flim is opened.
+    briefs::finish_on_device(pair.db(), ids[1], Err(BriefFailure::NoAnswer)).unwrap();
+    assert_eq!(
+        briefs::candidates(pair.db(), now + SECOND, true).unwrap(),
+        [ids[1]]
+    );
+}
+
+fn made() -> Brief {
+    Brief {
+        title: "Plans".into(),
+        summary: "See you.".into(),
+        transcript: "x".into(),
+    }
+}
+
+#[tokio::test]
+async fn d023_what_came_before_a_method_was_set_up_is_left_alone_also_if_it_was_marked() {
+    let pair = pair().await;
+    known(&pair);
+    let now = messages::now();
+    let mut data = FlimData::new();
+    data.brief_expected = true;
+    pair.they_send(now - 2 * WITHIN_MS, with(data, voice()));
+    let id = voice_id(&pair, now - 2 * WITHIN_MS);
+    // Nothing came within the minute, and there is nothing here to make one.
+    assert_eq!(briefs::view(pair.db(), id).unwrap().state, BriefState::None);
+    pair.they_send(now - 5 * SECOND, voice());
+    briefs::set_method_in_use(pair.db(), true).unwrap();
+    assert!(briefs::candidates(pair.db(), now, true).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn d023_a_result_for_a_voice_message_deleted_meanwhile_is_thrown_away() {
+    let pair = pair().await;
+    known(&pair);
+    pair.they_send(1_000, voice());
+    let id = voice_id(&pair, 1_000);
+    pair.delete(2_000, 1_000);
+    briefs::finish_on_device(pair.db(), id, Ok(made())).unwrap();
+    hidden_brief(&pair, 3_000, brief_of(1_000, "Too late"));
+    let rows: i64 = pair
+        .db()
+        .run(|c| c.query_row("SELECT COUNT(*) FROM briefs", [], |r| r.get(0)))
+        .unwrap();
+    assert_eq!(rows, 0);
+}
+
+#[tokio::test]
+async fn d023_a_recording_that_is_gone_is_a_failure_and_not_work_that_never_ends() {
+    let pair = pair().await;
+    known(&pair);
+    let id = own_voice(&pair);
+    let folder = pair.directory.path().join("files");
+    std::fs::remove_dir_all(&folder).unwrap();
+    let mut client = crate::client::Client::open(pair.db().clone()).unwrap();
+    let late = messages::now() + 2 * WITHIN_MS;
+    assert!(
+        briefs::make(
+            &mut client,
+            &folder,
+            id,
+            &method("http://127.0.0.1:1"),
+            late
+        )
+        .await
+        .unwrap()
+        .is_some()
+    );
+    assert_eq!(
+        briefs::view(pair.db(), id).unwrap().state,
+        BriefState::Failed
+    );
+}
+
+fn own_id(pair: &Pair, at: u64) -> i64 {
+    let own = pair.own().service_id_string();
+    messages::find(pair.db(), &pair.chat().to_text(), &own, at)
+        .unwrap()
+        .unwrap()
+        .id
+}
+
+/// What another device of the user's sent to this chat.
+fn sent_elsewhere(pair: &Pair, at: u64, message: DataMessage) {
+    use libsignal_service::{
+        content::{Content, ContentBody, SyncMessage, sync_message},
+        proto::sync_message::Sent,
+    };
+    let content = Content {
+        metadata: super::conversation::metadata(pair.own(), at),
+        body: ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::Sent(Sent {
+                destination_service_id: Some(pair.sender_id().service_id_string()),
+                timestamp: Some(at),
+                message: Some(DataMessage {
+                    timestamp: Some(at),
+                    ..message
+                }),
+                ..Sent::default()
+            })),
+            ..SyncMessage::default()
+        }),
+    };
+    crate::receive::apply(pair.db(), &pair.client.account, content).unwrap();
+}
+
+#[tokio::test]
+async fn d023_a_voice_message_from_the_users_other_flim_is_treated_as_received() {
+    let pair = pair().await;
+    known(&pair);
+    let now = messages::now();
+    briefs::set_method_in_use(pair.db(), true).unwrap();
+    briefs::candidates(pair.db(), now - SECOND, true).unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    sent_elsewhere(&pair, now - 5 * SECOND, voice());
+    let id = own_id(&pair, now - 5 * SECOND);
+    // It may get a brief here, but nothing is asked or shared about it.
+    assert_eq!(briefs::candidates(pair.db(), now, true).unwrap(), [id]);
+    briefs::finish_on_device(pair.db(), id, Ok(made())).unwrap();
+    assert!(briefs::question(pair.db(), id, now).unwrap().is_none());
+    // One the other Flim made is attached, and its visible reply is folded in.
+    sent_elsewhere(&pair, now - 4 * SECOND, voice());
+    let mut data = FlimData::new();
+    data.brief = Some(brief_of(now - 4 * SECOND, "From my tablet"));
+    sent_elsewhere(
+        &pair,
+        now - 3 * SECOND,
+        with(
+            data,
+            DataMessage {
+                body: Some("Summary".into()),
+                quote: Some(libsignal_service::proto::data_message::Quote {
+                    id: Some(now - 4 * SECOND),
+                    author_aci: Some(pair.own().service_id_string()),
+                    ..Default::default()
+                }),
+                ..DataMessage::default()
+            },
+        ),
+    );
+    let id = own_id(&pair, now - 4 * SECOND);
+    assert_eq!(briefs::view(pair.db(), id).unwrap().title, "From my tablet");
+    assert_eq!(messages::recent(pair.db(), 10).unwrap().len(), 2);
 }
 
 #[tokio::test]
@@ -366,15 +517,15 @@ async fn d023_the_context_is_the_reply_target_and_five_messages_before_as_text()
 #[tokio::test]
 async fn d023_the_visible_reply_is_cut_and_says_who_made_it_and_is_left_out_when_empty() {
     assert_eq!(
-        briefs::visible_text("Plans", "See you."),
-        Some("Summary by Flim Messenger\n\nPlans\n\nSee you.".into())
+        briefs::visible_text("Yhteenveto", "Plans", "See you."),
+        Some("Yhteenveto\n\nPlans\n\nSee you.".into())
     );
     assert_eq!(
-        briefs::visible_text("", "Only this"),
-        Some("Summary by Flim Messenger\n\nOnly this".into())
+        briefs::visible_text("Yhteenveto", "", "Only this"),
+        Some("Yhteenveto\n\nOnly this".into())
     );
-    assert_eq!(briefs::visible_text("", ""), None);
-    let long = briefs::visible_text(&"a".repeat(60), &"b".repeat(300)).unwrap();
+    assert_eq!(briefs::visible_text("Yhteenveto", "", ""), None);
+    let long = briefs::visible_text("Yhteenveto", &"a".repeat(60), &"b".repeat(300)).unwrap();
     assert_eq!(long.lines().nth(2).unwrap().chars().count(), 40);
     assert_eq!(long.lines().nth(4).unwrap().chars().count(), 170);
 }
@@ -557,7 +708,7 @@ async fn d023_a_method_on_the_phone_gives_its_result_through_the_core() {
     let (path, context) = briefs::start_on_device(&mut client, &folder, id, messages::now())
         .await
         .unwrap();
-    assert!(std::path::Path::new(&path).exists());
+    assert_eq!(std::fs::read(&path).unwrap(), b"sound");
     assert!(context.is_empty());
     assert_eq!(
         briefs::view(pair.db(), id).unwrap().state,

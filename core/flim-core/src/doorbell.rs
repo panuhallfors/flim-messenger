@@ -16,7 +16,9 @@ use sha2::{Digest, Sha256};
 
 use crate::{Error, Result, client::Client, db::Db, messages::ChatId};
 
-const RELAY: &str = "doorbell:relay";
+pub(crate) const RELAY: &str = "doorbell:relay";
+/// The credential of a registration that is to be removed from the relay.
+pub(crate) const LEAVING: &str = "doorbell:leaving";
 const CREDENTIAL: &str = "doorbell:credential";
 const ADDRESS: &str = "doorbell:address";
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -85,6 +87,7 @@ pub fn is_registered(db: &Db) -> Result<bool> {
 /// registration, the tokens that exist are added again (decision 022).
 pub async fn register(client: &mut Client, address: &str, service: PushService) -> Result<()> {
     let db = &client.db;
+    finish_leaving(db).await?;
     let http = http()?;
     let body = serde_json::json!({"push_address": address, "service": service.name()});
     if let Some(credential) = db.get(CREDENTIAL)? {
@@ -131,21 +134,39 @@ pub async fn register(client: &mut Client, address: &str, service: PushService) 
     sync(client).await
 }
 
-/// Takes the registration away from the relay, and forgets it here. Done on
-/// unlinking (decision 009). Nothing is left to do if the relay cannot be
-/// reached: it erases what Apple or Google refuse.
+/// Takes the registration away from the relay, on unlinking here or from
+/// elsewhere (decision 009). If the relay cannot be reached, the credential is
+/// kept for [`finish_leaving`]. The tokens stay, for linking again.
 pub async fn unregister(db: &Db) -> Result<()> {
-    let (Some(credential), Some(path)) = (db.get(CREDENTIAL)?, url(db, "/v1/registrations")?)
-    else {
+    db.atomically(|c| {
+        c.execute(
+            "INSERT OR REPLACE INTO kv (key, value) SELECT ?1, value FROM kv WHERE key = ?2",
+            [LEAVING, CREDENTIAL],
+        )?;
+        c.execute("DELETE FROM kv WHERE key = ?1", [CREDENTIAL])
+    })?;
+    finish_leaving(db).await
+}
+
+/// Removes a registration that could not be removed when the device was
+/// unlinked, if there is one.
+pub async fn finish_leaving(db: &Db) -> Result<()> {
+    let (Some(credential), Some(path)) = (db.get(LEAVING)?, url(db, "/v1/registrations")?) else {
         return Ok(());
     };
     let credential = String::from_utf8_lossy(&credential).into_owned();
-    let _ = http()?.delete(path).bearer_auth(credential).send().await;
+    let Ok(response) = http()?.delete(path).bearer_auth(credential).send().await else {
+        return Ok(());
+    };
+    // 401: the relay does not know it any more.
+    if response.status().is_success() || response.status().as_u16() == 401 {
+        db.run(|c| c.execute("DELETE FROM kv WHERE key = ?1", [LEAVING]))?;
+    }
     Ok(())
 }
 
 /// What the token for a chat is, made if there is none yet. Only if the device
-/// is registered and the chat has been accepted, and not muted for good.
+/// is registered and the chat has been accepted. It follows how the chat is muted.
 pub(crate) fn token_for_sending(db: &Db, chat: &ChatId) -> Result<Option<Vec<u8>>> {
     if !is_registered(db)? || crate::chats::is_request(db, chat)? {
         return Ok(None);
@@ -164,10 +185,14 @@ pub(crate) fn token_for_sending(db: &Db, chat: &ChatId) -> Result<Option<Vec<u8>
         None => {
             let mut token = vec![0_u8; 32];
             rand::rng().fill_bytes(&mut token);
+            // A chat muted for good has its token, but not at the relay.
             db.run(|c| {
                 c.execute(
-                    "INSERT INTO doorbell_tokens (chat_id, token, state, start_at) VALUES (?1, ?2, ?3, 0)",
-                    params![chat.to_text(), token, TO_SET],
+                    "INSERT INTO doorbell_tokens (chat_id, token, state, start_at)
+                     SELECT ?1, ?2, CASE WHEN until = ?5 THEN ?4 ELSE ?3 END,
+                            CASE WHEN until = ?5 THEN 0 ELSE until END
+                     FROM (SELECT COALESCE(MAX(muted_until), 0) AS until FROM chats WHERE id = ?1)",
+                    params![chat.to_text(), token, TO_SET, MUTED, i64::MAX],
                 )
             })?;
             Ok(Some(token))
@@ -252,16 +277,25 @@ pub async fn sync(client: &mut Client) -> Result<()> {
         if !response.status().is_success() {
             continue;
         }
-        db.run(|c| match state {
-            TO_SET => c.execute(
-                "UPDATE doorbell_tokens SET state = ?2 WHERE chat_id = ?1",
-                params![chat, IN_SYNC],
-            ),
-            TO_REMOVE => c.execute("DELETE FROM doorbell_tokens WHERE chat_id = ?1", [chat]),
-            _ => c.execute(
-                "UPDATE doorbell_tokens SET state = ?2 WHERE chat_id = ?1",
-                params![chat, MUTED],
-            ),
+        // Only if it is still what the relay was told: the user may have muted
+        // or blocked the chat meanwhile.
+        db.run(|c| {
+            if state == TO_REMOVE {
+                return c.execute(
+                    "DELETE FROM doorbell_tokens WHERE chat_id = ?1 AND state = ?2",
+                    params![chat, TO_REMOVE],
+                );
+            }
+            c.execute(
+                "UPDATE doorbell_tokens SET state = ?2
+                 WHERE chat_id = ?1 AND state = ?3 AND start_at = ?4",
+                params![
+                    chat,
+                    if state == TO_SET { IN_SYNC } else { MUTED },
+                    state,
+                    start_at
+                ],
+            )
         })?;
     }
     Ok(())
@@ -298,11 +332,31 @@ pub async fn ring(db: &Db, chat: &ChatId) -> Result<()> {
     // In a group the members share one token, and it is rung once for each, as
     // the relay cannot tell which of them was rung.
     for token in tokens {
-        let _ = http
+        let rung = http
             .post(&path)
             .json(&serde_json::json!({ "token": URL_SAFE_NO_PAD.encode(token) }))
             .send()
             .await;
+        // The relay cannot be reached, so the others would only wait for it too.
+        if rung.is_err() {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// Throws away the tokens of the chats that are on the block list now.
+pub(crate) fn forget_blocked(db: &Db) -> Result<()> {
+    let chats: Vec<String> = db.run(|c| {
+        c.prepare("SELECT chat_id FROM doorbell_tokens UNION SELECT chat_id FROM peer_tokens")?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    })?;
+    for chat in chats {
+        let chat = ChatId::parse(&chat)?;
+        if crate::blocking::is_chat_blocked(db, &chat)? {
+            forget(db, &chat)?;
+        }
     }
     Ok(())
 }

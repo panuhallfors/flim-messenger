@@ -194,7 +194,14 @@ async fn d009_a_device_signal_removed_keeps_its_chats_and_can_be_erased() {
         Err(crate::Error::Unlinked)
     ));
 
-    core.delete_everything().unwrap();
+    let files = pair.directory.path().join("files");
+    std::fs::create_dir_all(&files).unwrap();
+    let erasing = core.clone();
+    tokio::task::spawn_blocking(move || erasing.delete_everything())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(!files.exists());
     assert_eq!(core.link_state().unwrap(), LinkState::NotLinked);
     assert!(core.recent_messages(10).unwrap().is_empty());
 }
@@ -302,6 +309,10 @@ async fn d009_a_refusal_that_means_unlinked_is_remembered_and_nothing_else_is() 
     assert_eq!(core.recent_messages(10).unwrap().len(), 1);
 
     // Unlinking in Flim then only erases.
-    core.unlink().unwrap();
+    let unlinking = core.clone();
+    tokio::task::spawn_blocking(move || unlinking.unlink())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(core.link_state().unwrap(), LinkState::NotLinked);
 }

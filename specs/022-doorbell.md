@@ -57,6 +57,7 @@ Check these on real devices or services as soon as the code allows, before build
 - Tests (2026-12-20, pass): `d022_registering_gives_the_relay_only_an_address_and_a_push_service`, `d022_a_chat_gets_its_own_token_only_after_registering_and_accepting`, `d022_someone_who_is_waiting_for_approval_is_given_no_token`, `d022_a_ring_sends_the_other_persons_token_and_nothing_else`, `d022_a_token_in_a_group_is_kept_for_each_member_and_rung_for_each`, `d022_muting_and_unmuting_keep_the_same_token_and_blocking_throws_it_away`, `d022_a_relay_that_forgot_us_is_registered_with_again_and_gets_the_tokens_back`, `d022_a_changed_push_address_is_sent_with_the_credential`, `d022_unlinking_takes_the_registration_away_from_the_relay`. They run against a stand-in relay that writes down what it is asked.
 - Built: registering, tokens for each chat (made only for accepted chats), the token in the hidden field, ringing after Signal has accepted a new message, muting with a start time, removing on block, decline and unlinking, registering again when the relay has forgotten.
 - Not seen: sending a message through Signal followed by a ring (the fake Signal server does not take sends); leaving a group removes its token (waits for decision 014's leaving); mutes that Signal sets (decision 032).
+- After a review (2026-12-20, pass): `d022_a_first_token_for_a_chat_that_is_muted_already_starts_when_the_mute_ends`.
 
 ### ios
 
@@ -81,3 +82,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-14: ios implementing: the first slice, to check the assumptions above
 - 2026-12-20: core and server built
+- 2026-12-20: review fixes in the core

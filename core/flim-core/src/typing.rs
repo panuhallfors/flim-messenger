@@ -47,6 +47,17 @@ pub(crate) fn apply(db: &Db, sender: &ServiceId, message: &TypingMessage, now: u
     Ok(())
 }
 
+/// What a person was typing has arrived.
+pub(crate) fn stopped(db: &Db, chat: &ChatId, sender: &ServiceId) -> Result<()> {
+    db.run(|c| {
+        c.execute(
+            "DELETE FROM typing WHERE chat_id = ?1 AND sender = ?2",
+            params![chat.to_text(), sender.service_id_string()],
+        )
+    })?;
+    Ok(())
+}
+
 /// Who is typing in a chat at `now`.
 pub fn typing_in(db: &Db, chat: &ChatId, now: u64) -> Result<Vec<String>> {
     db.run(|c| {

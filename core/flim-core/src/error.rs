@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use libsignal_service::{
-    provisioning::ProvisioningError, push_service::ServiceError, sender::MessageSenderError,
+    provisioning::ProvisioningError,
+    push_service::ServiceError,
+    sender::{AttachmentUploadError, MessageSenderError},
 };
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -124,9 +126,39 @@ impl Error {
                 },
                 _ => Problem::Unreachable,
             }),
+            // Only what is about the connection: a refusal of one message must
+            // not hold up the others.
+            Self::Send(error) => match error.as_ref() {
+                MessageSenderError::ServiceError(error)
+                | MessageSenderError::AttachmentUploadError(AttachmentUploadError::ServiceError(
+                    error,
+                )) => while_sending(error),
+                MessageSenderError::AttachmentUploadError(AttachmentUploadError::IoError(_)) => {
+                    Some(Problem::Unreachable)
+                }
+                _ => None,
+            },
             Self::Network(_) | Self::Io(_) => Some(Problem::Unreachable),
             _ => None,
         }
+    }
+}
+
+fn while_sending(error: &ServiceError) -> Option<Problem> {
+    match error {
+        ServiceError::Unauthorized => Some(Problem::Unlinked),
+        ServiceError::UnhandledResponseCode { status, .. } => match status.as_u16() {
+            401 | 499 | 500.. => Some(from_status(status.as_u16())),
+            _ => None,
+        },
+        ServiceError::Timeout { .. }
+        | ServiceError::SendError { .. }
+        | ServiceError::IO(_)
+        | ServiceError::Http(_)
+        | ServiceError::WsError(_)
+        | ServiceError::WsClosing { .. }
+        | ServiceError::RateLimitExceeded { .. } => Some(Problem::Unreachable),
+        _ => None,
     }
 }
 

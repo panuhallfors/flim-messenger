@@ -59,6 +59,7 @@ Check these on real devices or services as soon as the code allows, before build
 - Built: the `briefs` table, the hidden-field parts (marked voice message, "no brief", the brief itself), belief only from the sender of the voice message, folding of the visible reply, the one-minute rules counted from Signal's server time, the context, the question and its answer, sharing, and removal with the voice message.
 - Not built: deleting a voice message for everyone does not yet delete the visible reply or the hidden message that the user sent for it (the received side drops the brief, as tested). Settings for the length of the wait and the app's own screens are the app's.
 - Not run live: sending the hidden message and the visible reply (the fake server does not take sends), and how the reply looks in the official apps (prove early, above). The app calls `brief_candidates` when Flim opens and `make_brief` or `brief_start_on_device` one at a time.
+- After a review (2026-12-20, pass): `d023_what_came_before_a_method_was_set_up_is_left_alone_also_if_it_was_marked`, `d023_a_result_for_a_voice_message_deleted_meanwhile_is_thrown_away`, `d023_a_recording_that_is_gone_is_a_failure_and_not_work_that_never_ends`, `d023_a_voice_message_from_the_users_other_flim_is_treated_as_received`. The app gives the first line of the visible reply in its language (`brief_heading`). Sharing again within the minute and deleting the visible reply with its voice message are built but not tested: the fake Signal server takes no sends.
 
 ### ios
 
@@ -75,3 +76,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: new voice messages get summaries when Flim opens, others on request
 - 2026-12-13: accepted
 - 2026-12-20: core built
+- 2026-12-20: review fixes in the core

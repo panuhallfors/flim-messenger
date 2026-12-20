@@ -35,12 +35,12 @@ fn contains(db: &Db, chat: &ChatId) -> Result<bool> {
     })?)
 }
 
-/// Whether a message is dropped: a blocked sender, or a blocked group.
 /// Whether a chat itself is on the list.
 pub(crate) fn is_chat_blocked(db: &Db, chat: &ChatId) -> Result<bool> {
     contains(db, chat)
 }
 
+/// Whether a message is dropped: a blocked sender, or a blocked group.
 pub fn is_blocked(db: &Db, sender: ServiceId, chat: &ChatId) -> Result<bool> {
     Ok(contains(db, &ChatId::Contact(sender))? || contains(db, chat)?)
 }
@@ -70,7 +70,7 @@ pub(crate) fn replace(db: &Db, blocked: &sync_message::Blocked) -> Result<()> {
         Ok(())
     })?;
     db.set(SYNCED, &[1])?;
-    Ok(())
+    crate::doorbell::forget_blocked(db)
 }
 
 /// The whole list, as Signal's sync message carries it.

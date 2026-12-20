@@ -175,11 +175,15 @@ impl Db {
         Ok(())
     }
 
-    /// Empties every table, for unlinking and for a fresh link.
+    /// Empties every table, for unlinking and for a fresh link. Only what is
+    /// needed to leave the relay stays, until that has been done (decision 009).
     pub fn erase(&self) -> Result<()> {
         self.atomically(|c| {
+            c.execute(
+                "DELETE FROM kv WHERE key NOT IN (?1, ?2)",
+                [crate::doorbell::RELAY, crate::doorbell::LEAVING],
+            )?;
             for table in [
-                "kv",
                 "sessions",
                 "identities",
                 "pre_keys",
@@ -191,6 +195,7 @@ impl Db {
                 "messages",
                 "reactions",
                 "waiting_changes",
+                "unsent_reads",
                 "drafts",
                 "verified",
                 "contacts",

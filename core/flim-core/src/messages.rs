@@ -265,14 +265,16 @@ pub fn sending(db: &Db) -> Result<Vec<StoredMessage>> {
     })?)
 }
 
-/// Records how far a message of the user's has got. `timer` is what was sent.
+/// Records how far a message of the user's has got. `timer` is what was sent,
+/// and it runs from when Signal accepted the message: one that is waiting or
+/// was not sent does not disappear.
 pub fn set_state(db: &Db, id: i64, state: MessageState, timer: u32) -> Result<()> {
     db.run(|c| {
         c.execute(
             "UPDATE messages SET state = ?1, expires_in = ?2,
-             expire_start = CASE WHEN ?2 > 0 THEN COALESCE(expire_start, sent_at) END
+             expire_start = CASE WHEN ?2 > 0 AND ?1 = 1 THEN ?4 END
              WHERE id = ?3 AND state = 0",
-            params![state as u8, timer, id],
+            params![state as u8, timer, id, now() as i64],
         )
     })?;
     Ok(())
@@ -391,7 +393,7 @@ pub fn saw_flim_user(db: &Db, id: &ServiceId, at: u64) -> Result<()> {
     db.run(|c| {
         c.execute(
             "INSERT INTO flim_peers (service_id, last_seen) VALUES (?1, ?2)
-             ON CONFLICT (service_id) DO UPDATE SET last_seen = ?2",
+             ON CONFLICT (service_id) DO UPDATE SET last_seen = MAX(last_seen, ?2)",
             params![id.service_id_string(), at as i64],
         )
     })?;
@@ -412,6 +414,9 @@ pub fn flim_user_seen(db: &Db, id: &ServiceId) -> Result<Option<u64>> {
     })?)
 }
 
+/// How old a brief may be that has no voice message: one may come first.
+const BRIEF_ALONE_MS: u64 = 24 * 60 * 60 * 1000;
+
 /// Removes the messages whose time has come, and returns how many went
 /// (decision 009). Whatever hangs on a message (media, transcript, summary,
 /// search entry) goes with it, through its foreign key. `now` is in
@@ -426,6 +431,13 @@ pub fn expire(db: &Db, now: u64) -> Result<usize> {
                  AND m.sent_at = reactions.target_sent_at AND m.{DUE})"
             ),
             [now as i64],
+        )?;
+        // A brief that came for a voice message that was already gone.
+        c.execute(
+            "DELETE FROM briefs WHERE sent_at < ?1 AND NOT EXISTS (SELECT 1 FROM messages m
+             WHERE m.chat_id = briefs.chat_id AND m.sender = briefs.sender
+             AND m.sent_at = briefs.sent_at)",
+            [now.saturating_sub(BRIEF_ALONE_MS) as i64],
         )?;
         c.execute(&format!("DELETE FROM messages WHERE {DUE}"), [now as i64])
     })?)

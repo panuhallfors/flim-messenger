@@ -200,6 +200,32 @@ async fn d020_a_reaction_to_the_users_own_message_notifies_if_turned_on_and_only
     )
     .unwrap();
     assert!(notify::due(pair.db(), now, None).unwrap().is_empty());
+    // Nor is the user's own, from another device.
+    crate::conversation::react(
+        pair.db(),
+        &pair.chat(),
+        &pair.own().service_id_string(),
+        &pair.own().service_id_string(),
+        mine.sent_at,
+        Some("👍"),
+        now,
+    )
+    .unwrap();
+    assert!(notify::due(pair.db(), now, None).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn d020_a_message_that_comes_after_an_expired_one_still_notifies() {
+    let pair = pair().await;
+    known(&pair);
+    let now = messages::now();
+    let first = text(&pair, now - 3_000, "gone");
+    assert_eq!(notify::due(pair.db(), now, None).unwrap().len(), 1);
+    pair.db()
+        .run(|c| c.execute("DELETE FROM messages WHERE id = ?1", [first]))
+        .unwrap();
+    text(&pair, now - 2_000, "new");
+    assert_eq!(notify::due(pair.db(), now, None).unwrap().len(), 1);
 }
 
 #[tokio::test]
@@ -213,4 +239,8 @@ async fn d020_a_missed_call_notifies_once_and_one_answered_elsewhere_does_not() 
     assert_eq!(due[0].kind, NoticeKind::MissedCall);
     calls::settle(pair.db(), now).unwrap();
     assert!(notify::due(pair.db(), now, None).unwrap().is_empty());
+    // Seen in the chat: the notice goes.
+    assert!(notify::withdrawn(pair.db()).unwrap().is_empty());
+    messages::mark_read(pair.db(), &pair.chat(), now, now).unwrap();
+    assert_eq!(notify::withdrawn(pair.db()).unwrap(), [due[0].key.clone()]);
 }

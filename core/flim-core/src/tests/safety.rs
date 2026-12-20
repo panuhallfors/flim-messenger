@@ -110,6 +110,7 @@ fn swapped(code: &[u8]) -> Vec<u8> {
 #[tokio::test]
 async fn d015_a_changed_number_is_a_line_and_withdraws_the_mark() {
     let pair = pair().await;
+    crate::chats::accepted(pair.db(), &pair.chat()).unwrap();
     known(&pair).await;
     safety::set_verified(pair.db(), &pair.chat(), true).unwrap();
     assert!(safety::is_verified(pair.db(), &pair.chat()).unwrap());
@@ -142,6 +143,12 @@ async fn d015_a_message_to_a_person_whose_verified_number_changed_waits_for_a_co
 async fn d015_a_person_who_was_never_verified_needs_no_confirmation() {
     let pair = pair().await;
     known(&pair).await;
+    known(&pair).await;
+    // Someone there is no chat with, such as a member of a group: no line, and
+    // no chat that would look like a message request.
+    assert!(events(&pair).is_empty());
+    assert!(!crate::chats::has_requests(pair.db()).unwrap());
+    crate::chats::accepted(pair.db(), &pair.chat()).unwrap();
     known(&pair).await;
     assert!(!safety::needs_confirmation(pair.db(), &pair.chat()).unwrap());
     assert!(!events(&pair).is_empty());

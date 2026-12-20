@@ -41,6 +41,7 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - Tests (2026-12-20, pass): `d016_files_that_arrive_are_listed_and_wait_to_be_fetched`, `d016_what_is_fetched_by_itself_depends_on_the_network`, `d016_nothing_is_fetched_for_a_request_that_was_not_accepted`, `d016_a_photo_is_made_clean_before_it_is_kept_for_sending`, `d016_a_photo_loses_where_it_was_taken_and_keeps_which_way_up_it_is`, `d016_text_and_time_in_other_picture_formats_go_too`, `d016_what_cannot_be_made_clean_is_refused_and_nothing_is_kept`, `d016_everything_shared_in_a_chat_is_found_by_kind_without_view_once_and_voice`, `d016_the_files_of_a_message_that_is_gone_are_removed_from_the_phone`, `d016_view_once_is_for_one_photo_or_video_and_a_voice_message_for_one_recording`, and the view-once tests in `tests/media.rs`.
 - Built: attachments as a list on a message, fetching (not before a request is accepted), writing several files, metadata stripped for JPEG, PNG and WebP, view-once, the shared-media view, files removed with their message.
 - Not built, so the component stays `implementing`: contacts, locations and polls as messages. Waiting for the app: camera and picking, thumbnails and the grid, cleaning of HEIC and video (the core refuses what it cannot clean), full-screen viewing. Waiting for live Signal: real uploads and downloads in both directions with the official apps. Files over 64 MB need streaming and are refused.
+- After a review (2026-12-20, pass): `d016_details_after_the_start_of_the_picture_go_too`.
 
 ### ios
 
@@ -55,3 +56,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-20: core started: attachments, media cleaning, view-once, shared media
+- 2026-12-20: review fixes in the core

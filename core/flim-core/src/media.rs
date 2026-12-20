@@ -101,7 +101,12 @@ fn strip_jpeg(bytes: &[u8]) -> Result<Vec<u8>> {
     let mut orientation = None;
     // Where the orientation goes: after the JFIF segment, or at the start.
     let mut insert_at = 2;
+    let mut scanned = false;
     loop {
+        // A picture that was cut short is shown as far as it goes.
+        if scanned && at >= bytes.len() {
+            break;
+        }
         // Padding between segments.
         while bytes.get(at) == Some(&0xFF) && bytes.get(at + 1) == Some(&0xFF) {
             at += 1;
@@ -111,14 +116,9 @@ fn strip_jpeg(bytes: &[u8]) -> Result<Vec<u8>> {
         }
         let marker = *bytes.get(at + 1).ok_or_else(bad)?;
         match marker {
-            // The picture itself follows, to the end.
-            0xDA => {
-                if let Some(orientation) = orientation.filter(|orientation| *orientation != 1) {
-                    out.splice(insert_at..insert_at, orientation_segment(orientation));
-                }
-                out.extend_from_slice(&bytes[at..]);
-                return Ok(out);
-            }
+            // The end. What some cameras put after it, such as a second picture
+            // with details of its own, is left out.
+            0xD9 if scanned => break,
             0xD9 => return Err(bad()),
             // Markers without a length.
             0x01 | 0xD0..=0xD7 => {
@@ -156,9 +156,26 @@ fn strip_jpeg(bytes: &[u8]) -> Result<Vec<u8>> {
                     }
                 }
                 at = end;
+                // The picture itself, up to the next marker. There may be more
+                // than one part, with other segments in between.
+                if marker == 0xDA {
+                    let next = (at..bytes.len()).find(|&i| {
+                        bytes[i] == 0xFF
+                            && !matches!(bytes.get(i + 1), None | Some(0x00 | 0xD0..=0xD7 | 0xFF))
+                    });
+                    let until = next.unwrap_or(bytes.len());
+                    out.extend_from_slice(&bytes[at..until]);
+                    at = until;
+                    scanned = true;
+                }
             }
         }
     }
+    out.extend([0xFF, 0xD9]);
+    if let Some(orientation) = orientation.filter(|orientation| *orientation != 1) {
+        out.splice(insert_at..insert_at, orientation_segment(orientation));
+    }
+    Ok(out)
 }
 
 fn strip_png(bytes: &[u8]) -> Result<Vec<u8>> {
@@ -180,15 +197,22 @@ fn strip_png(bytes: &[u8]) -> Result<Vec<u8>> {
         ) {
             out.extend_from_slice(chunk);
         }
+        // Anything after the picture is left out.
+        if &header[4..8] == b"IEND" {
+            return Ok(out);
+        }
         at = end;
     }
-    Ok(out)
+    Err(bad())
 }
 
 fn strip_webp(bytes: &[u8]) -> Result<Vec<u8>> {
     if bytes.get(..4) != Some(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
         return Err(bad());
     }
+    // Anything after the picture is left out.
+    let size = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
+    let bytes = bytes.get(..size.saturating_add(8)).unwrap_or(bytes);
     let mut body = b"WEBP".to_vec();
     let mut at = 12;
     while at < bytes.len() {

@@ -347,7 +347,12 @@ async fn d012_the_timer_of_a_chat_is_kept_in_the_messages_written_in_it() {
     );
     let message = pair.written("soon gone");
     assert_eq!(message.expires_in, 3_600);
-    assert_eq!(message.expire_start, Some(message.sent_at));
+    // It runs from when it is sent (decision 009), not while it waits.
+    assert_eq!(message.expire_start, None);
+    messages::expire(pair.db(), message.sent_at + 2 * 3_600_000).unwrap();
+    messages::set_state(pair.db(), message.id, MessageState::Sent, 3_600).unwrap();
+    let sent = messages::get(pair.db(), message.id).unwrap().unwrap();
+    assert!(sent.expire_start.is_some());
     // The change is a quiet line, once, and no message.
     let events: Vec<_> = messages::recent(pair.db(), 10)
         .unwrap()
@@ -679,4 +684,60 @@ async fn d013_what_was_kept_is_read_again_once_after_each_new_version() {
     // The same version does not look again.
     keep(env!("CARGO_PKG_VERSION").as_bytes());
     assert_eq!(conversation::reread_after_update(pair.db()).unwrap(), 0);
+}
+
+#[tokio::test]
+async fn d012_a_message_deleted_for_everyone_takes_its_files_and_preview_with_it() {
+    let pair = pair().await;
+    pair.they_send(
+        1_000,
+        DataMessage {
+            attachments: vec![super::media::pointer("image/jpeg", 0)],
+            ..DataMessage::default()
+        },
+    );
+    pair.delete(2_000, 1_000);
+    let left: i64 = pair
+        .db()
+        .run(|c| c.query_row("SELECT COUNT(*) FROM attachments", [], |r| r.get(0)))
+        .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[tokio::test]
+async fn d015_an_edit_from_someone_blocked_changes_nothing() {
+    let pair = pair().await;
+    pair.they_write(1_000, "before");
+    crate::blocking::add_locally(pair.db(), &pair.chat()).unwrap();
+    pair.edit(2_000, 1_000, "after");
+    assert_eq!(pair.stored(1_000).body, "before");
+}
+
+#[test]
+fn d012_a_lost_connection_while_sending_is_not_a_failed_message() {
+    use libsignal_service::{push_service::ServiceError, sender::MessageSenderError};
+    let problem =
+        |error: ServiceError| crate::Error::from(MessageSenderError::ServiceError(error)).problem();
+    assert_eq!(
+        problem(ServiceError::WsClosing { reason: "gone" }),
+        Some(crate::Problem::Unreachable)
+    );
+    assert_eq!(
+        problem(ServiceError::Unauthorized),
+        Some(crate::Problem::Unlinked)
+    );
+    // A refusal of this message is final, and does not hold up the others.
+    assert_eq!(problem(ServiceError::NotFoundError), None);
+}
+
+#[tokio::test]
+async fn d012_what_was_read_without_a_connection_is_kept_to_be_told_later() {
+    let pair = pair().await;
+    pair.they_write(1_000, "hello");
+    send::note_read(pair.db(), &pair.chat(), 1_000).unwrap();
+    let waiting: i64 = pair
+        .db()
+        .run(|c| c.query_row("SELECT COUNT(*) FROM unsent_reads", [], |r| r.get(0)))
+        .unwrap();
+    assert_eq!(waiting, 1);
 }

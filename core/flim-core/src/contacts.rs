@@ -120,12 +120,17 @@ pub async fn import_waiting(client: &mut Client) -> Result<bool> {
     };
     let pointer = AttachmentPointer::decode(bytes.as_slice())
         .map_err(|_| crate::Error::Invalid("contacts"))?;
-    let file = attachments::download(client, &pointer).await?;
-    replace(&client.db, &parse(&file)?)?;
+    let read = match attachments::download(client, &pointer).await {
+        Ok(file) => parse(&file),
+        Err(error) if attachments::is_final(&error) => Err(error),
+        Err(error) => return Err(error),
+    };
+    let result = read.and_then(|contacts| replace(&client.db, &contacts));
+    // Also when it could not be read: it would not read better the next time.
     client
         .db
         .run(|c| c.execute("DELETE FROM kv WHERE key = 'contacts_file'", []))?;
-    Ok(true)
+    result.map(|_| true)
 }
 
 /// Asks the main device for the contacts. They arrive with a later fetch.

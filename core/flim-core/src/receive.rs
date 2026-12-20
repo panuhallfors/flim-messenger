@@ -174,36 +174,15 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
             if blocking::is_blocked(db, sender, &chat)? {
                 return Ok(Outcome::Nothing);
             }
+            crate::typing::stopped(db, &chat, &sender)?;
             if sender != own
                 && let Some(data) = message.flim_data.as_deref().and_then(FlimData::read)
             {
                 let first = messages::flim_user_seen(db, &sender)?.is_none();
                 messages::saw_flim_user(db, &sender, sent_at)?;
                 crate::automatic::arrived(db, &chat, &data, first, messages::now())?;
-                let who = sender.service_id_string();
-                if data.brief_expected {
-                    crate::briefs::expect(db, &chat, &who, sent_at, server_at, messages::now())?;
-                }
-                if let Some(none) = &data.no_brief {
-                    crate::briefs::none_coming(db, &chat, &who, none.target)?;
-                }
-                if let Some(brief) = &data.brief {
-                    // Believed only from the person whose voice message it is: a
-                    // visible reply must be to their own, and a hidden one has
-                    // nothing else in it.
-                    let hidden = message.body.as_deref().is_none_or(str::is_empty)
-                        && message.attachments.is_empty();
-                    let reply_to_own = message.quote.as_ref().is_some_and(|quote| {
-                        quote.id == Some(brief.target)
-                            && quote.author_aci.as_deref() == Some(who.as_str())
-                    });
-                    if hidden || reply_to_own {
-                        crate::briefs::from_sender(db, &chat, &who, brief)?;
-                    }
-                    // Folded into the voice message: no row of its own, no unread, no notice.
-                    if reply_to_own && !hidden {
-                        return Ok(Outcome::Nothing);
-                    }
+                if apply_brief(db, &chat, &sender, sent_at, server_at, &message, &data)? {
+                    return Ok(Outcome::Nothing);
                 }
                 if let Some(token) = data.doorbell_token.as_deref() {
                     crate::doorbell::remember(db, &chat, &sender.service_id_string(), token)?;
@@ -235,6 +214,9 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
                 return Ok(Outcome::Nothing);
             };
             let chat = group_of(&message).unwrap_or(ChatId::Contact(sender));
+            if blocking::is_blocked(db, sender, &chat)? {
+                return Ok(Outcome::Nothing);
+            }
             conversation::apply_edit(db, &chat, &sender, target, &message)?;
             Ok(Outcome::Nothing)
         }
@@ -278,6 +260,12 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
                 return Ok(Outcome::Nothing);
             };
             let sent_at = message.timestamp.unwrap_or(sent_at);
+            // Another Flim of the user's made it (decisions 021 and 023).
+            if let Some(data) = message.flim_data.as_deref().and_then(FlimData::read)
+                && apply_brief(db, &chat, &own, sent_at, server_at, &message, &data)?
+            {
+                return Ok(Outcome::Nothing);
+            }
             // Sent by the user on another device, so it is not news.
             conversation::apply_data(
                 db,
@@ -361,6 +349,41 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
         }
         _ => Ok(Outcome::Nothing),
     }
+}
+
+/// What a message says about the brief of a voice message by the same person.
+/// Returns whether the message is a visible summary, which is folded into the
+/// voice message: no row of its own, no unread, no notice.
+fn apply_brief(
+    db: &Db,
+    chat: &ChatId,
+    sender: &ServiceId,
+    sent_at: u64,
+    server_at: u64,
+    message: &DataMessage,
+    data: &FlimData,
+) -> Result<bool> {
+    let who = sender.service_id_string();
+    if data.brief_expected {
+        crate::briefs::expect(db, chat, &who, sent_at, server_at, messages::now())?;
+    }
+    if let Some(none) = &data.no_brief {
+        crate::briefs::none_coming(db, chat, &who, none.target)?;
+    }
+    let Some(brief) = &data.brief else {
+        return Ok(false);
+    };
+    // Believed only from the person whose voice message it is: a visible reply
+    // must be to their own, and a hidden one has nothing else in it.
+    let hidden =
+        message.body.as_deref().is_none_or(str::is_empty) && message.attachments.is_empty();
+    let reply_to_own = message.quote.as_ref().is_some_and(|quote| {
+        quote.id == Some(brief.target) && quote.author_aci.as_deref() == Some(who.as_str())
+    });
+    if hidden || reply_to_own {
+        crate::briefs::from_sender(db, chat, &who, brief)?;
+    }
+    Ok(reply_to_own && !hidden)
 }
 
 fn group_of(message: &DataMessage) -> Option<ChatId> {

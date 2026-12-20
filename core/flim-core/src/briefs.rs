@@ -6,7 +6,10 @@
 //! shared with whom and when. How speech becomes text is the method's work
 //! (decisions 025 to 027); the core owns the rules, the timing and the limits.
 
-use std::path::Path;
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
 
 use flim_brief::{Audio, Brief, ContextItem, Failure, SUMMARY_MAX, TITLE_MAX, cut};
 use libsignal_protocol::ServiceId;
@@ -204,6 +207,8 @@ pub fn view(db: &Db, message_id: i64) -> Result<BriefView> {
         return Ok(none);
     };
     let state = match row.state {
+        // Only for the minute it may take: after that nothing is on its way.
+        EXPECTED if messages::now() >= row.server_at + WITHIN_MS => BriefState::None,
         EXPECTED => BriefState::Expected,
         WORKING => BriefState::Working,
         READY => BriefState::Ready,
@@ -280,6 +285,9 @@ pub(crate) fn from_sender(db: &Db, chat: &ChatId, sender: &str, brief: &BriefDat
     )
 }
 
+/// Keeps a result, unless there is one already or the voice message has been
+/// deleted. The sender's may come before its voice message; one made here is
+/// for a message that has to be there still.
 fn store(
     db: &Db,
     chat: &str,
@@ -292,7 +300,9 @@ fn store(
     db.run(|c| {
         c.execute(
             "INSERT INTO briefs (chat_id, sender, sent_at, state, title, summary, transcript, made_here)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+             WHERE COALESCE((SELECT NOT deleted FROM messages
+                             WHERE chat_id = ?1 AND sender = ?2 AND sent_at = ?3), NOT ?8)
              ON CONFLICT (chat_id, sender, sent_at) DO UPDATE SET
                state = ?4, title = ?5, summary = ?6, transcript = ?7, made_here = ?8, failure = NULL
              WHERE briefs.state != ?4",
@@ -466,20 +476,42 @@ pub async fn start_on_device(
 ) -> Result<(String, Vec<ContextItem>)> {
     let message = voice_message(&client.db, message_id)?;
     begin(&client.db, &message, now)?;
-    let audio = ensure_audio(client, files, &message).await?;
-    Ok((
-        audio.0.to_string_lossy().into_owned(),
-        context(&client.db, message_id)?,
-    ))
+    let copy = ensure_audio(client, files, &message)
+        .await
+        .and_then(|(file, _)| {
+            attachments::open_copy(&client.db, files, file)?.ok_or(Error::Invalid("no audio"))
+        });
+    match copy {
+        Ok(path) => Ok((
+            path.to_string_lossy().into_owned(),
+            context(&client.db, message_id)?,
+        )),
+        Err(error) => {
+            fail(&client.db, &message, no_audio(&error))?;
+            Err(error)
+        }
+    }
 }
 
-/// The result of a method on the phone itself, or why it failed.
+/// Why there is no brief when the recording itself could not be had.
+fn no_audio(error: &Error) -> BriefFailure {
+    if attachments::is_final(error) {
+        BriefFailure::General
+    } else {
+        BriefFailure::NoAnswer
+    }
+}
+
+/// The result of a method, or why it failed. It is gone with the voice message
+/// if that was deleted or expired meanwhile.
 pub fn finish_on_device(
     db: &Db,
     message_id: i64,
     result: std::result::Result<Brief, BriefFailure>,
 ) -> Result<()> {
-    let message = voice_message(db, message_id)?;
+    let Some(message) = messages::get(db, message_id)? else {
+        return Ok(());
+    };
     match result {
         Ok(brief) => store(
             db,
@@ -499,11 +531,13 @@ fn voice_message(db: &Db, message_id: i64) -> Result<StoredMessage> {
         .ok_or(Error::Invalid("not a voice message"))
 }
 
+/// Fetches the recording if it is not on the phone yet. Returns which file it
+/// is, and its type.
 async fn ensure_audio(
     client: &mut Client,
     files: &Path,
     message: &StoredMessage,
-) -> Result<(std::path::PathBuf, String)> {
+) -> Result<(i64, String)> {
     let file = message
         .attachments
         .iter()
@@ -512,9 +546,7 @@ async fn ensure_audio(
     if file.state != AttachmentState::Present {
         attachments::fetch(client, files, file.id).await?;
     }
-    let path =
-        attachments::path_of(&client.db, files, file.id)?.ok_or(Error::Invalid("no audio"))?;
-    Ok((path, file.content_type.clone()))
+    Ok((file.id, file.content_type.clone()))
 }
 
 /// Makes a brief for a voice message with a method that runs on a server, and
@@ -539,35 +571,62 @@ pub async fn make(
     {
         return Ok(None);
     }
+    let started = Instant::now();
     begin(&client.db, &message, now)?;
-    let (path, content_type) = ensure_audio(client, files, &message).await?;
-    let audio = Audio {
-        bytes: std::fs::read(path)?,
-        content_type,
-    };
-    let context = context(&client.db, message_id)?;
-    let result = run(method, &audio, context).await;
-    match result {
-        Ok(brief) => {
-            store(
-                &client.db,
-                &message.chat_id,
-                &message.sender,
-                message.sent_at,
-                &brief,
-                true,
-            )?;
-            if message.outgoing {
-                let _ = share(client, message_id, now).await;
-            }
-            Ok(None)
+    let audio = ensure_audio(client, files, &message)
+        .await
+        .and_then(|(file, content_type)| {
+            Ok(Audio {
+                bytes: attachments::contents(&client.db, files, file)?
+                    .ok_or(Error::Invalid("no audio"))?,
+                content_type,
+            })
+        });
+    let result = match audio {
+        Ok(audio) => {
+            let context = context(&client.db, message_id)?;
+            run(method, &audio, context).await.map_err(Into::into)
         }
-        Err(failure) => {
-            fail(&client.db, &message, failure.into())?;
-            if message.outgoing && now.saturating_sub(message.sent_at) <= WITHIN_MS {
-                let _ = send_no_brief(client, &message).await;
+        Err(error) => Err(no_audio(&error)),
+    };
+    let failure = result.as_ref().err().copied();
+    finish_on_device(&client.db, message_id, result)?;
+    // Making it takes time, and the minute counts from the sending.
+    let _ = announce(client, message_id, now + elapsed(started)).await;
+    Ok(failure)
+}
+
+fn elapsed(since: Instant) -> u64 {
+    u64::try_from(since.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+/// How long to wait before sharing the same result again.
+const SHARE_AGAIN: Duration = Duration::from_secs(5);
+
+/// Tells the others how it went with a voice message sent from this phone,
+/// within the minute: the brief, or that none is coming. What does not get
+/// through for lack of a connection is sent again until the minute is over.
+pub async fn announce(client: &mut Client, message_id: i64, now: u64) -> Result<()> {
+    let Some(message) = messages::get(&client.db, message_id)? else {
+        return Ok(());
+    };
+    if !is_voice(&message) || !attachments::sent_from_here(&client.db, message_id)? {
+        return Ok(());
+    }
+    let started = Instant::now();
+    loop {
+        let at = now + elapsed(started);
+        let sent = match view(&client.db, message_id)?.state {
+            _ if at.saturating_sub(message.sent_at) > WITHIN_MS => return Ok(()),
+            BriefState::Ready => share(client, message_id, at).await,
+            BriefState::Failed => send_no_brief(client, &message).await,
+            _ => return Ok(()),
+        };
+        match sent {
+            Err(error) if error.problem() == Some(crate::Problem::Unreachable) => {
+                tokio::time::sleep(SHARE_AGAIN).await;
             }
-            Ok(Some(failure.into()))
+            other => return other,
         }
     }
 }
@@ -611,7 +670,7 @@ async fn run(
                 audio,
                 &flim_brief::wire::BriefRequest {
                     context: context.to_vec(),
-                    duration_seconds: None,
+                    duration_seconds: flim_brief::audio_seconds(&audio.bytes),
                 },
             )
             .await
@@ -635,13 +694,22 @@ pub async fn check_method(
 
 // ---- when to make one ----
 
-/// The received voice messages that should get a brief now, newest first, one
-/// at a time (decision 023): new since Flim was last looked at, at most a
-/// month old, from an accepted chat, and not waiting for the sender's version.
-/// What this lists is considered, so that it is never listed again: those that
-/// were in Flim before a method was set up are left alone. With no method in
-/// use nothing is listed, but the messages are still considered.
+/// The voice messages that should get a brief now, newest first, one at a time
+/// (decision 023): new since Flim was last looked at, at most a month old, from
+/// an accepted chat, and not waiting for the sender's version. One stays on the
+/// list until it has been made or has failed, so that a stopped app goes on
+/// with the same ones; what failed for lack of an answer or an allowance is
+/// tried again, so the caller stops at such a failure until Flim is opened the
+/// next time. With no method in use nothing is listed, and what there is by
+/// then is left alone by a method set up later.
 pub fn candidates(db: &Db, now: u64, method_in_use: bool) -> Result<Vec<i64>> {
+    const VOICE: &str =
+        "EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND a.flags & 1)";
+    const MADE_HERE: &str =
+        "EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND a.made_here)";
+    let month_ago = now.saturating_sub(MONTH) as i64;
+    let minute_ago = now.saturating_sub(WITHIN_MS) as i64;
+    let transaction = db.transaction()?;
     let since: u64 = db
         .get("briefs:considered_until")?
         .and_then(|bytes| bytes.try_into().ok().map(u64::from_le_bytes))
@@ -660,45 +728,56 @@ pub fn candidates(db: &Db, now: u64, method_in_use: bool) -> Result<Vec<i64>> {
         "briefs:considered_until",
         &since.max(newest as u64).to_le_bytes(),
     )?;
-    // What was waiting for the sender's version and is still not due.
-    let rows: Vec<(i64, String, String, u64, u64)> = db.run(|c| {
-        c.prepare(
-            "SELECT m.id, m.chat_id, m.sender, m.sent_at, m.received_at FROM messages m
-             JOIN chats ON chats.id = m.chat_id AND chats.accepted
-             WHERE NOT m.outgoing AND NOT m.deleted AND m.kind = 0
-               AND EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id AND a.flags & 1)
-               AND (m.received_at > ?1 OR EXISTS (
-                     SELECT 1 FROM briefs b WHERE b.chat_id = m.chat_id AND b.sender = m.sender
-                     AND b.sent_at = m.sent_at AND b.state IN (0, 1, 2)))
-             ORDER BY m.sent_at DESC",
-        )?
-        .query_map([since as i64], |r| {
-            Ok((
-                r.get(0)?,
-                r.get(1)?,
-                r.get(2)?,
-                r.get::<_, i64>(3)? as u64,
-                r.get::<_, i64>(4)? as u64,
-            ))
-        })?
-        .collect()
-    })?;
     if !method_in_use {
+        db.run(|c| {
+            c.execute(
+                "DELETE FROM briefs WHERE state IN (?1, ?2) OR (state = ?3 AND server_at <= ?4)",
+                params![NONE_COMING, WORKING, EXPECTED, minute_ago],
+            )
+        })?;
+        transaction.commit()?;
         return Ok(Vec::new());
     }
-    let mut out = Vec::new();
-    for (id, chat, sender, sent_at, _received) in rows {
-        if now.saturating_sub(sent_at) > MONTH {
-            continue;
-        }
-        match row(db, &chat, &sender, sent_at)? {
-            Some(r) if matches!(r.state, READY | FAILED) => continue,
-            // Waiting for the sender's version, counted from Signal's server.
-            Some(r) if r.state == EXPECTED && now < r.server_at + WITHIN_MS => continue,
-            _ => out.push(id),
-        }
-    }
-    Ok(out)
+    let listed = db.run(|c| {
+        // New ones without the sender's mark are to be made, like those whose
+        // sender says that none is coming.
+        c.execute(
+            &format!(
+                "INSERT OR IGNORE INTO briefs (chat_id, sender, sent_at, state, seen_at)
+                 SELECT m.chat_id, m.sender, m.sent_at, ?1, ?2 FROM messages m
+                 JOIN chats ON chats.id = m.chat_id AND chats.accepted
+                 WHERE m.received_at > ?3 AND m.sent_at >= ?4 AND NOT m.deleted AND m.kind = 0
+                   AND {VOICE} AND NOT {MADE_HERE}"
+            ),
+            params![NONE_COMING, now as i64, since as i64, month_ago],
+        )?;
+        c.prepare(&format!(
+            "SELECT m.id FROM briefs b
+             JOIN messages m ON m.chat_id = b.chat_id AND m.sender = b.sender AND m.sent_at = b.sent_at
+             JOIN chats ON chats.id = m.chat_id AND chats.accepted
+             WHERE m.sent_at >= ?1 AND NOT m.deleted AND m.kind = 0 AND {VOICE}
+               AND (b.state = ?2 OR (NOT {MADE_HERE} AND (b.state = ?3
+                 OR (b.state = ?4 AND b.server_at <= ?5)
+                 OR (b.state = ?6 AND b.failure IN (?7, ?8)))))
+             ORDER BY m.sent_at DESC"
+        ))?
+        .query_map(
+            params![
+                month_ago,
+                WORKING,
+                NONE_COMING,
+                EXPECTED,
+                minute_ago,
+                FAILED,
+                BriefFailure::NoAnswer.code(),
+                BriefFailure::AllowanceUsedUp.code()
+            ],
+            |r| r.get(0),
+        )?
+        .collect()
+    })?;
+    transaction.commit()?;
+    Ok(listed)
 }
 
 // ---- what is shared ----
@@ -726,7 +805,7 @@ fn everyone_uses_flim(db: &Db, chat: &ChatId, now: u64) -> Result<bool> {
 }
 
 /// The text of the visible reply (decision 023).
-pub fn visible_text(title: &str, summary: &str) -> Option<String> {
+pub fn visible_text(heading: &str, title: &str, summary: &str) -> Option<String> {
     let (title, summary) = (cut(title, TITLE_MAX), cut(summary, SUMMARY_MAX));
     let parts: Vec<&str> = [title.as_str(), summary.as_str()]
         .into_iter()
@@ -735,10 +814,21 @@ pub fn visible_text(title: &str, summary: &str) -> Option<String> {
     if parts.is_empty() {
         return None;
     }
-    Some(format!(
-        "Summary by Flim Messenger\n\n{}",
-        parts.join("\n\n")
-    ))
+    Some(format!("{heading}\n\n{}", parts.join("\n\n")))
+}
+
+const HEADING: &str = "briefs:heading";
+
+/// The first line of the visible reply, in the language of the app, which
+/// gives it at each start.
+pub fn set_heading(db: &Db, text: &str) -> Result<()> {
+    Ok(db.set(HEADING, text.as_bytes())?)
+}
+
+fn heading(db: &Db) -> Result<String> {
+    db.get(HEADING)?
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .ok_or(Error::Invalid("no heading for the visible summary"))
 }
 
 /// The question about visible summaries (decision 023). Asked when the summary
@@ -753,9 +843,12 @@ pub struct Question {
 /// Whether to ask now: the setting is Ask, someone in the chat is not known to
 /// use Flim, and the summary is ready within the minute.
 pub fn question(db: &Db, message_id: i64, now: u64) -> Result<Option<Question>> {
-    let Some(message) = messages::get(db, message_id)?.filter(|m| m.outgoing && is_voice(m)) else {
+    let Some(message) = messages::get(db, message_id)?.filter(is_voice) else {
         return Ok(None);
     };
+    if !attachments::sent_from_here(db, message_id)? {
+        return Ok(None);
+    }
     let Some(row) = row(db, &message.chat_id, &message.sender, message.sent_at)? else {
         return Ok(None);
     };
@@ -766,7 +859,7 @@ pub fn question(db: &Db, message_id: i64, now: u64) -> Result<Option<Question>> 
         || !in_time
         || settings::get(db)?.send_summaries != SummaryChoice::Ask
         || everyone_uses_flim(db, &chat, now)?
-        || visible_text(&row.title, &row.summary).is_none()
+        || visible_text("", &row.title, &row.summary).is_none()
     {
         return Ok(None);
     }
@@ -864,13 +957,13 @@ fn brief_data(message: &StoredMessage, row: &Row) -> BriefData {
 
 /// Sends the visible reply. Returns whether anything was sent.
 async fn send_visible(client: &mut Client, message: &StoredMessage, row: &Row) -> Result<bool> {
-    let Some(text) = visible_text(&row.title, &row.summary) else {
+    let Some(text) = visible_text(&heading(&client.db)?, &row.title, &row.summary) else {
         return Ok(false);
     };
     let chat = ChatId::parse(&message.chat_id)?;
     let mut data = FlimData::new();
     data.brief = Some(brief_data(message, row));
-    crate::send::send_reply_to(
+    let sent_at = crate::send::send_reply_to(
         client,
         &chat,
         &text,
@@ -881,8 +974,8 @@ async fn send_visible(client: &mut Client, message: &StoredMessage, row: &Row) -
     .await?;
     client.db.run(|c| {
         c.execute(
-            "UPDATE briefs SET shared_visible = 1 WHERE chat_id = ?1 AND sender = ?2 AND sent_at = ?3",
-            params![message.chat_id, message.sender, message.sent_at as i64],
+            "UPDATE briefs SET shared_visible = ?4 WHERE chat_id = ?1 AND sender = ?2 AND sent_at = ?3",
+            params![message.chat_id, message.sender, message.sent_at as i64, sent_at as i64],
         )
     })?;
     Ok(true)
@@ -902,8 +995,27 @@ pub async fn share_visible(client: &mut Client, message_id: i64, _now: u64) -> R
     )?
     .filter(|r| r.state == READY)
     .ok_or(Error::Invalid("no summary"))?;
-    send_visible(client, &message, &row).await?;
+    // One is enough, also when the question was answered at the same time.
+    if !row.shared_visible {
+        send_visible(client, &message, &row).await?;
+    }
     Ok(())
+}
+
+/// When the visible reply to a voice message was sent, if it was. It is
+/// deleted for everyone with its voice message.
+pub(crate) fn visible_reply_at(db: &Db, message: &StoredMessage) -> Result<Option<u64>> {
+    Ok(db
+        .run(|c| {
+            c.query_row(
+                "SELECT shared_visible FROM briefs
+             WHERE chat_id = ?1 AND sender = ?2 AND sent_at = ?3 AND shared_visible != 0",
+                params![message.chat_id, message.sender, message.sent_at as i64],
+                |r| r.get::<_, i64>(0),
+            )
+            .optional()
+        })?
+        .map(|at| at as u64))
 }
 
 /// Whether `message` is a voice message that carries the mark.
@@ -916,6 +1028,10 @@ const METHOD: &str = "briefs:method";
 /// Which kind of method is in use, as the app has told the core: only so that
 /// voice messages are marked and received ones are made. Nothing secret.
 pub fn set_method_in_use(db: &Db, in_use: bool) -> Result<()> {
+    if method_in_use(db)? != in_use {
+        // What is in Flim by now is left alone by a method set up later.
+        candidates(db, messages::now(), false)?;
+    }
     Ok(db.set(METHOD, if in_use { b"1" } else { b"0" })?)
 }
 
@@ -962,6 +1078,7 @@ impl From<ContextItem> for BriefContext {
 /// What a method on the phone itself needs to make a brief.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct OnDeviceJob {
+    /// A decrypted copy: remove it with `attachment_close` when done.
     pub audio_path: String,
     pub context: Vec<BriefContext>,
 }

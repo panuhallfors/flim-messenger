@@ -421,4 +421,50 @@ async fn d022_unlinking_takes_the_registration_away_from_the_relay() {
     let (relay, _) = registered(&pair).await;
     doorbell::unregister(pair.db()).await.unwrap();
     assert_eq!(relay.paths().last().unwrap(), "DELETE /v1/registrations");
+    assert!(!doorbell::is_registered(pair.db()).unwrap());
+}
+
+#[tokio::test]
+async fn d009_a_registration_that_could_not_be_removed_is_removed_later_also_after_erasing() {
+    let pair = pair().await;
+    let (_, _) = registered(&pair).await;
+    doorbell::configure(pair.db(), "http://127.0.0.1:1").unwrap();
+    doorbell::unregister(pair.db()).await.unwrap();
+    pair.db().erase().unwrap();
+    let (relay, url) = Relay::start().await;
+    doorbell::configure(pair.db(), &url).unwrap();
+    doorbell::finish_leaving(pair.db()).await.unwrap();
+    let asked = relay.asked();
+    assert_eq!(
+        (asked[0].method.as_str(), asked[0].authorised.as_deref()),
+        ("DELETE", Some("Bearer credential-1"))
+    );
+    // Once.
+    doorbell::finish_leaving(pair.db()).await.unwrap();
+    assert_eq!(relay.asked().len(), 1);
+}
+
+#[tokio::test]
+async fn d022_a_first_token_for_a_chat_that_is_muted_already_starts_when_the_mute_ends() {
+    let pair = pair().await;
+    known(&pair);
+    let (relay, mut client) = registered(&pair).await;
+    doorbell::set_muted(pair.db(), &pair.chat(), Some(4_000_000_000_000)).unwrap();
+    send::own_flim_data(&mut client, &pair.chat(), false)
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&relay.asked().last().unwrap().body).unwrap(),
+        serde_json::json!({"start_at": 4_000_000_000_000_i64})
+    );
+    // Muted for good: a token, but nothing at the relay.
+    let other = ChatId::Contact(pair.own());
+    chats::accepted(pair.db(), &other).unwrap();
+    doorbell::set_muted(pair.db(), &other, Some(u64::MAX)).unwrap();
+    let before = relay.asked().len();
+    let data = send::own_flim_data(&mut client, &other, false)
+        .await
+        .unwrap();
+    assert!(token_in(&data).is_some());
+    assert_eq!(relay.asked().len(), before);
 }

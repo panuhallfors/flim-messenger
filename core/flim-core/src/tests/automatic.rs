@@ -47,8 +47,10 @@ async fn d021_a_person_is_a_flim_user_for_90_days_after_their_latest_message_wit
     assert!(!automatic::is_flim_user(pair.db(), &pair.sender_id(), now).unwrap());
     messages::saw_flim_user(pair.db(), &pair.sender_id(), now - USER_FOR_MS + 1_000).unwrap();
     assert!(automatic::is_flim_user(pair.db(), &pair.sender_id(), now).unwrap());
+    // An older message that arrives later changes nothing.
     messages::saw_flim_user(pair.db(), &pair.sender_id(), now - USER_FOR_MS - 1_000).unwrap();
-    assert!(!automatic::is_flim_user(pair.db(), &pair.sender_id(), now).unwrap());
+    assert!(automatic::is_flim_user(pair.db(), &pair.sender_id(), now).unwrap());
+    assert!(!automatic::is_flim_user(pair.db(), &pair.sender_id(), now + 2_000).unwrap());
 }
 
 #[tokio::test]

@@ -3,12 +3,20 @@
 
 //! Photos, videos, files and voice messages (decisions 016 and 017): what
 //! arrives, fetching and decrypting it, keeping the files, and what is shared
-//! in a chat.
+//! in a chat. Each file is kept encrypted with a key of its own, which is in
+//! the database (decision 009).
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 use futures::io::AsyncReadExt;
-use libsignal_service::{attachment_cipher::decrypt_in_place, proto::AttachmentPointer};
+use libsignal_service::{
+    attachment_cipher::{decrypt_in_place, encrypt_in_place},
+    proto::AttachmentPointer,
+    push_service::ServiceError,
+};
 use prost::Message;
 use rusqlite::params;
 use serde::Deserialize;
@@ -37,8 +45,8 @@ impl AttachmentState {
     }
 }
 
-/// What the app needs to show one: the file is in the files folder under
-/// `path` once the state is `Present`.
+/// What the app needs to show one. Its contents can be had once the state is
+/// `Present`.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Attachment {
     pub id: i64,
@@ -172,10 +180,7 @@ pub async fn download_pointer(client: &mut Client, pointer: &AttachmentPointer) 
         .stream
         .take(MAX_IN_MEMORY + 1);
     let mut bytes = Vec::new();
-    stream
-        .read_to_end(&mut bytes)
-        .await
-        .map_err(|_| Error::Invalid("attachment download"))?;
+    stream.read_to_end(&mut bytes).await.map_err(Error::Io)?;
     if bytes.len() as u64 > MAX_IN_MEMORY {
         return Err(Error::Invalid("attachment too large"));
     }
@@ -220,20 +225,26 @@ pub async fn fetch(client: &mut Client, files: &Path, id: i64) -> Result<()> {
     }
     match download_pointer(client, &pointer).await {
         Ok(bytes) => {
-            std::fs::create_dir_all(files)?;
-            let name = fresh_name();
-            write_private(&files.join(&name), &bytes)?;
-            client.db.run(|c| {
+            let sealed = seal(bytes);
+            // Together, so that a sweep does not take the file in between.
+            let transaction = client.db.transaction()?;
+            let name = keep(files, &sealed)?;
+            let listed = client.db.run(|c| {
                 c.execute(
-                    "UPDATE attachments SET state = 1, path = ?1, pointer = NULL WHERE id = ?2",
-                    params![name, id],
+                    "UPDATE attachments SET state = 1, path = ?1, key = ?2, pointer = NULL
+                     WHERE id = ?3",
+                    params![name, sealed.key, id],
                 )
             })?;
-            Ok(())
+            if listed == 0 {
+                // The message went while its file was on the way.
+                std::fs::remove_file(files.join(&name))?;
+            }
+            transaction.commit()
         }
         Err(error) => {
             // A network problem is tried again; anything else is final.
-            if error.problem() != Some(crate::Problem::Unreachable) {
+            if is_final(&error) {
                 client
                     .db
                     .run(|c| c.execute("UPDATE attachments SET state = 2 WHERE id = ?1", [id]))?;
@@ -271,24 +282,108 @@ pub async fn fetch_automatically(
     Ok(fetched)
 }
 
-/// The path of a file that is on the phone.
-pub fn path_of(db: &Db, files: &Path, id: i64) -> Result<Option<PathBuf>> {
-    let name: Option<Option<String>> = db.run(|c| {
+/// The contents of a file that is on the phone, or `None` if it is not.
+pub fn contents(db: &Db, files: &Path, id: i64) -> Result<Option<Vec<u8>>> {
+    let row: Option<(String, [u8; 64])> = db.run(|c| {
         rusqlite::OptionalExtension::optional(c.query_row(
-            "SELECT path FROM attachments WHERE id = ?1 AND state = 1",
+            "SELECT path, key FROM attachments WHERE id = ?1 AND state = 1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        ))
+    })?;
+    let Some((name, key)) = row else {
+        return Ok(None);
+    };
+    // Not an I/O error: those are taken for problems of the connection.
+    let mut bytes =
+        std::fs::read(files.join(name)).map_err(|_| Error::Invalid("file on the phone"))?;
+    decrypt_in_place(key, &mut bytes).map_err(|_| Error::Invalid("file on the phone"))?;
+    Ok(Some(bytes))
+}
+
+/// Where the decrypted copies are, in the files folder. Each has a folder of
+/// its own, named after the attachment, so that the copy can have the name the
+/// file was sent with.
+const OPEN: &str = "open";
+
+/// Makes a decrypted copy for what can only read a file, such as a video
+/// player. [`close_copy`] removes it, and so does the end of its message.
+pub fn open_copy(db: &Db, files: &Path, id: i64) -> Result<Option<PathBuf>> {
+    let Some(bytes) = contents(db, files, id)? else {
+        return Ok(None);
+    };
+    // The message may have gone meanwhile, and then nothing would remove it.
+    let transaction = db.transaction()?;
+    let file_name: Option<Option<String>> = db.run(|c| {
+        rusqlite::OptionalExtension::optional(c.query_row(
+            "SELECT file_name FROM attachments WHERE id = ?1",
             [id],
             |row| row.get(0),
         ))
     })?;
-    Ok(name.flatten().map(|name| files.join(name)))
+    let Some(file_name) = file_name else {
+        return Ok(None);
+    };
+    let folder = files.join(OPEN).join(format!("{id}-{}", fresh_name()));
+    std::fs::create_dir_all(&folder)?;
+    let path = folder.join(safe_name(file_name.as_deref()));
+    if let Err(error) = write_private(&path, &bytes) {
+        let _ = std::fs::remove_dir_all(&folder);
+        return Err(error);
+    }
+    transaction.commit()?;
+    Ok(Some(path))
 }
 
-/// Keeps a file that was made here, such as a photo to send, in the files
-/// folder, and returns the name it has there.
-pub fn keep(files: &Path, bytes: &[u8]) -> Result<String> {
+/// The name a file was sent with, if it can be a file's name here. It comes
+/// from the sender, so it must not lead to another folder.
+fn safe_name(name: Option<&str>) -> &str {
+    name.and_then(|name| Path::new(name).file_name()?.to_str())
+        .filter(|name| name.len() <= 255 && !name.contains('\0'))
+        .unwrap_or("file")
+}
+
+/// Removes a copy that [`open_copy`] made.
+pub fn close_copy(files: &Path, path: &Path) -> Result<()> {
+    let folder = path
+        .parent()
+        .and_then(Path::file_name)
+        .ok_or(Error::Invalid("path"))?;
+    remove_folder(&files.join(OPEN).join(folder))
+}
+
+/// Removes the copies that were left open when the app stopped.
+pub fn close_all_copies(files: &Path) -> Result<()> {
+    remove_folder(&files.join(OPEN))
+}
+
+/// Removes a folder with what is in it, if there is one.
+pub(crate) fn remove_folder(folder: &Path) -> Result<()> {
+    match std::fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+/// A file as it is kept, and the key it can be read with.
+pub(crate) struct Sealed {
+    pub key: [u8; 64],
+    bytes: Vec<u8>,
+}
+
+/// Encrypts a file with a new key.
+pub(crate) fn seal(mut bytes: Vec<u8>) -> Sealed {
+    let mut key = [0; 64];
+    rand::RngCore::fill_bytes(&mut rand::rng(), &mut key);
+    encrypt_in_place(rand::random(), key, &mut bytes);
+    Sealed { key, bytes }
+}
+
+/// Keeps a file in the files folder, and returns the name it has there.
+pub(crate) fn keep(files: &Path, sealed: &Sealed) -> Result<String> {
     std::fs::create_dir_all(files)?;
     let name = fresh_name();
-    write_private(&files.join(&name), bytes)?;
+    write_private(&files.join(&name), &sealed.bytes)?;
     Ok(name)
 }
 
@@ -307,23 +402,39 @@ fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 /// Removes the files that no message holds any more: those of messages that
-/// expired, were deleted or whose chat was deleted. Returns how many went.
+/// expired, were deleted or whose chat was deleted, with their decrypted
+/// copies. Returns how many went, not counting the copies.
 pub fn sweep(db: &Db, files: &Path) -> Result<usize> {
     let Ok(entries) = std::fs::read_dir(files) else {
         return Ok(0);
     };
-    let kept: std::collections::HashSet<String> = db.run(|c| {
-        c.prepare("SELECT path FROM attachments WHERE path IS NOT NULL")?
-            .query_map([], |row| row.get(0))?
+    // Whoever adds a file holds the same lock until it is listed.
+    let transaction = db.transaction()?;
+    let (kept, ids): (HashSet<String>, HashSet<String>) = db.run(|c| {
+        c.prepare("SELECT path, id FROM attachments WHERE path IS NOT NULL")?
+            .query_map([], |row| {
+                Ok((row.get(0)?, row.get::<_, i64>(1)?.to_string()))
+            })?
             .collect::<rusqlite::Result<_>>()
     })?;
     let mut removed = 0;
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !kept.contains(&name) && std::fs::remove_file(entry.path()).is_ok() {
+        if name != OPEN && !kept.contains(&name) && std::fs::remove_file(entry.path()).is_ok() {
             removed += 1;
         }
     }
+    for copy in std::fs::read_dir(files.join(OPEN))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let name = copy.file_name().to_string_lossy().into_owned();
+        if !name.split_once('-').is_some_and(|(id, _)| ids.contains(id)) {
+            remove_folder(&copy.path())?;
+        }
+    }
+    transaction.commit()?;
     Ok(removed)
 }
 
@@ -368,10 +479,9 @@ pub fn shared(
         .collect()
 }
 
-/// A file waiting to be sent: where it is kept and how to describe it.
+/// A file waiting to be sent: how to describe it.
 pub(crate) struct Outgoing {
     pub id: i64,
-    pub name: String,
     pub content_type: String,
     pub file_name: Option<String>,
     pub flags: u32,
@@ -383,18 +493,17 @@ pub(crate) struct Outgoing {
 pub(crate) fn to_upload(db: &Db, message_id: i64) -> Result<Vec<Outgoing>> {
     Ok(db.run(|c| {
         c.prepare(
-            "SELECT id, path, content_type, file_name, flags, width, height FROM attachments
+            "SELECT id, content_type, file_name, flags, width, height FROM attachments
              WHERE message_id = ?1 AND pointer IS NULL AND path IS NOT NULL ORDER BY position",
         )?
         .query_map([message_id], |row| {
             Ok(Outgoing {
                 id: row.get(0)?,
-                name: row.get(1)?,
-                content_type: row.get(2)?,
-                file_name: row.get(3)?,
-                flags: row.get(4)?,
-                width: row.get(5)?,
-                height: row.get(6)?,
+                content_type: row.get(1)?,
+                file_name: row.get(2)?,
+                flags: row.get(3)?,
+                width: row.get(4)?,
+                height: row.get(5)?,
             })
         })?
         .collect()
@@ -430,15 +539,16 @@ pub(crate) fn add_local(
     db: &Db,
     message_id: i64,
     position: usize,
-    name: &str,
+    (name, key): (&str, &[u8; 64]),
     file: &crate::send::OutgoingFile,
     size: usize,
 ) -> Result<()> {
     db.run(|c| {
         c.execute(
             "INSERT INTO attachments
-             (message_id, position, content_type, file_name, size, flags, width, height, path, state)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1)",
+             (message_id, position, content_type, file_name, size, flags, width, height, path, key,
+              state, made_here)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, 1)",
             params![
                 message_id,
                 position as i64,
@@ -449,10 +559,31 @@ pub(crate) fn add_local(
                 file.width,
                 file.height,
                 name,
+                key,
             ],
         )
     })?;
     Ok(())
+}
+
+/// Whether fetching the same file again would be of no use: it is no longer at
+/// Signal, or it cannot be read.
+pub(crate) fn is_final(error: &Error) -> bool {
+    let gone = matches!(error, Error::Service(error)
+        if matches!(**error, ServiceError::NotFoundError));
+    gone || error.problem() != Some(crate::Problem::Unreachable)
+}
+
+/// Whether a message with files was sent from this phone, and not from another
+/// device of the user's.
+pub(crate) fn sent_from_here(db: &Db, message_id: i64) -> Result<bool> {
+    Ok(db.run(|c| {
+        c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM attachments WHERE message_id = ?1 AND made_here)",
+            [message_id],
+            |row| row.get(0),
+        )
+    })?)
 }
 
 /// A voice message was listened to, here or on another device.

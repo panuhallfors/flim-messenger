@@ -89,9 +89,10 @@ CREATE TABLE chats (
 ) WITHOUT ROWID;
 
 -- A message is told apart by chat, sender and the time it was sent (the
--- unique index), which is what recognises one seen twice.
+-- unique index), which is what recognises one seen twice. A number is never
+-- used again, because notices and the apps name a message by it.
 CREATE TABLE messages (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   chat_id TEXT NOT NULL,
   sender TEXT NOT NULL,
   sent_at INTEGER NOT NULL,
@@ -196,7 +197,7 @@ END;
 
 -- Photos, videos, files and voice messages of a message (decisions 016, 017).
 CREATE TABLE attachments (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   message_id INTEGER NOT NULL REFERENCES messages (id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
   content_type TEXT NOT NULL,
@@ -211,9 +212,13 @@ CREATE TABLE attachments (
   pointer BLOB,
   -- The file's name in the files folder, once it is on the phone.
   path TEXT,
+  -- The key that file alone is encrypted with (decision 009).
+  key BLOB,
   -- 0 waiting to be fetched or uploaded, 1 on the phone, 2 failed.
   state INTEGER NOT NULL DEFAULT 0,
-  played INTEGER NOT NULL DEFAULT 0
+  played INTEGER NOT NULL DEFAULT 0,
+  -- Sent from this phone, not from another device of the user's.
+  made_here INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX attachments_by_message ON attachments (message_id, position);
 
@@ -243,6 +248,14 @@ CREATE TABLE receipts (
   kind INTEGER NOT NULL,
   at INTEGER NOT NULL,
   PRIMARY KEY (message_id, recipient)
+) WITHOUT ROWID;
+
+-- What was read here and the user's other devices have not been told yet.
+CREATE TABLE unsent_reads (
+  chat_id TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, sender, sent_at)
 ) WITHOUT ROWID;
 
 -- An edit or a deletion that arrived before its message (0 edit, 1 delete).
