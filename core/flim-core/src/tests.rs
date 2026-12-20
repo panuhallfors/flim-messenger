@@ -534,3 +534,33 @@ fn d012_the_apps_can_read_a_quiet_line() {
     assert_eq!(chat_event(call.to_text()), Some(call));
     assert_eq!(chat_event("something new".into()), None);
 }
+
+#[test]
+fn d026_the_phone_gets_the_same_prompt_and_reads_the_same_answer() {
+    use crate::{
+        briefs::BriefContext,
+        ffi::{brief_read_answer, brief_system_message, brief_user_message},
+    };
+
+    assert!(brief_system_message().contains("title"));
+    let message = brief_user_message(
+        "Hello there".into(),
+        vec![BriefContext {
+            reply_target: true,
+            sender: "Anni".into(),
+            text: "Coming?".into(),
+        }],
+    );
+    assert_eq!(
+        message,
+        "Transcript:\nHello there\n\nChat context:\nReply target: yes\nSender: Anni\nText: Coming?\n\n"
+    );
+    let answer =
+        brief_read_answer("```json\n{\"title\":\"Hi\",\"summary\":\"Hello.\"}\n```".into())
+            .expect("a title and a summary");
+    assert_eq!(
+        (answer.title.as_str(), answer.summary.as_str()),
+        ("Hi", "Hello.")
+    );
+    assert!(brief_read_answer("not json".into()).is_none());
+}

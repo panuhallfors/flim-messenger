@@ -86,6 +86,28 @@ pub fn chat_event(body: String) -> Option<crate::conversation::ChatEvent> {
     crate::conversation::ChatEvent::from_text(&body)
 }
 
+/// What the language model on the phone is told (decisions 025 and 026): the
+/// same as a custom server gets, so that every method makes the same kind of brief.
+#[uniffi::export]
+pub fn brief_system_message() -> String {
+    flim_brief::openai::CUSTOM_SERVER_SYSTEM_MESSAGE.to_owned()
+}
+
+/// The message that goes with it: the transcript and the chat context.
+#[uniffi::export]
+pub fn brief_user_message(transcript: String, context: Vec<briefs::BriefContext>) -> String {
+    let context: Vec<_> = context.into_iter().map(Into::into).collect();
+    flim_brief::openai::user_message(&transcript, &context)
+}
+
+/// A model's answer read as a title and a summary, or `None` if it is not one.
+#[uniffi::export]
+pub fn brief_read_answer(content: String) -> Option<briefs::BriefTexts> {
+    flim_brief::openai::read_title_and_summary(&content)
+        .ok()
+        .map(|(title, summary)| briefs::BriefTexts { title, summary })
+}
+
 /// The length of the database key an app makes and keeps.
 #[uniffi::export]
 pub fn database_key_length() -> u32 {

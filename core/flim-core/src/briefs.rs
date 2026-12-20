@@ -1065,6 +1065,23 @@ pub struct BriefContext {
     pub text: String,
 }
 
+impl From<BriefContext> for ContextItem {
+    fn from(item: BriefContext) -> Self {
+        Self {
+            reply_target: item.reply_target,
+            sender: item.sender,
+            text: item.text,
+        }
+    }
+}
+
+/// A title and a summary, as a model on the phone gives them.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct BriefTexts {
+    pub title: String,
+    pub summary: String,
+}
+
 impl From<ContextItem> for BriefContext {
     fn from(item: ContextItem) -> Self {
         Self {
