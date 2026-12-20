@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "ask.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim can give voice messages a title and a short summary. You choose where they are made, and your phone is the one we recommend."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim voi antaa ääniviesteille otsikon ja lyhyen tiivistelmän. Valitset, missä ne tehdään, ja suosittelemme omaa puhelintasi."
+          }
+        }
+      }
+    },
+    "ask.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a method"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valitse menetelmä"
+          }
+        }
+      }
+    },
+    "ask.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice messages"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääniviestit"
+          }
+        }
+      }
+    },
     "blocked.count %lld %lld" : {
       "localizations" : {
         "en" : {
@@ -125,6 +173,390 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "He voivat taas kirjoittaa ja soittaa sinulle. Eston aikana lähetetyt viestit eivät näy."
+          }
+        }
+      }
+    },
+    "brief.failure.allowance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key’s allowance is used up."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaimen käyttökiintiö on käytetty."
+          }
+        }
+      }
+    },
+    "brief.failure.codeRefused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The invitation code was refused."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutsukoodi evättiin."
+          }
+        }
+      }
+    },
+    "brief.failure.general" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t make a transcript."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litteraattia ei voitu tehdä."
+          }
+        }
+      }
+    },
+    "brief.failure.noAnswer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reach the transcription service."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointipalveluun ei saatu yhteyttä."
+          }
+        }
+      }
+    },
+    "brief.failure.noMethod" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription isn’t set up."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointia ei ole otettu käyttöön."
+          }
+        }
+      }
+    },
+    "brief.failure.serviceFault" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcription service failed."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointipalvelu epäonnistui."
+          }
+        }
+      }
+    },
+    "brief.failure.settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcription settings look wrong."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointiasetukset näyttävät vääriltä."
+          }
+        }
+      }
+    },
+    "brief.failure.signIn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in was refused."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjautuminen evättiin."
+          }
+        }
+      }
+    },
+    "brief.failure.tooMany" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many requests. Try again shortly."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liian monta pyyntöä. Yritä hetken kuluttua uudelleen."
+          }
+        }
+      }
+    },
+    "brief.failure.unusable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcription service replied in an unexpected way."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointipalvelu vastasi odottamattomalla tavalla."
+          }
+        }
+      }
+    },
+    "brief.heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary by Flim Messenger"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim Messengerin tekemä tiivistelmä"
+          }
+        }
+      }
+    },
+    "brief.make" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tee tiivistelmä"
+          }
+        }
+      }
+    },
+    "brief.question.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People without Flim get it as a reply to your voice message."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihmiset, joilla ei ole Flimiä, saavat sen vastauksena ääniviestiisi."
+          }
+        }
+      }
+    },
+    "brief.question.dontSend" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t send"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älä lähetä"
+          }
+        }
+      }
+    },
+    "brief.question.send" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send summaries"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähetä tiivistelmät"
+          }
+        }
+      }
+    },
+    "brief.question.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send this summary too?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähetetäänkö tämäkin tiivistelmä?"
+          }
+        }
+      }
+    },
+    "brief.setUp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ota käyttöön"
+          }
+        }
+      }
+    },
+    "brief.setUpTranscription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up transcription"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ota litterointi käyttöön"
+          }
+        }
+      }
+    },
+    "brief.setupBlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice messages can get a title and a short summary. Choose where they are made."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ääniviesteille voi tehdä otsikon ja lyhyen tiivistelmän. Valitse, missä ne tehdään."
+          }
+        }
+      }
+    },
+    "brief.share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaa tiivistelmä"
+          }
+        }
+      }
+    },
+    "brief.showSummary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä tiivistelmä"
+          }
+        }
+      }
+    },
+    "brief.showTranscript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show transcript"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä litteraatti"
+          }
+        }
+      }
+    },
+    "brief.tryAgain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yritä uudelleen"
+          }
+        }
+      }
+    },
+    "brief.working" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making a summary…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tehdään tiivistelmää…"
           }
         }
       }
@@ -1425,6 +1857,246 @@
         }
       }
     },
+    "custom.address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osoite"
+          }
+        }
+      }
+    },
+    "custom.checking" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarkistetaan…"
+          }
+        }
+      }
+    },
+    "custom.examples" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examples"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esimerkkejä"
+          }
+        }
+      }
+    },
+    "custom.explain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim needs an account at a service that can listen to a voice message and write a short summary. Any service with an OpenAI-compatible API is fine."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim tarvitsee tilin palvelussa, joka osaa kuunnella ääniviestin ja kirjoittaa lyhyen tiivistelmän. Kelpaa mikä tahansa palvelu, jolla on OpenAI-yhteensopiva rajapinta."
+          }
+        }
+      }
+    },
+    "custom.key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-avain"
+          }
+        }
+      }
+    },
+    "custom.otherSummary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use another service for the summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytä tiivistelmään toista palvelua"
+          }
+        }
+      }
+    },
+    "custom.saveAndCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and check"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallenna ja tarkista"
+          }
+        }
+      }
+    },
+    "custom.step1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Create an API key at the service and paste it here. It is usually shown only once."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Luo palvelussa API-avain ja liitä se tähän. Se näytetään yleensä vain kerran."
+          }
+        }
+      }
+    },
+    "custom.step2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Paste the address of its API."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Liitä sen rajapinnan osoite."
+          }
+        }
+      }
+    },
+    "custom.step3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Copy the names of two models: one that listens and one that writes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Kopioi kahden mallin nimet: yksi kuuntelee ja toinen kirjoittaa."
+          }
+        }
+      }
+    },
+    "custom.summaryAddress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address for the summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiivistelmän osoite"
+          }
+        }
+      }
+    },
+    "custom.summaryKey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key for the summary"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiivistelmän API-avain"
+          }
+        }
+      }
+    },
+    "custom.summaryModel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model that writes"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirjoittava malli"
+          }
+        }
+      }
+    },
+    "custom.transcriptionModel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model that listens"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuunteleva malli"
+          }
+        }
+      }
+    },
+    "custom.worked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It works and is now in use."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toimii ja on nyt käytössä."
+          }
+        }
+      }
+    },
     "doorbell.both" : {
       "localizations" : {
         "en" : {
@@ -1533,6 +2205,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ota ilmoitukset käyttöön"
+          }
+        }
+      }
+    },
+    "flimcode.explain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim’s own service needs an invitation code."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimin oma palvelu vaatii kutsukoodin."
+          }
+        }
+      }
+    },
+    "flimcode.field" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitation code"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutsukoodi"
+          }
+        }
+      }
+    },
+    "flimcode.inUse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The invitation code is in use."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutsukoodi on käytössä."
+          }
+        }
+      }
+    },
+    "flimcode.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the code"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista koodi"
+          }
+        }
+      }
+    },
+    "flimcode.revoked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code has been revoked."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä koodi on peruttu."
+          }
+        }
+      }
+    },
+    "flimcode.unknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code is not known."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätä koodia ei tunneta."
+          }
+        }
+      }
+    },
+    "flimcode.use" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use this code"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytä tätä koodia"
           }
         }
       }
@@ -3841,6 +4625,22 @@
         }
       }
     },
+    "settings.transcription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Litterointi"
+          }
+        }
+      }
+    },
     "settings.typing" : {
       "localizations" : {
         "en" : {
@@ -3933,6 +4733,294 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ääniviestit"
+          }
+        }
+      }
+    },
+    "transcription.custom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom server"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oma palvelin"
+          }
+        }
+      }
+    },
+    "transcription.custom.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A service you choose. The voice message and a few messages around it are sent there. Only use a service you trust."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valitsemasi palvelu. Ääniviesti ja muutama sen ympärillä oleva viesti lähetetään sinne. Käytä vain palvelua, johon luotat."
+          }
+        }
+      }
+    },
+    "transcription.device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tällä laitteella"
+          }
+        }
+      }
+    },
+    "transcription.device.confirm.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quality depends on your phone’s capabilities."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatu riippuu puhelimesi ominaisuuksista."
+          }
+        }
+      }
+    },
+    "transcription.device.confirm.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on transcription on this device?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otetaanko litterointi käyttöön tällä laitteella?"
+          }
+        }
+      }
+    },
+    "transcription.device.confirm.yes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ota käyttöön"
+          }
+        }
+      }
+    },
+    "transcription.device.language" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The phone’s language is not supported."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puhelimen kieltä ei tueta."
+          }
+        }
+      }
+    },
+    "transcription.device.noModel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This phone has no suitable language model."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tässä puhelimessa ei ole sopivaa kielimallia."
+          }
+        }
+      }
+    },
+    "transcription.device.noSpeech" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This phone has no speech recognition Flim can use."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tässä puhelimessa ei ole puheentunnistusta, jota Flim voisi käyttää."
+          }
+        }
+      }
+    },
+    "transcription.device.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim recommends this. Nothing leaves your phone, so the voice message stays private. Quality depends on your phone’s capabilities."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim suosittelee tätä. Mikään ei poistu puhelimestasi, joten ääniviesti pysyy yksityisenä. Laatu riippuu puhelimesi ominaisuuksista."
+          }
+        }
+      }
+    },
+    "transcription.device.preparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device isn’t ready yet."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tällä laitteella ei ole vielä valmis."
+          }
+        }
+      }
+    },
+    "transcription.flim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim"
+          }
+        }
+      }
+    },
+    "transcription.flim.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim’s own service in the EU, with strict zero-data retention. The voice message and a few messages around it are sent there, and nothing is kept. Available only with an invitation code."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimin oma palvelu EU:ssa, tiukasti ilman tietojen säilytystä. Ääniviesti ja muutama sen ympärillä oleva viesti lähetetään sinne, eikä mitään tallenneta. Vain kutsukoodilla."
+          }
+        }
+      }
+    },
+    "transcription.inUse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In use"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytössä"
+          }
+        }
+      }
+    },
+    "transcription.intro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where voice messages become text. This includes voice messages other people send to you."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missä ääniviestit muutetaan tekstiksi. Tämä koskee myös muiden sinulle lähettämiä ääniviestejä."
+          }
+        }
+      }
+    },
+    "transcription.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set up"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei käytössä"
+          }
+        }
+      }
+    },
+    "transcription.others" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each method also handles voice messages other people send to you."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen menetelmä käsittelee myös muiden sinulle lähettämät ääniviestit."
+          }
+        }
+      }
+    },
+    "transcription.recommended" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suositus"
           }
         }
       }

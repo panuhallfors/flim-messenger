@@ -20,6 +20,7 @@ final class AppEnvironment {
     let changes: ChangeCenter
     let refresh: RefreshModel
     let doorbell: DoorbellModel
+    let briefs: BriefEnvironment
     let board = SystemNoticeBoard()
     /// A chat to open because its notification was tapped.
     var pendingChat: String?
@@ -30,7 +31,10 @@ final class AppEnvironment {
         refresh = RefreshModel(source: core, board: board, changes: changes)
         let profile = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision").flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
         doorbell = DoorbellModel(source: core, service: PushEnvironment.service(provisioningProfile: profile))
-        app = AppModel(core: core, changes: changes, eraseKey: { SharedCore.deleteKey() })
+        let briefs = BriefEnvironment(core: core, changes: changes)
+        self.briefs = briefs
+        // Unlinking leaves no transcription keys or codes behind (decisions 009 and 024).
+        app = AppModel(core: core, changes: changes, eraseKey: { SharedCore.deleteKey(); KeychainMethodStore().erase() })
     }
 
     func linkModel() -> LinkModel {

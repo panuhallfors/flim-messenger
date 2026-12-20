@@ -9,6 +9,7 @@ import SwiftUI
 struct SettingsScreen: View {
     let model: SettingsModel
     let environment: AppEnvironment
+    let setup: TranscriptionSetupModel
     @State private var showingLogInfo = false
     @State private var logURL: URL?
     @State private var asksToUnlink = false
@@ -23,6 +24,15 @@ struct SettingsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     section("settings.voice") {
+                        NavigationLink {
+                            TranscriptionScreen(model: setup, transcriber: environment.briefs.transcriber)
+                        } label: {
+                            row("settings.transcription") {
+                                Text(methodName(setup.inUse)).foregroundStyle(Color(palette.textSecondary))
+                                Image(systemName: "chevron.right").foregroundStyle(Color(palette.textSecondary))
+                            }
+                        }.buttonStyle(.plain)
+                        RowDivider(inset: 16)
                         row("settings.summaries") {
                             Picker("settings.summaries", selection: Binding(get: { model.summaries }, set: { value in Task { await model.setSummaries(value) } })) {
                                 Text("settings.summaries.ask").tag(SummaryChoice.ask)
@@ -98,6 +108,15 @@ struct SettingsScreen: View {
             Button("common.cancel", role: .cancel) {}
         } message: {
             Text("settings.unlink.message")
+        }
+    }
+
+    private func methodName(_ kind: MethodKind?) -> LocalizedStringKey {
+        switch kind {
+        case .device?: "transcription.device"
+        case .custom?: "transcription.custom"
+        case .flim?: "transcription.flim"
+        case nil: "transcription.none"
         }
     }
 

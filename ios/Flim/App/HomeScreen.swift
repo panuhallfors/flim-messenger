@@ -26,6 +26,10 @@ struct HomeScreen: View {
     @State private var contacts: [NewChatSheet.Contact] = []
     @State private var showingInfo = false
     @State private var showingSettings = false
+    @State private var showingTranscription = false
+    @State private var setup: TranscriptionSetupModel
+    @AppStorage("transcriptionAsked") private var transcriptionAsked = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var settings: SettingsModel
     @State private var calls: CallBannerModel
     @Environment(\.palette) private var palette
@@ -35,6 +39,7 @@ struct HomeScreen: View {
         _list = State(initialValue: ChatListModel(source: environment.core))
         _search = State(initialValue: SearchModel(source: environment.core))
         _settings = State(initialValue: SettingsModel(source: environment.core))
+        _setup = State(initialValue: environment.briefs.setup())
         _calls = State(initialValue: CallBannerModel(source: environment.core))
     }
 
@@ -67,8 +72,31 @@ struct HomeScreen: View {
             if open?.id != chat { openChat(chat, nil) }
         }
         .overlay(alignment: .top) { CallBanner(model: calls).padding(.top, 4) }
+        .environment(\.briefs, environment.briefs)
+        .environment(\.openTranscriptionSetup) { showingTranscription = true }
         .sheet(isPresented: $showingSettings) {
-            SettingsScreen(model: settings, environment: environment)
+            SettingsScreen(model: settings, environment: environment, setup: setup)
+        }
+        .sheet(isPresented: $showingTranscription) {
+            NavigationStack { TranscriptionScreen(model: setup, transcriber: environment.briefs.transcriber) }
+        }
+        // The last step after linking, once: skipped if a method is in use (decision 024).
+        .sheet(isPresented: Binding(
+            get: { environment.doorbell.step == .done && !transcriptionAsked && !showingTranscription },
+            set: { _ in })
+        ) {
+            TranscriptionAsk(
+                choose: { transcriptionAsked = true; showingTranscription = true },
+                notNow: { transcriptionAsked = true })
+            .interactiveDismissDisabled()
+            .onAppear { if environment.briefs.store.load().inUse != nil { transcriptionAsked = true } }
+        }
+        // Make the briefs that are missing when Flim opens and when something arrives (decision 023).
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await environment.briefs.configure()
+            await environment.briefs.worker.runPending()
+            for await _ in environment.changes.changes() { await environment.briefs.worker.runPending() }
         }
         // A call that rings only matters while Flim is open: look again when anything changes and every few seconds (decision 018).
         .task {

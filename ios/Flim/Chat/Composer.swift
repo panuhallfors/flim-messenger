@@ -93,6 +93,7 @@ struct MessageActions: View {
                     if item.canReply { action("chat.reply", "arrowshape.turn.up.left") { model.reply(to: item); close() } }
                     if !item.message.body.isEmpty { action("common.copy", "doc.on.doc") { UIPasteboard.general.string = item.message.body; close() } }
                     if MessageRules.canEdit(item.message, now: Date()) { action("chat.edit", "pencil") { model.startEditing(item); close() } }
+                    if item.voiceAttachment != nil { BriefMenuRows(messageID: item.message.id, close: close) }
                     if item.isEdited { action("chat.earlierVersions", "clock.arrow.circlepath") { Task { earlier = await model.earlierVersions(of: item) } } }
                     if MessageRules.canDeleteForEveryone(item.message, now: Date()) {
                         action("chat.deleteForEveryone", "trash", role: .destructive) { Task { await model.deleteForEveryone(item); close() } }

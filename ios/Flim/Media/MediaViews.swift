@@ -37,6 +37,10 @@ private struct CoreKey: EnvironmentKey {
     static let defaultValue: (any MediaReading)? = nil
 }
 
+private struct SetupKey: EnvironmentKey {
+    static let defaultValue: @MainActor () -> Void = {}
+}
+
 private struct ViewerKey: EnvironmentKey {
     static let defaultValue: @MainActor (Int64) -> Void = { _ in }
 }
@@ -45,6 +49,12 @@ extension EnvironmentValues {
     var mediaCore: (any MediaReading)? {
         get { self[CoreKey.self] }
         set { self[CoreKey.self] = newValue }
+    }
+
+    /// Opens the transcription choice (decision 024).
+    var openTranscriptionSetup: @MainActor () -> Void {
+        get { self[SetupKey.self] }
+        set { self[SetupKey.self] = newValue }
     }
 
     /// Opens the viewer at this attachment.
@@ -194,7 +204,14 @@ struct VoiceMessageView: View {
     let item: MessageItem
     let attachment: FlimCoreBindings.Attachment
 
-    var body: some View { VoicePlayerView(item: item, attachment: attachment) }
+    @Environment(\.openTranscriptionSetup) private var openSetup
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            VoicePlayerView(item: item, attachment: attachment)
+            BriefLine(messageID: item.message.id, openSetup: openSetup)
+        }
+    }
 }
 
 /// The tray under "+" (board S24): Gallery, File. Contact, location and poll wait for the core (decision 016).
