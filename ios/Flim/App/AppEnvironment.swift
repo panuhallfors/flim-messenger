@@ -1,0 +1,32 @@
+// Copyright 2026 Panu Hällfors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import FlimKit
+import Foundation
+
+/// What the whole app shares: the core, the model of where the app is, and the
+/// changes that tell screens to look again.
+@MainActor
+final class AppEnvironment {
+    let core: Core
+    let app: AppModel
+    let changes: ChangeCenter
+
+    init() throws {
+        core = try SharedCore.open(creatingKey: true)
+        changes = ChangeCenter()
+        app = AppModel(core: core, changes: changes, eraseKey: { SharedCore.deleteKey() })
+    }
+
+    func linkModel() -> LinkModel {
+        LinkModel(backend: core, finished: { [app] in app.linked() })
+    }
+
+    func syncCounts() async -> (contacts: Int, groups: Int) {
+        let core = core
+        let counts = try? await background {
+            (try core.contacts().count, try core.chats(filter: .groups).count)
+        }
+        return (counts?.0 ?? 0, counts?.1 ?? 0)
+    }
+}

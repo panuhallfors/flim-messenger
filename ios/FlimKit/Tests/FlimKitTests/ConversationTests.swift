@@ -153,6 +153,14 @@ func entry(
         #expect(!group.canWrite && !group.canSend)
     }
 
+    @MainActor @Test func aDeviceSignalRemovedCanReadButNotWrite() {
+        let chat = model(FakeConversation())
+        #expect(chat.canWrite)
+        chat.readOnly = true
+        chat.text = "hello"
+        #expect(!chat.canWrite && !chat.canSend)
+    }
+
     @MainActor @Test func aChangedSafetyNumberAsksBeforeSending() async {
         let source = FakeConversation()
         source.sendFailure.withLock { $0 = FlimCoreBindings.Error.SafetyNumberChanged(message: "") }

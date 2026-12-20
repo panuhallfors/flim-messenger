@@ -46,6 +46,11 @@ enum SharedCore {
         ]
     }
 
+    /// Forgets the key when the user unlinks, so that nothing is left (decision 009).
+    static func deleteKey() {
+        SecItemDelete(item as CFDictionary)
+    }
+
     private static func storedKey() throws -> Data? {
         var query = item
         query[kSecReturnData as String] = true

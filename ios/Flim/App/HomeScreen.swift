@@ -1,0 +1,96 @@
+// Copyright 2026 Panu Hällfors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import FlimKit
+import SwiftUI
+
+/// A chat on the screen, with where it grew from (decision 011).
+private struct OpenChat: Identifiable {
+    let id: String
+    let origin: Origin
+    let model: ConversationModel
+}
+
+/// The chat list with a chat opening over it as a popup (decisions 010 and 011).
+struct HomeScreen: View {
+    let environment: AppEnvironment
+    @State private var list: ChatListModel
+    @State private var search: SearchModel
+    @State private var open: OpenChat?
+    @State private var showingNewChat = false
+    @State private var contacts: [NewChatSheet.Contact] = []
+    @Environment(\.palette) private var palette
+
+    init(environment: AppEnvironment) {
+        self.environment = environment
+        _list = State(initialValue: ChatListModel(source: environment.core))
+        _search = State(initialValue: SearchModel(source: environment.core))
+    }
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                if environment.app.phase == .unlinkedElsewhere { UnlinkedBanner(app: environment.app) }
+                ChatListScreen(
+                    model: list, search: search, openChat: openChat, openSettings: {}, newChat: { Task { await loadContacts() } })
+            }
+            if let open {
+                ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
+                    ConversationScreen(model: open.model, openInfo: {})
+                }
+                .id(open.id)
+                .transition(.identity)
+            }
+        }
+        .sheet(isPresented: $showingNewChat) {
+            NewChatSheet(contacts: contacts) { id in
+                showingNewChat = false
+                openChat(id, nil)
+            }
+        }
+        .task {
+            await list.reload()
+            for await _ in environment.changes.changes() { await list.reload() }
+        }
+    }
+
+    private func openChat(_ id: String, _ frame: CGRect?) {
+        let model = ConversationModel(chatID: id, source: environment.core)
+        model.readOnly = environment.app.phase == .unlinkedElsewhere
+        let origin: Origin = frame.map { .row(Frame(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)) } ?? .strip
+        open = OpenChat(id: id, origin: origin, model: model)
+    }
+
+    private func close() {
+        open = nil
+        Task { await list.reload() }
+    }
+
+    private func loadContacts() async {
+        let core = environment.core
+        let loaded = (try? await background { try core.contacts() }) ?? []
+        contacts = loaded.map {
+            NewChatSheet.Contact(id: $0.id, name: Words.name(DisplayName(Title(name: $0.name, number: $0.number))))
+        }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        showingNewChat = true
+    }
+}
+
+/// A device Signal removed: the banner cannot be dismissed (decision 009).
+struct UnlinkedBanner: View {
+    let app: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("unlinked.title").font(.system(size: 15.5, weight: .semibold))
+            HStack(spacing: 10) {
+                PrimaryCapsuleButton(title: "unlinked.linkAgain") { app.linkAgain() }
+                Button("unlinked.deleteEverything", role: .destructive) { Task { await app.deleteEverything() } }
+            }
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .glass(in: RoundedRectangle(cornerRadius: Metrics.bannerRadius))
+        .padding(.horizontal, Metrics.screenMargin).padding(.top, 8)
+    }
+}

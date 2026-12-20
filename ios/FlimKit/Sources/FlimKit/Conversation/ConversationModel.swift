@@ -88,6 +88,7 @@ public final class ConversationModel {
     private var typingSent = false
     private var previewTask: Task<Void, Never>?
     private var draftTask: Task<Void, Never>?
+    private var typingChain: Task<Void, Never>?
     private var restoringDraft = false
 
     public init(
@@ -103,8 +104,11 @@ public final class ConversationModel {
 
     public var isGroup: Bool { kind == .group }
 
+    /// A device Signal has removed can read but not write (decision 009).
+    public var readOnly = false
+
     /// The composer is shown unless the group's rules keep the user from writing.
-    public var canWrite: Bool { permissions?.canSend ?? true }
+    public var canWrite: Bool { !readOnly && (permissions?.canSend ?? true) }
 
     // MARK: Loading
 
@@ -190,7 +194,11 @@ public final class ConversationModel {
         let chatID = chatID
         let text = text
         let editing = editing != nil
-        if typingSent { _ = try? await background { try source.sendTyping(chatId: chatID, started: false) } }
+        await typingChain?.value
+        if typingSent {
+            typingSent = false
+            _ = try? await background { try source.sendTyping(chatId: chatID, started: false) }
+        }
         if !editing { _ = try? await background { try source.setDraft(chatId: chatID, text: text) } }
     }
 
@@ -204,7 +212,12 @@ public final class ConversationModel {
         let typing = !text.isEmpty
         if typing != typingSent {
             typingSent = typing
-            Task { _ = try? await background { try source.sendTyping(chatId: chatID, started: typing) } }
+            // One after the other, so that "stopped" never overtakes "started".
+            let previous = typingChain
+            typingChain = Task {
+                await previous?.value
+                _ = try? await background { try source.sendTyping(chatId: chatID, started: typing) }
+            }
         }
         if editing == nil {
             draftTask?.cancel()

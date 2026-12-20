@@ -1,34 +1,49 @@
 // Copyright 2026 Panu Hällfors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import FlimKit
 import SwiftUI
-import UserNotifications
 
-/// The bare app of the proof: link, fetch, send, and show what the checks need.
-/// The real screens replace it.
 @main
 struct FlimApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    @State private var environment: AppEnvironment?
+    @State private var failure: String?
 
     var body: some Scene {
         WindowGroup {
-            ProofView(model: delegate.model)
+            Group {
+                if let environment {
+                    RootView(environment: environment)
+                } else if let failure {
+                    Text(failure).padding()
+                } else {
+                    ProgressView()
+                }
+            }
+            .flimTheme()
+            .task {
+                guard environment == nil else { return }
+                do {
+                    let made = try AppEnvironment()
+                    delegate.environment = made
+                    environment = made
+                } catch {
+                    failure = String(describing: error)
+                }
+            }
         }
     }
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let model = ProofModel()
+    /// Set once the core is open: push and background fetching need it (decisions 020 and 022).
+    @MainActor var environment: AppEnvironment?
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        application.registerForRemoteNotifications()
-        return true
-    }
-
-    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
-        model.pushToken = token.map { String(format: "%02x", $0) }.joined()
+        true
     }
 }
