@@ -60,6 +60,7 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 | 029 | [wider-distribution](029-wider-distribution.md) | — | deferred | deferred | — | deferred | How Flim reaches people beyond the testers; Google Play on Android, route for iOS still open | [design](029-wider-distribution.design.md) |
 | 030 | [app-store-readiness](030-app-store-readiness.md) | — | built | — | — | built | A second iOS release route to TestFlight and the App Store, built now and locked until the licence permissions are in writing | [design](030-app-store-readiness.design.md) |
 | 031 | [android-test-distribution](031-android-test-distribution.md) | — | — | deferred | — | deferred | Android testers use Google Play's test tracks, with the same version as a signed APK for people without Google Play | [design](031-android-test-distribution.design.md) |
+| 035 | [listener](035-listener.md) | built | built | deferred | — | — | One open connection while Flim is open, so messages appear at once without repeated fetching | [design](035-listener.design.md) |
 
 ## Later
 

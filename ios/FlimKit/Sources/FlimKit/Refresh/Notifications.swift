@@ -84,3 +84,24 @@ public enum RefreshSchedule {
 
     public static func next(from now: Date) -> Date { now.addingTimeInterval(earliest) }
 }
+
+/// The notification extension when the app is open and listening holds the
+/// fetch lock: the message comes to the app and its database, not to the
+/// extension (decision 035). The extension looks there until something is due.
+public enum WhileAppListens {
+    /// The first notices `due` gives, asking every `interval` for up to `limit`.
+    /// Empty if none came in time.
+    public static func notices(
+        limit: Duration, interval: Duration,
+        sleep: (Duration) -> Void = { Thread.sleep(forTimeInterval: Double($0.components.seconds) + Double($0.components.attoseconds) / 1e18) },
+        due: () throws -> [Notice]
+    ) rethrows -> [Notice] {
+        var waited = Duration.zero
+        while true {
+            let found = try due()
+            if !found.isEmpty || waited >= limit { return found }
+            sleep(interval)
+            waited += interval
+        }
+    }
+}

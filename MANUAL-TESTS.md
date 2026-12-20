@@ -122,3 +122,4 @@ Not possible with one account and one phone. Do these when you have a second tes
 | The safety number in Flim equals the one in Signal for the same person, and a scanned code matches | 015 | A second account. Flim makes it with fingerprint version 2 and the 16 bytes of each account identifier. |
 | A link preview is made for a real page, and the page sees only an address and nothing else | 012 | The real app, a page you control with an access log. |
 | The whole same-phone linking path: the `/link` page on a computer, the pairing code scanned by Flim, the Signal code scanned in Signal, and Flim finishing by itself | 008 | The real app, the hosted helper and page, a computer, the Signal phone |
+| One hour with Flim open and idle uses no more battery than one hour with Signal's own app open, and a message sent from another phone appears within a few seconds | 035 | A usable build, two phones, Settings → Battery |

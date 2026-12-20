@@ -68,3 +68,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-20: core started: what notifies
 - 2026-12-20: review fixes in the core
 - 2026-12-20: iOS written (built), not yet compiled on the Mac
+- 2026-12-20: amended by 035: while open, one connection that stays open instead of repeated fetches

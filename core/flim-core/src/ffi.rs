@@ -28,7 +28,7 @@ use crate::{
     lock::FetchLock,
     messages::{self, ChatId, Reaction, StoredMessage},
     notify::{self, Notice},
-    receive::{self, FetchReport, Limits},
+    receive::{self, FetchReport, Limits, ListenObserver},
     safety::{self, SafetyNumber},
     send,
     settings::{self, InForce, Settings},
@@ -48,6 +48,32 @@ pub trait LinkObserver: Send + Sync {
     /// phone belong to: whether to erase them and link to the new one
     /// (decision 009). Linking stops if the answer is no.
     fn replace_account(&self) -> bool;
+}
+
+/// Flim listening to Signal on a connection of its own (decision 035). Ends
+/// when stopped, and when the last reference to it is let go.
+#[derive(uniffi::Object)]
+pub struct Listener {
+    stop: std::sync::Mutex<Option<futures::channel::oneshot::Sender<()>>>,
+    thread: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+#[uniffi::export]
+impl Listener {
+    /// Stops listening: what has arrived is stored and acknowledged, the
+    /// connection is closed and the fetch lock is let go before this returns.
+    pub fn stop(&self) {
+        drop(self.stop.lock().unwrap().take());
+        if let Some(thread) = self.thread.lock().unwrap().take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        self.stop();
+    }
 }
 
 /// Where this device stands with Signal.
@@ -302,11 +328,7 @@ impl Core {
             // Groups that messages say have changed are read again, unless this
             // is the notification extension, which only has memory for the messages.
             if !notification_mode {
-                let _ = contacts::import_waiting(&mut client).await;
-                let _ = crate::groups::refresh_stale(&mut client).await;
-                let _ = doorbell::sync(&mut client).await;
-                let _ = automatic::send_due(&mut client, messages::now()).await;
-                let _ = send::send_reads(&mut client).await;
+                receive::upkeep(&mut client).await;
             }
             Ok(report)
         });
@@ -315,6 +337,38 @@ impl Core {
             attachments::sweep(&db, &self.files())?;
         }
         self.noticing(&db, result)
+    }
+
+    /// Stays connected to Signal and tells `observer` when something changed,
+    /// until the returned listener is stopped. Fails with `Busy` if another
+    /// process is fetching, such as the notification extension: the lock is
+    /// held for as long as the listening lasts. Not for the extension.
+    pub fn listen(self: Arc<Self>, observer: Box<dyn ListenObserver>) -> Result<Arc<Listener>> {
+        let lock = FetchLock::acquire(&self.directory)?;
+        let db = self.open()?;
+        self.expire(&db)?;
+        let (stop, stopped) = futures::channel::oneshot::channel();
+        let core = self.clone();
+        let thread = std::thread::Builder::new()
+            .name("flim-listen".into())
+            .spawn(move || {
+                let _lock = lock;
+                let result = block_on(async {
+                    let mut client = core.client(db.clone())?;
+                    receive::listen(&mut client, observer.as_ref(), stopped, || {
+                        core.expire(&db)?;
+                        attachments::sweep(&db, &core.files()).map(|_| ())
+                    })
+                    .await
+                });
+                if let Err(error) = core.noticing(&db, result) {
+                    observer.ended(error.problem().unwrap_or(Problem::Unreachable));
+                }
+            })?;
+        Ok(Arc::new(Listener {
+            stop: std::sync::Mutex::new(Some(stop)),
+            thread: std::sync::Mutex::new(Some(thread)),
+        }))
     }
 
     /// The newest messages. Those whose time has come are removed first, so

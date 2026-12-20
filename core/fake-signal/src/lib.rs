@@ -60,6 +60,8 @@ struct Inner {
     delay: Duration,
     refuse: Option<u16>,
     events: Vec<Event>,
+    /// Raised by [`FakeSignal::drop_connections`]: connections older end.
+    epoch: u64,
 }
 
 /// A running fake server. It stops when dropped.
@@ -144,6 +146,12 @@ impl FakeSignal {
         self.inner.lock().unwrap().refuse = status;
     }
 
+    /// Ends every connection now open, as a lost network would. Envelopes not
+    /// answered stay queued.
+    pub fn drop_connections(&self) {
+        self.inner.lock().unwrap().epoch += 1;
+    }
+
     pub fn events(&self) -> Vec<Event> {
         self.inner.lock().unwrap().events.clone()
     }
@@ -206,7 +214,11 @@ async fn serve(
         Ok(response)
     };
     let socket = tokio_tungstenite::accept_hdr_async(stream, check).await?;
-    inner.lock().unwrap().events.push(Event::Connected);
+    let epoch = {
+        let mut inner = inner.lock().unwrap();
+        inner.events.push(Event::Connected);
+        inner.epoch
+    };
     let (mut sink, mut incoming) = socket.split();
 
     // What the client has not answered yet: request id to envelope token.
@@ -268,6 +280,10 @@ async fn serve(
     let mut next_id = 1_u64;
     let mut said_empty = false;
     loop {
+        if inner.lock().unwrap().epoch != epoch {
+            reader.abort();
+            return Ok(());
+        }
         while let Ok(frame) = to_send.try_recv() {
             sink.send(frame).await?;
         }

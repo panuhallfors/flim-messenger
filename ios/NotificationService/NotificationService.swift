@@ -23,9 +23,18 @@ final class NotificationService: UNNotificationServiceExtension {
             // Blocks this thread for less than the 30 seconds iOS allows: the
             // core returns 20 seconds after the queue is empty, or at 25.
             let core = try SharedCore.open(creatingKey: false)
-            let report = try core.fetch(notificationMode: true, timeoutSeconds: 25, lingerSeconds: 20)
-            // The core says what to show, once; the first notice is this push's.
-            let notices = try core.noticesDue(openChat: nil)
+            // While the app is open it listens and holds the lock: what arrives
+            // is in the database within moments (decision 035).
+            let report: FetchReport?
+            let notices: [Notice]
+            do {
+                report = try core.fetch(notificationMode: true, timeoutSeconds: 25, lingerSeconds: 20)
+                // The core says what to show, once; the first notice is this push's.
+                notices = try core.noticesDue(openChat: nil)
+            } catch FlimCoreBindings.Error.Busy {
+                report = nil
+                notices = try WhileAppListens.notices(limit: .seconds(20), interval: .milliseconds(500)) { try core.noticesDue(openChat: nil) }
+            }
             let hide = Mutex(false)
             let semaphore = DispatchSemaphore(value: 0)
             UNUserNotificationCenter.current().getNotificationSettings { settings in
@@ -43,8 +52,8 @@ final class NotificationService: UNNotificationServiceExtension {
                 }
             }
             ProbeLog.add(
-                "push: \(report.envelopes) envelopes, \(report.newMessages.count) new, \(notices.count) due, "
-                    + "queue emptied \(report.queueEmptied), ran \(started.duration(to: .now).components.seconds) s, "
+                "push: \(report?.envelopes ?? 0) envelopes, \(report?.newMessages.count ?? 0) new, \(notices.count) due, "
+                    + "queue emptied \(report?.queueEmptied ?? false), app listening \(report == nil), ran \(started.duration(to: .now).components.seconds) s, "
                     + "peak \(ProbeLog.peakMegabytes().formatted(.number.precision(.fractionLength(1)))) MB")
         } catch {
             // The kind of failure only: a description could name an account.
