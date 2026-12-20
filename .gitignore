@@ -48,6 +48,8 @@ target/
 ios/Local.xcconfig
 ios/build/
 ios/Generated/
+ios/FlimKit/Sources/flim_coreFFI/
+ios/FlimKit/Sources/FlimCoreBindings/
 ios/*.xcodeproj/
 xcuserdata/
 DerivedData/
