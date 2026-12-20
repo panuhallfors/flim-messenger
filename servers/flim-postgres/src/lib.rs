@@ -34,14 +34,17 @@ fn tls(ca_file: Option<&Path>) -> Result<MakeRustlsConnect, Box<dyn Error>> {
     Ok(MakeRustlsConnect::new(config))
 }
 
-/// A pool of connections. With `sslmode=disable` (or none, for a server on the
-/// same machine) it is plain; otherwise it uses TLS, and the connection fails
-/// if the server's certificate is not one the operator trusts.
+/// A pool of connections. With `sslmode=disable`, for a server on the same
+/// machine, it is plain. Otherwise it uses TLS, also if the address does not
+/// say so, and the connection fails if the server's certificate is not one the
+/// operator trusts.
 pub fn pool(url: &str, ca_file: Option<&Path>, size: usize) -> Result<Pool, Box<dyn Error>> {
-    let config: Config = url.parse()?;
+    let mut config: Config = url.parse()?;
     let manager = if config.get_ssl_mode() == SslMode::Disable {
         Manager::new(config, NoTls)
     } else {
+        // Without this, a server that offers no TLS would be used without it.
+        config.ssl_mode(SslMode::Require);
         Manager::new(config, tls(ca_file)?)
     };
     Ok(Pool::builder(manager).max_size(size).build()?)

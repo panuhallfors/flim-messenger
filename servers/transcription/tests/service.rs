@@ -96,7 +96,11 @@ impl Postgres {
 
 impl Drop for Postgres {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        // Asked to stop, not killed: a killed one leaves its shared memory behind,
+        // which fills /dev/shm after some runs.
+        let _ = Command::new("kill")
+            .args(["-INT", &self.child.id().to_string()])
+            .status();
         let _ = self.child.wait();
     }
 }

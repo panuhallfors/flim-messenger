@@ -24,6 +24,9 @@ resource "kubernetes_namespace_v1" "this" {
 }
 
 resource "kubernetes_deployment_v1" "this" {
+  # Database changes run before the version that needs them.
+  depends_on = [kubernetes_job_v1.this]
+
   metadata {
     name      = var.name
     namespace = kubernetes_namespace_v1.this.metadata[0].name
@@ -265,6 +268,14 @@ resource "kubernetes_job_v1" "this" {
           command = each.value.command
 
           dynamic "env" {
+            for_each = var.env
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+
+          dynamic "env" {
             for_each = var.secret_env
             content {
               name = env.key
@@ -277,12 +288,31 @@ resource "kubernetes_job_v1" "this" {
             }
           }
 
+          dynamic "volume_mount" {
+            for_each = var.secret_files
+            content {
+              name       = "secret-${volume_mount.value.secret}"
+              mount_path = volume_mount.value.path
+              read_only  = true
+            }
+          }
+
           security_context {
             run_as_user                = local.security_context.run_as_user
             read_only_root_filesystem  = true
             allow_privilege_escalation = false
             capabilities {
               drop = ["ALL"]
+            }
+          }
+        }
+
+        dynamic "volume" {
+          for_each = var.secret_files
+          content {
+            name = "secret-${volume.value.secret}"
+            secret {
+              secret_name = volume.value.secret
             }
           }
         }

@@ -20,8 +20,14 @@ checks/                   the no-history check, and a test that it fails on brok
    method "aes_gcm" "m" { keys = key_provider.pbkdf2.k }
    state { method = method.aes_gcm.m }'
    ```
-4. `tofu init -backend-config=backend.hcl`, then `tofu apply`.
-5. Copy `secrets/*.example.yaml` outside the repository, fill them in, `kubectl apply -f` them, and restart the services. No secret passes through OpenTofu.
+4. `tofu init -backend-config=backend.hcl`, then only the cluster and the namespaces, because the services do not start without their Secrets:
+   ```sh
+   tofu apply -target=module.cluster \
+     -target=module.relay.kubernetes_namespace_v1.this \
+     -target=module.link_helper.kubernetes_namespace_v1.this \
+     -target=module.transcription.kubernetes_namespace_v1.this
+   ```
+5. Copy `secrets/*.example.yaml` outside the repository, fill them in and `kubectl apply -f` them. No secret passes through OpenTofu. Then `tofu apply` for the rest.
 6. Set the DNS names by hand, from the `dns` output. If the domain limits certificate issuers, allow the one UpCloud uses.
 
 ## Upgrading
@@ -40,5 +46,6 @@ infra/checks/no-history.sh infra
 - The load balancer has no setting for access logs in the provider version used here, so they are off unless UpCloud turns them on by default. Check this on the first apply, with the load balancer's page at UpCloud.
 - The relay's database is managed PostgreSQL, which UpCloud backs up by itself. It cannot be turned off, so `database_plan` should be the plan with the shortest retention, which is the fewest backups the platform allows.
 - The transcription database needs daily backups kept for 14 days (decision 027): check that the plan in `transcription_database_plan` keeps them that long.
-- The services connect to PostgreSQL with TLS when the address says `sslmode=require`, trusting only the authority in `database-ca` (`servers/flim-postgres`, tested against a local server with a certificate made for the test). Not tried against UpCloud's service.
+- The services connect to PostgreSQL with TLS unless the address says `sslmode=disable`, trusting only the authority in `database-ca` (`servers/flim-postgres`, tested against a local server with a certificate made for the test). Not tried against UpCloud's service.
+- The services limit by the address that the load balancer puts last in `X-Forwarded-For` (`set_forwarded_headers`). Check on the first apply that it is the caller's.
 - The images are built by `servers/Dockerfile` in CI. It has not been run here (no container tool).

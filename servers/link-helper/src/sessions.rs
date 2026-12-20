@@ -30,6 +30,8 @@ const LIFETIME: Duration = Duration::from_secs(600);
 const HOLD: Duration = Duration::from_secs(240);
 /// A new code this often. The previous connection stays until Signal closes it.
 const RENEW: Duration = Duration::from_secs(45);
+/// How often a session that has its reply is looked at, to erase it in time.
+const CHECK: Duration = Duration::from_secs(10);
 /// Guards memory against a flood of sessions.
 const MOST_SESSIONS: usize = 1000;
 
@@ -126,6 +128,7 @@ impl Sessions {
             match event {
                 Event::Address(address) => session.address = Some(address),
                 // One reply per session.
+                Event::Reply(_) if session.picked_up => {}
                 Event::Reply(reply) => {
                     session.reply.get_or_insert((reply, Instant::now()));
                 }
@@ -142,6 +145,11 @@ impl Sessions {
                 let _ = signal::listen(&client, &url, |event| sessions.receive(id, event)).await;
             });
             tokio::time::sleep(RENEW).await;
+        }
+        // Erased in time also when nobody asks for anything any more.
+        while self.lock().contains_key(&id) {
+            tokio::time::sleep(CHECK).await;
+            self.drop_old();
         }
     }
 }
@@ -442,6 +450,8 @@ mod tests {
         assert_eq!((status, body.as_slice()), (StatusCode::OK, &b"first"[..]));
         let (status, _) = get_with(&sessions, path, pickup).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+        // Nor is a later one kept.
+        sessions.receive(id, Event::Reply(b"third".to_vec()));
         // The reply is gone, and the page can still see that linking is done.
         assert!(sessions.lock().get(&id).unwrap().reply.is_none());
         let (_, body) = get_with(&sessions, format!("/v1/sessions/{id}/status"), &page_token).await;

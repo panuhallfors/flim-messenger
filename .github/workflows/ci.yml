@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # libsignal is built with it.
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - run: cargo fmt --all --check
         working-directory: core
       - run: cargo clippy --all-targets --workspace -- -D warnings
@@ -50,8 +52,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The test of the linking page runs the real link helper and a browser.
+      - run: cargo build
+        working-directory: servers/link-helper
       - run: npm ci && npm test && npx @11ty/eleventy
         working-directory: website
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+  licensing:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: licensing/test.sh
 
   infra:
     runs-on: ubuntu-24.04

@@ -103,7 +103,11 @@ impl Postgres {
 
 impl Drop for Postgres {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        // Asked to stop, not killed: a killed one leaves its shared memory behind,
+        // which fills /dev/shm after some runs.
+        let _ = Command::new("kill")
+            .args(["-INT", &self.child.id().to_string()])
+            .status();
         let _ = self.child.wait();
     }
 }
@@ -456,6 +460,12 @@ async fn d022_requests_without_a_known_credential_or_with_bad_content_are_refuse
     );
     assert_eq!(
         bad(serde_json::json!({"push_address": "", "service": "fcm"}))
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        bad(serde_json::json!({"push_address": "../a?b", "service": "apns"}))
             .await
             .0,
         StatusCode::BAD_REQUEST

@@ -12,6 +12,8 @@ ARG SERVICE
 RUN apt-get update && apt-get install -y --no-install-recommends cmake clang && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY servers/${SERVICE} servers/${SERVICE}
+# flim-brief takes its version and edition from the workspace's manifest.
+COPY core/Cargo.toml core/Cargo.toml
 COPY core/flim-brief core/flim-brief
 COPY servers/flim-postgres servers/flim-postgres
 WORKDIR /src/servers/${SERVICE}

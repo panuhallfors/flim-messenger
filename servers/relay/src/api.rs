@@ -111,8 +111,13 @@ fn valid_service(name: &str) -> Option<Service> {
     Service::from_name(name)
 }
 
+/// Apple's are hexadecimal, and Google's have a few signs more. Nothing that
+/// means something in an address on the web, because Apple's goes into one.
 fn valid_address(address: &str) -> bool {
-    !address.is_empty() && address.len() <= 512 && address.chars().all(|c| c.is_ascii_graphic())
+    (1..=512).contains(&address.len())
+        && address
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_:".contains(&b))
 }
 
 #[derive(Deserialize)]

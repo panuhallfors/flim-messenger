@@ -206,9 +206,9 @@ impl Services {
             Ok(response) if response.status().as_u16() == 400 => {
                 let reason: serde_json::Value = response.json().await.unwrap_or_default();
                 match reason["reason"].as_str() {
-                    Some("BadDeviceToken" | "Unregistered" | "DeviceTokenNotForTopic") => {
-                        Outcome::Gone
-                    }
+                    // Not "DeviceTokenNotForTopic": a wrong topic is the
+                    // operator's mistake, and would erase everyone.
+                    Some("BadDeviceToken" | "Unregistered") => Outcome::Gone,
                     _ => Outcome::Failed,
                 }
             }
@@ -289,7 +289,16 @@ impl Services {
             .await;
         match result {
             Ok(response) if response.status().is_success() => Outcome::Sent,
-            Ok(response) if matches!(response.status().as_u16(), 404 | 410) => Outcome::Gone,
+            // Google answers 404 also when the project is wrong, which is the
+            // operator's mistake, so the reason counts.
+            Ok(response) if response.status().as_u16() == 404 => {
+                let reason = response.text().await.unwrap_or_default();
+                if reason.contains("UNREGISTERED") {
+                    Outcome::Gone
+                } else {
+                    Outcome::Failed
+                }
+            }
             _ => Outcome::Failed,
         }
     }

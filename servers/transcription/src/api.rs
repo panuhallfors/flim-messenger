@@ -9,7 +9,9 @@ use std::{net::SocketAddr, sync::Arc, time::Instant};
 use async_trait::async_trait;
 use axum::{
     Json, Router,
-    extract::{ConnectInfo, DefaultBodyLimit, Extension, Multipart, State},
+    extract::{
+        ConnectInfo, DefaultBodyLimit, Extension, Multipart, State, multipart::MultipartError,
+    },
     http::{HeaderMap, StatusCode, header},
     routing::post,
 };
@@ -138,28 +140,34 @@ async fn brief(
         }
     }
     let bad = || refuse(Failure::ServiceFault, StatusCode::BAD_REQUEST);
+    // A recording too large for a request is also too long.
+    let unread = |error: MultipartError| match error.status() {
+        StatusCode::PAYLOAD_TOO_LARGE => refuse(Failure::TooLong, StatusCode::PAYLOAD_TOO_LARGE),
+        _ => bad(),
+    };
     let mut audio = None;
     let mut request = BriefRequest::default();
-    while let Some(field) = form.next_field().await.map_err(|_| bad())? {
+    while let Some(field) = form.next_field().await.map_err(unread)? {
         match field.name() {
             Some("audio") => {
                 let content_type = field.content_type().unwrap_or("audio/mp4").to_owned();
-                let bytes = field.bytes().await.map_err(|_| bad())?.to_vec();
+                let bytes = field.bytes().await.map_err(unread)?.to_vec();
                 audio = Some(Audio {
                     bytes,
                     content_type,
                 });
             }
             Some("request") => {
-                let text = field.text().await.map_err(|_| bad())?;
+                let text = field.text().await.map_err(unread)?;
                 request = serde_json::from_str(&text).map_err(|_| bad())?;
             }
             _ => {}
         }
     }
     let audio = audio.ok_or_else(bad)?;
-    if request
-        .duration_seconds
+    // What the recording itself says counts before what the app says.
+    if flim_brief::audio_seconds(&audio.bytes)
+        .or(request.duration_seconds)
         .is_some_and(|seconds| seconds > LONGEST_AUDIO_SECONDS)
     {
         return Err(refuse(Failure::TooLong, StatusCode::BAD_REQUEST));

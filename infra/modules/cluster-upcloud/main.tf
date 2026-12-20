@@ -119,7 +119,8 @@ resource "upcloud_loadbalancer_backend" "this" {
     health_check_type = "tcp"
     # A link helper keeps a connection open for as long as a link takes.
     timeout_tunnel = 3600
-    timeout_server = 60
+    # A brief is two requests to Cortecs, each of which may take two minutes.
+    timeout_server = 300
   }
 }
 
@@ -161,6 +162,11 @@ resource "upcloud_loadbalancer_frontend_rule" "by_name" {
   }
 
   actions {
+    # The services limit by the source of a request, which only the load
+    # balancer knows. It is not written down anywhere.
+    set_forwarded_headers {
+      active = true
+    }
     use_backend {
       backend_name = upcloud_loadbalancer_backend.this[each.key].name
     }
