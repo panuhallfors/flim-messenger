@@ -4,6 +4,7 @@
 import FlimKit
 import Foundation
 import Observation
+import UIKit
 
 /// What the whole app shares: the core, the model of where the app is, and the
 /// changes that tell screens to look again.
@@ -18,13 +19,17 @@ final class AppEnvironment {
     let app: AppModel
     let changes: ChangeCenter
     let refresh: RefreshModel
+    let doorbell: DoorbellModel
+    let board = SystemNoticeBoard()
     /// A chat to open because its notification was tapped.
     var pendingChat: String?
 
     init() throws {
         core = try SharedCore.open(creatingKey: true)
         changes = ChangeCenter()
-        refresh = RefreshModel(source: core, board: SystemNoticeBoard(), changes: changes)
+        refresh = RefreshModel(source: core, board: board, changes: changes)
+        let profile = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision").flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+        doorbell = DoorbellModel(source: core, service: PushEnvironment.service(provisioningProfile: profile))
         app = AppModel(core: core, changes: changes, eraseKey: { SharedCore.deleteKey() })
     }
 
@@ -38,5 +43,14 @@ final class AppEnvironment {
             (try core.contacts().count, try core.chats(filter: .groups).count)
         }
         return (counts?.0 ?? 0, counts?.1 ?? 0)
+    }
+}
+
+extension AppEnvironment {
+    /// "Turn on notifications": the phone asks, and if allowed gives a push address.
+    func turnOnNotifications() async {
+        doorbell.turnOn()
+        await board.requestPermission()
+        UIApplication.shared.registerForRemoteNotifications()
     }
 }

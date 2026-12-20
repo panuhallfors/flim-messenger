@@ -19,31 +19,8 @@ final class SystemNoticeBoard: NoticeBoard {
     func show(_ notifications: [NotificationContent]) async {
         await requestPermission()
         for notice in notifications {
-            let content = UNMutableNotificationContent()
-            let who = Words.name(notice.sender)
-            content.title = notice.group ?? who
-            content.threadIdentifier = notice.threadID
-            content.userInfo = ["chat": notice.chatID]
-            content.sound = .default
-            switch notice.body {
-            case .text(let text):
-                content.body = notice.group == nil ? text : "\(who): \(text)"
-            case .voice(let title):
-                let line = title.map { "🎙 \($0)" } ?? "🎙 " + String(localized: "notification.voiceMessage")
-                content.body = notice.group == nil ? line : "\(who): \(line)"
-            case .request:
-                content.title = who
-                content.body = String(localized: "notification.request")
-            case .reaction(let emoji):
-                content.body = String(localized: "notification.reaction \(who) \(emoji)")
-            case .missedCall:
-                content.body = String(localized: "notification.missedCall \(who)")
-            case .newMessage:
-                content.title = String(localized: "notification.newMessage")
-                content.body = ""
-            }
             // The same key replaces the earlier one, so a message never notifies twice.
-            try? await center.add(UNNotificationRequest(identifier: notice.key, content: content, trigger: nil))
+            try? await center.add(UNNotificationRequest(identifier: notice.key, content: NoticePresentation.content(notice), trigger: nil))
         }
     }
 

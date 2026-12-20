@@ -70,6 +70,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { @MainActor in await environment?.doorbell.received(token: deviceToken) }
+    }
+
     /// A notification was tapped: open its chat.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let chat = response.notification.request.content.userInfo["chat"] as? String else { return }

@@ -1425,6 +1425,118 @@
         }
       }
     },
+    "doorbell.both" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If Signal is on this phone too, the same message may be notified twice. You can turn notifications off in either app: with Signal’s off, some messages arrive late; with Flim’s off, Signal still notifies about everything."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jos Signal on myös tässä puhelimessa, sama viesti voi ilmoittaa kahdesti. Voit sammuttaa ilmoitukset kummasta tahansa: jos Signalin ilmoitukset ovat pois, osa viesteistä saapuu myöhässä; jos Flimin ovat pois, Signal ilmoittaa silti kaikesta."
+          }
+        }
+      }
+    },
+    "doorbell.flim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages from people who use Flim arrive right away."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimiä käyttävien viestit saapuvat heti."
+          }
+        }
+      }
+    },
+    "doorbell.notNow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei nyt"
+          }
+        }
+      }
+    },
+    "doorbell.relay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications go through Flim’s own service. It never sees what is written, your number or your contacts."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ilmoitukset kulkevat Flimin oman palvelun kautta. Se ei koskaan näe kirjoitettua, numeroasi eikä yhteystietojasi."
+          }
+        }
+      }
+    },
+    "doorbell.signal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages from people who use Signal sometimes arrive late. They are always there when you open Flim."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signalia käyttävien viestit saapuvat joskus myöhässä. Ne ovat aina perillä, kun avaat Flimin."
+          }
+        }
+      }
+    },
+    "doorbell.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ilmoitukset"
+          }
+        }
+      }
+    },
+    "doorbell.turnOn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on notifications"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ota ilmoitukset käyttöön"
+          }
+        }
+      }
+    },
     "group.event.added %@" : {
       "localizations" : {
         "en" : {
@@ -2881,6 +2993,22 @@
         }
       }
     },
+    "notification.noteToSelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note to Self"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muistiinpanot itselle"
+          }
+        }
+      }
+    },
     "notification.reaction %@ %@" : {
       "localizations" : {
         "en" : {
@@ -2909,6 +3037,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haluaa lähettää sinulle viestin"
+          }
+        }
+      }
+    },
+    "notification.someone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joku"
           }
         }
       }

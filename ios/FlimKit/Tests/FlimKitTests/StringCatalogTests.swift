@@ -84,6 +84,26 @@ import Testing
         #expect(missing.isEmpty, "Texts used but not in a catalog: \(missing.sorted())")
     }
 
+    /// What is shared by the app and the notification extension needs its texts in both catalogs.
+    @Test func sharedCodeHasItsTextsInBothCatalogs() throws {
+        let literal = try NSRegularExpression(pattern: "\"(notification\\.[A-Za-z0-9]+)(?: [^\"]*)?\"")
+        let directory = Self.ios.appending(path: "Shared")
+        let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        var used: Set<String> = []
+        for file in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for match in literal.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                used.insert(String(text[Range(match.range(at: 1), in: text)!]))
+            }
+        }
+        #expect(!used.isEmpty)
+        for path in Self.catalogs {
+            let catalog = try Self.load(path)
+            let bases = Set(catalog.strings.keys.map { String($0.split(separator: " ").first ?? "") })
+            for key in used { #expect(bases.contains(key), "\(path) lacks \(key)") }
+        }
+    }
+
     @Test func englishIsTheSourceLanguage() throws {
         for path in Self.catalogs {
             let data = try Data(contentsOf: Self.ios.appending(path: path))

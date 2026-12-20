@@ -72,6 +72,15 @@ struct HomeScreen: View {
         }
         // A call that rings only matters while Flim is open: look again when anything changes and every few seconds (decision 018).
         .task {
+            await environment.doorbell.start()
+            // A phone may give a new push address at any time, so ask at each start.
+            if environment.doorbell.step == .done { UIApplication.shared.registerForRemoteNotifications() }
+        }
+        .sheet(isPresented: Binding(get: { environment.doorbell.step == .explaining }, set: { _ in })) {
+            AboutNotificationsScreen(turnOn: { Task { await environment.turnOnNotifications() } }, skip: environment.doorbell.skip)
+                .interactiveDismissDisabled()
+        }
+        .task {
             while !Task.isCancelled {
                 await calls.refresh()
                 try? await Task.sleep(for: .seconds(3))
