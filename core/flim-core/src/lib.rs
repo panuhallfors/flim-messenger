@@ -28,6 +28,7 @@ pub mod log;
 pub mod media;
 pub mod messages;
 pub mod notify;
+pub mod profile;
 pub mod protocol;
 pub mod receive;
 pub mod safety;

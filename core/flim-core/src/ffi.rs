@@ -30,6 +30,7 @@ use crate::{
     lock::FetchLock,
     messages::{self, ChatId, Reaction, StoredMessage},
     notify::{self, Notice},
+    profile::{self, OwnProfile},
     receive::{self, FetchReport, Limits, ListenObserver},
     safety::{self, SafetyNumber},
     send,
@@ -675,6 +676,18 @@ impl Core {
             message_id,
             &ChatId::parse(&chat_id)?,
         )
+    }
+
+    /// The user's own name and picture as last fetched from Signal (decision 019).
+    pub fn own_profile(&self) -> Result<OwnProfile> {
+        profile::load(&*self.open()?)
+    }
+
+    /// Reads the user's own profile again from Signal.
+    pub fn refresh_own_profile(&self) -> Result<OwnProfile> {
+        let db = self.open()?;
+        let result = block_on(async { profile::refresh(&mut self.client(db.clone())?).await });
+        self.noticing(&db, result)
     }
 
     /// Fetches one file onto the phone, if it is not there.

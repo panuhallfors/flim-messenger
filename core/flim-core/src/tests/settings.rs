@@ -193,3 +193,17 @@ async fn d019_nobody_waiting_for_approval_shows_as_typing() {
             .is_empty()
     );
 }
+
+#[tokio::test]
+async fn d019_the_own_profile_is_empty_until_fetched_and_then_kept() {
+    let pair = pair().await;
+    assert!(crate::profile::load(pair.db()).unwrap() == Default::default());
+    let own = crate::profile::OwnProfile {
+        name: "Panu H".into(),
+        picture: Some(vec![1, 2, 3]),
+    };
+    pair.db()
+        .set("own_profile", &serde_json::to_vec(&own).unwrap())
+        .unwrap();
+    assert!(crate::profile::load(pair.db()).unwrap() == own);
+}
