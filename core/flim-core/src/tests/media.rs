@@ -788,3 +788,37 @@ async fn d009_what_was_open_when_the_app_stopped_is_removed_when_it_starts_and_n
     // The file itself stays.
     assert_eq!(all_files(&folder).len(), 1);
 }
+
+#[tokio::test]
+async fn d012_a_message_with_a_photo_is_forwarded_with_its_photo_and_leaves_no_copy_behind() {
+    let pair = pair().await;
+    let folder = pair.directory.path().join("files");
+    let photo = file(&pair, "a.jpg", "image/jpeg", &jpeg(Some(3), b""));
+    let original = send::write_media(
+        &pair.client,
+        &pair.chat(),
+        "look",
+        None,
+        media_of(&[photo], &folder, false),
+    )
+    .unwrap();
+    let elsewhere = crate::messages::ChatId::Contact(
+        libsignal_protocol::ServiceId::parse_from_service_id_string(
+            &uuid::Uuid::from_u128(5).to_string(),
+        )
+        .unwrap(),
+    );
+
+    let copy = send::forward(&pair.client, &folder, original.id, &elsewhere).unwrap();
+
+    assert_eq!(copy.body, "look");
+    assert_eq!(copy.attachments.len(), 1);
+    assert_ne!(copy.attachments[0].id, original.attachments[0].id);
+    assert_eq!(copy.attachments[0].content_type, "image/jpeg");
+    let leftovers: Vec<_> = std::fs::read_dir(&folder)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().starts_with("forward-"))
+        .collect();
+    assert!(leftovers.is_empty());
+}

@@ -33,6 +33,7 @@ use crate::{
     safety::{self, SafetyNumber},
     send,
     settings::{self, InForce, Settings},
+    shared::{self, ContactCard, PollView},
     timeline::{self, Timeline},
     typing,
     updates::{self, UpdateStatus},
@@ -585,6 +586,94 @@ impl Core {
         )?;
         chats::set_draft(&db, &chat, "")?;
         Ok(stored)
+    }
+
+    /// Writes a poll with 2 to 10 choices (decision 016).
+    pub fn write_poll(
+        &self,
+        chat_id: String,
+        question: String,
+        options: Vec<String>,
+        allow_multiple: bool,
+    ) -> Result<StoredMessage> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        send::write_poll(
+            &self.client(db)?,
+            &chat,
+            &question,
+            &options,
+            allow_multiple,
+        )
+    }
+
+    /// How a poll stands, or none if the message is not one.
+    pub fn poll(&self, message_id: i64) -> Result<Option<PollView>> {
+        let db = self.open()?;
+        let own = Account::require(&db)?.aci().into();
+        shared::poll(
+            &db,
+            message_id,
+            &libsignal_protocol::ServiceId::service_id_string(&own),
+        )
+    }
+
+    /// Votes for these choices (by position) in a poll; none takes the vote back.
+    pub fn vote(&self, message_id: i64, choices: Vec<u32>) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            send::send_vote(&mut self.client(db.clone())?, message_id, &choices).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// The author closes their poll.
+    pub fn close_poll(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        let result = block_on(async {
+            send::send_close_poll(&mut self.client(db.clone())?, message_id).await
+        });
+        self.noticing(&db, result)
+    }
+
+    /// Writes a contact card (decision 016).
+    pub fn write_contact(&self, chat_id: String, card: ContactCard) -> Result<StoredMessage> {
+        let db = self.open()?;
+        send::write_contact(&self.client(db)?, &ChatId::parse(&chat_id)?, &card)
+    }
+
+    /// The card of a contact message.
+    pub fn contact_card(&self, message_id: i64) -> Result<Option<ContactCard>> {
+        shared::card(&*self.open()?, message_id)
+    }
+
+    /// Writes a place as a link to a map (decision 016).
+    pub fn write_location(
+        &self,
+        chat_id: String,
+        latitude: f64,
+        longitude: f64,
+        reply_to: Option<i64>,
+    ) -> Result<StoredMessage> {
+        let db = self.open()?;
+        send::write_location(
+            &self.client(db)?,
+            &ChatId::parse(&chat_id)?,
+            latitude,
+            longitude,
+            reply_to,
+        )
+    }
+
+    /// Writes a copy of a message to another chat (decision 012).
+    pub fn forward_message(&self, message_id: i64, chat_id: String) -> Result<StoredMessage> {
+        let db = self.open()?;
+        send::forward(
+            &self.client(db)?,
+            &self.files(),
+            message_id,
+            &ChatId::parse(&chat_id)?,
+        )
     }
 
     /// Fetches one file onto the phone, if it is not there.

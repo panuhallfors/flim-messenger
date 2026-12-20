@@ -73,6 +73,8 @@ impl ChatEvent {
 enum Shown {
     Nothing,
     Text(String),
+    /// A message of a kind of its own: a poll or a contact card.
+    Kind(MessageKind, String),
     Unsupported,
     Event(ChatEvent),
 }
@@ -87,20 +89,32 @@ fn needs_a_newer_flim(message: &DataMessage) -> bool {
 fn unsupported_reason(message: &DataMessage) -> Option<&'static str> {
     if message.required_protocol_version.unwrap_or(0) > KNOWN_PROTOCOL_VERSION {
         Some("newer protocol version")
-    } else if !message.contact.is_empty() {
-        Some("contact card")
     } else if message.payment.is_some() {
         Some("payment")
     } else if message.gift_badge.is_some() {
         Some("gift badge")
-    } else if message.poll_create.is_some()
-        || message.poll_vote.is_some()
-        || message.poll_terminate.is_some()
-    {
-        Some("poll")
     } else {
         None
     }
+}
+
+/// The poll a vote is for: its message in this chat.
+fn poll_of(
+    db: &Db,
+    chat: &ChatId,
+    author: Option<&[u8]>,
+    sent_at: Option<u64>,
+) -> Result<Option<i64>> {
+    let (Some(author), Some(sent_at)) = (author, sent_at) else {
+        return Ok(None);
+    };
+    let Ok(uuid) = uuid::Uuid::from_slice(author) else {
+        return Ok(None);
+    };
+    let author = ServiceId::from(libsignal_core::Aci::from(uuid)).service_id_string();
+    Ok(messages::find(db, &chat.to_text(), &author, sent_at)?
+        .filter(|message| message.kind == MessageKind::Poll)
+        .map(|message| message.id))
 }
 
 fn classify(message: &DataMessage) -> Shown {
@@ -113,6 +127,13 @@ fn classify(message: &DataMessage) -> Shown {
     }
     match message.body.as_deref() {
         _ if needs_a_newer_flim(message) => Shown::Unsupported,
+        _ if let Some(create) = &message.poll_create => Shown::Kind(
+            MessageKind::Poll,
+            create.question.clone().unwrap_or_default(),
+        ),
+        _ if let Some(contact) = message.contact.first() => {
+            Shown::Kind(MessageKind::Contact, crate::shared::card_body_of(contact))
+        }
         // Files and stickers are shown as files; the text is their caption.
         body if !files_of(message).is_empty() => Shown::Text(body.unwrap_or_default().to_owned()),
         Some(body) if !body.is_empty() => Shown::Text(body.to_owned()),
@@ -211,6 +232,28 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         return Ok(Outcome::Nothing);
     }
 
+    if let Some(vote) = &message.poll_vote {
+        if let Some(target) = poll_of(
+            db,
+            &chat,
+            vote.target_author_aci_binary.as_deref(),
+            vote.target_sent_timestamp,
+        )? {
+            let (count, indexes) = crate::shared::vote_of(vote);
+            crate::shared::vote_cast(db, target, &sender_text, count, &indexes)?;
+        }
+        return Ok(Outcome::Nothing);
+    }
+    if let Some(terminate) = &message.poll_terminate {
+        // Only the one who wrote a poll can close it.
+        if let Some(target) = terminate.target_sent_timestamp
+            && let Some(poll) = messages::find(db, &chat.to_text(), &sender_text, target)?
+        {
+            crate::shared::closed(db, poll.id)?;
+        }
+        return Ok(Outcome::Nothing);
+    }
+
     let timer = message.expire_timer.unwrap_or(0);
     let version = message.expire_timer_version.unwrap_or(1);
     let (before, _) = messages::expire_timer(db, &chat)?;
@@ -239,6 +282,7 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
     let (kind, body) = match classify(message) {
         Shown::Nothing => return Ok(Outcome::Nothing),
         Shown::Text(body) => (MessageKind::Text, body),
+        Shown::Kind(kind, body) => (kind, body),
         Shown::Unsupported => {
             // Counted by type in the log, to see what to support next.
             tracing::info!(
@@ -285,6 +329,19 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
     let files = files_of(message);
     if !files.is_empty() {
         crate::attachments::note_received(db, stored.id, &files)?;
+    }
+    match stored.kind {
+        MessageKind::Poll => {
+            if let Some(create) = &message.poll_create {
+                crate::shared::poll_created(db, stored.id, create)?;
+            }
+        }
+        MessageKind::Contact => {
+            if let Some(contact) = message.contact.first() {
+                crate::shared::card_received(db, stored.id, contact)?;
+            }
+        }
+        _ => {}
     }
     if message.is_view_once.unwrap_or(false) {
         db.run(|c| {

@@ -33,6 +33,7 @@ pub mod receive;
 pub mod safety;
 pub mod send;
 pub mod settings;
+pub mod shared;
 pub mod timeline;
 pub mod typing;
 pub mod updates;

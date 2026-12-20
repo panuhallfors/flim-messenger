@@ -503,6 +503,7 @@ mod media;
 mod notify;
 mod safety;
 mod settings;
+mod shared;
 
 /// The orientation a JPEG names, for the tests of what was kept.
 fn media_orientation(bytes: &[u8]) -> Option<u16> {

@@ -6,7 +6,7 @@
 use libsignal_protocol::ServiceId;
 use libsignal_service::{
     content::{ContentBody, DataMessage, GroupContextV2},
-    proto::EditMessage,
+    proto::{EditMessage, data_message::PollCreate},
     sender::MessageSenderError,
 };
 use prost::Message;
@@ -52,6 +52,172 @@ pub fn write_text(
         return Err(Error::Invalid("empty message"));
     }
     write_message(client, chat, text, reply_to, preview, None)
+}
+
+/// Keeps a poll to send (decision 016): a question and 2 to 10 choices.
+pub fn write_poll(
+    client: &Client,
+    chat: &ChatId,
+    question: &str,
+    options: &[String],
+    allow_multiple: bool,
+) -> Result<StoredMessage> {
+    crate::shared::check_new_poll(question, options)?;
+    let transaction = client.db.transaction()?;
+    let message = write_message(client, chat, question, None, None, None)?;
+    client.db.run(|c| {
+        c.execute(
+            "UPDATE messages SET kind = ?1 WHERE id = ?2",
+            params![MessageKind::Poll as u8, message.id],
+        )
+    })?;
+    crate::shared::poll_kept(&client.db, message.id, allow_multiple, options)?;
+    transaction.commit()?;
+    messages::get(&client.db, message.id)?.ok_or(Error::Invalid("no such message"))
+}
+
+/// Keeps a contact card to send (decision 016).
+pub fn write_contact(
+    client: &Client,
+    chat: &ChatId,
+    card: &crate::shared::ContactCard,
+) -> Result<StoredMessage> {
+    let name = card.display_name();
+    if name.is_empty() {
+        return Err(Error::Invalid("a contact card needs a name"));
+    }
+    let transaction = client.db.transaction()?;
+    let message = write_message(client, chat, &name, None, None, None)?;
+    client.db.run(|c| {
+        c.execute(
+            "UPDATE messages SET kind = ?1 WHERE id = ?2",
+            params![MessageKind::Contact as u8, message.id],
+        )
+    })?;
+    crate::shared::card_kept(&client.db, message.id, card)?;
+    transaction.commit()?;
+    messages::get(&client.db, message.id)?.ok_or(Error::Invalid("no such message"))
+}
+
+/// Keeps a place to send, as a Google Maps link that works on every phone and
+/// computer (decision 016). The app may add a picture of the map.
+pub fn write_location(
+    client: &Client,
+    chat: &ChatId,
+    latitude: f64,
+    longitude: f64,
+    reply_to: Option<i64>,
+) -> Result<StoredMessage> {
+    if !(-90.0..=90.0).contains(&latitude) || !(-180.0..=180.0).contains(&longitude) {
+        return Err(Error::Invalid("not a place"));
+    }
+    let link = format!("https://www.google.com/maps?q={latitude:.6},{longitude:.6}");
+    write_text(client, chat, &link, reply_to, None)
+}
+
+/// Keeps a copy of a message in another chat to send (decision 012). What
+/// was quoted, edited or previewed does not come along, and neither does what
+/// can be seen once or has not been fetched. A poll cannot be forwarded.
+pub fn forward(
+    client: &Client,
+    folder: &std::path::Path,
+    message_id: i64,
+    chat: &ChatId,
+) -> Result<StoredMessage> {
+    let original =
+        messages::get(&client.db, message_id)?.ok_or(Error::Invalid("no such message"))?;
+    if original.deleted
+        || original.view_once
+        || original.state == MessageState::Failed
+        || !matches!(original.kind, MessageKind::Text | MessageKind::Contact)
+    {
+        return Err(Error::Invalid("this message cannot be forwarded"));
+    }
+    if original.kind == MessageKind::Contact {
+        let card =
+            crate::shared::card(&client.db, message_id)?.ok_or(Error::Invalid("no such card"))?;
+        return write_contact(client, chat, &card);
+    }
+    if original.attachments.is_empty() {
+        return write_text(client, chat, &original.body, None, None);
+    }
+    // The files are read from the core's own copies and written out again for
+    // `write_media`, which takes its own copy and cleans pictures.
+    let mut copies = Vec::new();
+    let mut files = Vec::new();
+    let result = (|| {
+        for (position, attachment) in original.attachments.iter().enumerate() {
+            let bytes = crate::attachments::contents(&client.db, folder, attachment.id)?
+                .ok_or(Error::Invalid("a file has not been fetched"))?;
+            let path = folder.join(format!("forward-{message_id}-{position}"));
+            std::fs::write(&path, bytes)?;
+            copies.push(path.clone());
+            files.push(OutgoingFile {
+                path: path.to_string_lossy().into_owned(),
+                content_type: attachment.content_type.clone(),
+                file_name: attachment.file_name.clone(),
+                voice_message: attachment.voice_message,
+                width: attachment.width,
+                height: attachment.height,
+            });
+        }
+        write_media(
+            client,
+            chat,
+            &original.body,
+            None,
+            Media {
+                files: &files,
+                folder,
+                view_once: false,
+            },
+        )
+    })();
+    for copy in copies {
+        let _ = std::fs::remove_file(copy);
+    }
+    result
+}
+
+/// The user's vote in a poll: the positions of the choices, none to take it back.
+pub async fn send_vote(client: &mut Client, id: i64, indexes: &[u32]) -> Result<()> {
+    let poll = messages::get(&client.db, id)?.ok_or(Error::Invalid("no such message"))?;
+    let chat = ChatId::parse(&poll.chat_id)?;
+    let own = client.own_service_id();
+    let own_text = own.service_id_string();
+    let count = crate::shared::check_vote(&client.db, id, &own_text, indexes)?;
+    let author = ServiceId::parse_from_service_id_string(&poll.sender)
+        .ok_or(Error::Invalid("no such author"))?;
+    let data = DataMessage {
+        poll_vote: Some(libsignal_service::proto::data_message::PollVote {
+            target_author_aci_binary: Some(author.raw_uuid().into_bytes().to_vec()),
+            target_sent_timestamp: Some(poll.sent_at),
+            option_indexes: indexes.to_vec(),
+            vote_count: Some(count),
+        }),
+        profile_key: Some(client.account.profile_key.to_vec()),
+        ..DataMessage::default()
+    };
+    deliver(client, &chat, Payload::Message(data), now(), false).await?;
+    crate::shared::vote_cast(&client.db, id, &own_text, count, indexes)
+}
+
+/// The author closes their poll: no more votes.
+pub async fn send_close_poll(client: &mut Client, id: i64) -> Result<()> {
+    let poll = messages::get(&client.db, id)?.ok_or(Error::Invalid("no such message"))?;
+    if !poll.outgoing || poll.kind != MessageKind::Poll {
+        return Err(Error::NotAllowed);
+    }
+    let chat = ChatId::parse(&poll.chat_id)?;
+    let data = DataMessage {
+        poll_terminate: Some(libsignal_service::proto::data_message::PollTerminate {
+            target_sent_timestamp: Some(poll.sent_at),
+        }),
+        profile_key: Some(client.account.profile_key.to_vec()),
+        ..DataMessage::default()
+    };
+    deliver(client, &chat, Payload::Message(data), now(), false).await?;
+    crate::shared::closed(&client.db, id)
 }
 
 /// A file the user chose or made: the app has put it at `path`, and the core
@@ -218,8 +384,12 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
         }
         // The files go up first, once each.
         let uploaded = upload_files(client, &message, files).await;
+        // A poll or a card says what it is in its own field, not in the text.
+        let own_kind = message.kind != MessageKind::Text;
         let data = DataMessage {
-            body: Some(message.body.clone()),
+            body: (!own_kind).then(|| message.body.clone()),
+            poll_create: poll_to_send(&client.db, &message)?,
+            contact: card_to_send(&client.db, &message)?,
             attachments: crate::attachments::pointers_of(&client.db, message.id)?,
             is_view_once: message.view_once.then_some(true),
             quote: message.quote.as_ref().map(|quote| {
@@ -291,6 +461,30 @@ pub async fn send_pending(client: &mut Client, files: &std::path::Path) -> Resul
         return Err(Error::SafetyNumberChanged);
     }
     Ok(())
+}
+
+fn poll_to_send(db: &Db, message: &StoredMessage) -> Result<Option<PollCreate>> {
+    if message.kind != MessageKind::Poll {
+        return Ok(None);
+    }
+    let own = message.sender.as_str();
+    let view = crate::shared::poll(db, message.id, own)?.ok_or(Error::Invalid("not a poll"))?;
+    Ok(Some(PollCreate {
+        question: Some(view.question),
+        allow_multiple: Some(view.allow_multiple),
+        options: view.options.into_iter().map(|option| option.text).collect(),
+    }))
+}
+
+fn card_to_send(
+    db: &Db,
+    message: &StoredMessage,
+) -> Result<Vec<libsignal_service::proto::data_message::Contact>> {
+    if message.kind != MessageKind::Contact {
+        return Ok(Vec::new());
+    }
+    let card = crate::shared::card(db, message.id)?.ok_or(Error::Invalid("not a card"))?;
+    Ok(vec![card.to_proto()])
 }
 
 /// Uploads the files of a message that have not gone up yet.

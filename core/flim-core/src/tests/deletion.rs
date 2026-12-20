@@ -6,7 +6,8 @@
 use libsignal_service::{
     content::{Content, ContentBody, SyncMessage},
     proto::{
-        AddressableMessage, ConversationIdentifier, addressable_message::Author,
+        AddressableMessage, ConversationIdentifier,
+        addressable_message::Author,
         conversation_identifier::Identifier,
         sync_message::{
             self, DeleteForMe,
@@ -44,7 +45,9 @@ fn chat_of(pair: &Pair) -> ConversationIdentifier {
 
 fn named(pair: &Pair, sent_at: u64) -> AddressableMessage {
     AddressableMessage {
-        author: Some(Author::AuthorServiceId(pair.sender_id().service_id_string())),
+        author: Some(Author::AuthorServiceId(
+            pair.sender_id().service_id_string(),
+        )),
         sent_timestamp: Some(sent_at),
     }
 }
@@ -60,7 +63,11 @@ async fn d012_a_message_deleted_for_me_is_gone_and_is_told_to_the_other_devices(
     deletion::delete_message(pair.db(), gone.id).unwrap();
 
     assert_eq!(pair.bodies_all(), ["keep"]);
-    assert!(chats::search_messages(pair.db(), "go", 10).unwrap().is_empty());
+    assert!(
+        chats::search_messages(pair.db(), "go", 10)
+            .unwrap()
+            .is_empty()
+    );
     let unsent: i64 = pair
         .db()
         .run(|c| c.query_row("SELECT COUNT(*) FROM unsent_deletes", [], |r| r.get(0)))
@@ -116,7 +123,8 @@ async fn d012_a_deletion_on_another_device_of_the_user_goes_here_too_and_is_not_
 }
 
 #[tokio::test]
-async fn d010_a_chat_deleted_on_another_device_goes_here_and_a_partial_delete_goes_up_to_the_newest_named() {
+async fn d010_a_chat_deleted_on_another_device_goes_here_and_a_partial_delete_goes_up_to_the_newest_named()
+ {
     let pair = pair().await;
     pair.they_write(1_000, "a");
     pair.they_write(2_000, "b");

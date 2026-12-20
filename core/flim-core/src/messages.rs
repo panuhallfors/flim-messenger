@@ -44,6 +44,10 @@ pub enum MessageKind {
     /// A quiet line in the chat, such as a changed timer: the body names it
     /// (see [`crate::conversation::Event`]).
     Event,
+    /// A poll: the body is its question (decision 016).
+    Poll,
+    /// A contact card: the body is the name (decision 016).
+    Contact,
 }
 
 impl MessageKind {
@@ -51,6 +55,8 @@ impl MessageKind {
         match code {
             0 => Self::Text,
             1 => Self::Unsupported,
+            3 => Self::Poll,
+            4 => Self::Contact,
             _ => Self::Event,
         }
     }

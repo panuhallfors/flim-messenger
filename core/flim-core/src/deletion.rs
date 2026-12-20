@@ -162,8 +162,12 @@ pub(crate) fn apply(db: &Db, delete: DeleteForMe) -> Result<()> {
             continue;
         };
         for message in deletes.messages {
-            let (Some(sent_at), Some(libsignal_service::proto::addressable_message::Author::AuthorServiceId(author))) =
-                (message.sent_timestamp, message.author)
+            let (
+                Some(sent_at),
+                Some(libsignal_service::proto::addressable_message::Author::AuthorServiceId(
+                    author,
+                )),
+            ) = (message.sent_timestamp, message.author)
             else {
                 continue;
             };

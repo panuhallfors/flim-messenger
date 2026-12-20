@@ -98,7 +98,8 @@ CREATE TABLE messages (
   sent_at INTEGER NOT NULL,
   received_at INTEGER NOT NULL,
   outgoing INTEGER NOT NULL,
-  -- 0 text, 1 one Flim cannot show (decision 013), 2 an event line
+  -- 0 text, 1 one Flim cannot show (decision 013), 2 an event line, 3 a poll,
+  -- 4 a contact card (decision 016)
   kind INTEGER NOT NULL,
   body TEXT NOT NULL,
   -- Disappearing messages (decision 009): the timer in seconds, and when it
@@ -266,6 +267,30 @@ CREATE TABLE unsent_deletes (
   sent_at INTEGER NOT NULL,
   PRIMARY KEY (chat_id, sender, sent_at)
 ) WITHOUT ROWID;
+
+-- Polls and contact cards are messages of their own kind (decision 016). The
+-- question or the name is the message's body.
+CREATE TABLE polls (
+  message_id INTEGER PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+  allow_multiple INTEGER NOT NULL,
+  closed INTEGER NOT NULL DEFAULT 0,
+  -- The choices, as a JSON list of texts.
+  options TEXT NOT NULL
+);
+-- Each person's latest vote: the choices as a JSON list of positions, and the
+-- number of their votes so far, so that an older one arriving late is ignored.
+CREATE TABLE poll_votes (
+  message_id INTEGER NOT NULL REFERENCES messages (id) ON DELETE CASCADE,
+  voter TEXT NOT NULL,
+  vote_count INTEGER NOT NULL,
+  indexes TEXT NOT NULL,
+  PRIMARY KEY (message_id, voter)
+) WITHOUT ROWID;
+CREATE TABLE shared_contacts (
+  message_id INTEGER PRIMARY KEY REFERENCES messages (id) ON DELETE CASCADE,
+  -- A JSON card.
+  card TEXT NOT NULL
+);
 
 -- An edit or a deletion that arrived before its message (0 edit, 1 delete).
 CREATE TABLE waiting_changes (
