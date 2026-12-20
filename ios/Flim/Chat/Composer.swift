@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import FlimKit
+import FlimCoreBindings
 import SwiftUI
 
 /// The composer (decision 006): glass "+", the field, glass camera, primary mic.
@@ -11,7 +12,7 @@ struct Composer: View {
     let send: () async -> Void
     var attach: () -> Void = {}
     var camera: () -> Void = {}
-    var record: () -> Void = {}
+    let recording: RecordingModel
     @FocusState private var focused: Bool
     @Environment(\.palette) private var palette
 
@@ -23,6 +24,10 @@ struct Composer: View {
                 HStack { LinkPreviewCard(preview: preview); GlassCircleButton(systemImage: "xmark", label: "chat.removePreview", size: 28, action: model.removePreview) }
                     .padding(.horizontal, Metrics.screenMargin)
             }
+            if recording.state != .idle && recording.state != .denied && recording.state != .askingPermission {
+                RecordingBar(model: recording)
+            } else {
+            if recording.state == .denied { Text("recording.denied").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.critical)).padding(.horizontal, Metrics.screenMargin) }
             HStack(alignment: .bottom, spacing: 8) {
                 GlassCircleButton(systemImage: "plus", label: "chat.attach", size: Metrics.Composer.plusSize, action: attach)
                 TextField("chat.message", text: $model.text, axis: .vertical)
@@ -37,13 +42,14 @@ struct Composer: View {
                     .tint(Color(palette.controlAccent))
                 if model.text.isEmpty {
                     GlassCircleButton(systemImage: "camera", label: "chat.takePhoto", action: camera)
-                    PrimaryCircleButton(systemImage: "mic", label: "chat.recordVoiceMessage", action: record)
+                    RecordButton(model: recording)
                 } else {
                     PrimaryCircleButton(systemImage: "paperplane", label: "chat.send") { Task { await send() } }
                         .disabled(!model.canSend)
                 }
             }
             .padding(.horizontal, 12)
+            }
         }
         .padding(.vertical, 8)
     }

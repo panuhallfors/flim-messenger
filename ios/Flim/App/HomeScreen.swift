@@ -11,6 +11,7 @@ private struct OpenChat: Identifiable {
     let model: ConversationModel
     let trust: TrustModel
     let info: ChatInfoModel
+    let recording: RecordingModel
 }
 
 /// The chat list with a chat opening over it as a popup (decisions 010 and 011).
@@ -19,6 +20,8 @@ struct HomeScreen: View {
     @State private var list: ChatListModel
     @State private var search: SearchModel
     @State private var open: OpenChat?
+    /// A recording paused by leaving a chat stays here, as a draft, until the chat is opened again.
+    @State private var recordings: [String: RecordingModel] = [:]
     @State private var showingNewChat = false
     @State private var contacts: [NewChatSheet.Contact] = []
     @State private var showingInfo = false
@@ -40,12 +43,12 @@ struct HomeScreen: View {
             if let open {
                 ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
                     ConversationScreen(
-                        model: open.model, trust: open.trust,
+                        model: open.model, trust: open.trust, recording: open.recording,
                         confirmSend: {
                             await SendConfirmation.confirm(chatID: open.id, source: environment.core)
                             return true
                         },
-                        openInfo: { showingInfo = true }, close: close)
+                        openInfo: { showingInfo = true }, close: close, environment: environment)
                 }
                 .id(open.id)
                 .transition(.identity)
@@ -72,10 +75,20 @@ struct HomeScreen: View {
         let origin: Origin = frame.map { .row(Frame(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)) } ?? .strip
         open = OpenChat(
             id: id, origin: origin, model: model, trust: TrustModel(chatID: id, source: environment.core),
-            info: ChatInfoModel(chatID: id, source: environment.core))
+            info: ChatInfoModel(chatID: id, source: environment.core), recording: recording(for: id))
+    }
+
+    private func recording(for id: String) -> RecordingModel {
+        if let kept = recordings[id] { return kept }
+        let made = RecordingModel(chatID: id, recorder: environment.recorder, sender: environment.core)
+        recordings[id] = made
+        return made
     }
 
     private func close() {
+        // Leaving a chat while recording pauses it and keeps it as a draft.
+        open?.recording.interrupted()
+        if let id = open?.id, recordings[id]?.state == .idle { recordings[id] = nil }
         open = nil
         Task { await list.reload() }
     }

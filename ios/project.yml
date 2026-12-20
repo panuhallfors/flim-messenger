@@ -45,6 +45,13 @@ targets:
         CFBundleLocalizations: [en, fi]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Playing voice messages goes on with the screen locked, and a recording survives it (decision 017).
+        UIBackgroundModes: [audio]
+        # The texts the system shows are in InfoPlist.xcstrings, in English and Finnish.
+        NSCameraUsageDescription: Flim uses the camera to take photos and videos, and to scan codes.
+        NSMicrophoneUsageDescription: Flim uses the microphone to record voice messages and video.
+        NSPhotoLibraryUsageDescription: Flim shows your recent photos so you can send them.
+        NSLocationWhenInUseUsageDescription: Flim uses your location only when you choose to share a place.
     entitlements:
       path: build/Flim.entitlements
       properties:

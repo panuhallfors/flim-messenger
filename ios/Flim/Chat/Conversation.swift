@@ -1,6 +1,7 @@
 // Copyright 2026 Panu Hällfors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import FlimCoreBindings
 import FlimKit
 import SwiftUI
 
@@ -12,6 +13,12 @@ struct ConversationScreen: View {
     let openInfo: () -> Void
     let close: () -> Void
     @State private var asksToConfirm = false
+    let recording: RecordingModel
+    @State private var showingTray = false
+    @State private var showingCamera = false
+    @State private var sending: MediaSendModel?
+    @State private var viewing: ViewerSet?
+    let environment: AppEnvironment
     @State private var actions: MessageItem?
     @State private var scrollTarget: String?
     @Environment(\.palette) private var palette
@@ -27,7 +34,7 @@ struct ConversationScreen: View {
             } else if trust.state == .blocked {
                 BlockedBar(model: trust, isGroup: model.isGroup)
             } else if model.canWrite {
-                Composer(model: model, send: send)
+                Composer(model: model, send: send, attach: { showingTray = true }, camera: { showingCamera = true }, recording: recording)
             } else {
                 Text("chat.onlyAdminsWrite").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)).padding(16)
             }
@@ -45,6 +52,44 @@ struct ConversationScreen: View {
         }
         .onDisappear { Task { await model.leave() } }
         .task { await trust.load() }
+        .environment(\.mediaCore, environment.core)
+        .environment(\.playNext) { ended in
+            let entries: [PlaybackPlanner.Entry?] = model.items.compactMap { item -> PlaybackPlanner.Entry?? in
+                guard case .message(let message) = item else { return nil }
+                guard let voice = message.voiceAttachment else { return .some(nil) }
+                return .some(PlaybackPlanner.Entry(attachmentID: voice.id, messageID: message.message.id, played: voice.played, outgoing: message.outgoing))
+            }
+            if let next = PlaybackPlanner.next(after: ended, in: entries), let core = environment.core as? (any MediaReading & VoicePlayed) {
+                PlaybackCenter.shared.toggle(attachmentID: next, core: core, onEnd: { _ in })
+            }
+        }
+        .environment(\.openViewer) { id in viewing = ViewerSet.make(around: id, in: model.items) }
+        .sheet(isPresented: $showingTray) {
+            AttachTray(
+                chooseFiles: { files in
+                    showingTray = false
+                    sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: files, source: environment.core)
+                },
+                camera: { showingTray = false; showingCamera = true })
+        }
+        .fullScreenCover(isPresented: $showingCamera) {
+            CameraPicker { movie, picture in
+                showingCamera = false
+                Task {
+                    if let movie, let file = try? await MediaPreparer.exportVideo(movie) {
+                        sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: [file], source: environment.core)
+                    } else if let picture, let data = picture.jpegData(compressionQuality: 1), let file = try? MediaPreparer.image(data, contentType: "image/jpeg", quality: .standard) {
+                        sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: [file], source: environment.core)
+                    }
+                }
+            }.ignoresSafeArea()
+        }
+        .fullScreenCover(item: $sending) { send in
+            MediaPreview(model: send) { sending = nil; Task { await model.load() } }
+        }
+        .fullScreenCover(item: $viewing) { set in
+            MediaViewer(attachments: set.attachments, index: set.index) { viewing = nil }.environment(\.mediaCore, environment.core)
+        }
         .alert("chat.safetyChanged.title", isPresented: $asksToConfirm) {
             Button("chat.safetyChanged.send") { Task { if await confirmSend() { await model.send() } } }
             Button("common.cancel", role: .cancel) {}
@@ -172,4 +217,24 @@ struct SwipeToReply<Content: View>: View {
                     passed = false
                 })
     }
+}
+
+/// The photos and videos of a chat, to page through from the one tapped.
+struct ViewerSet: Identifiable {
+    let id = UUID()
+    let attachments: [FlimCoreBindings.Attachment]
+    let index: Int
+
+    @MainActor static func make(around attachmentID: Int64, in items: [TimelineItem]) -> ViewerSet? {
+        var all: [FlimCoreBindings.Attachment] = []
+        for case .message(let item) in items where !item.message.viewOnce {
+            all += item.message.attachments.filter { ($0.contentType.hasPrefix("image/") || $0.contentType.hasPrefix("video/")) && $0.state == .present }
+        }
+        guard let index = all.firstIndex(where: { $0.id == attachmentID }) else { return nil }
+        return ViewerSet(attachments: all, index: index)
+    }
+}
+
+extension MediaSendModel: @retroactive Identifiable {
+    public nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
 }

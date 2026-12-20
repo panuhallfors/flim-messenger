@@ -9,6 +9,8 @@ import Foundation
 @MainActor
 final class AppEnvironment {
     let core: Core
+    /// The microphone, shared by every chat so that one recording happens at a time.
+    let recorder = MicrophoneRecorder()
     let app: AppModel
     let changes: ChangeCenter
 
