@@ -50,7 +50,7 @@ impl Pair {
         self.they_deliver(at, ContentBody::DataMessage(message))
     }
 
-    fn they_write(&self, at: u64, body: &str) -> Outcome {
+    pub(super) fn they_write(&self, at: u64, body: &str) -> Outcome {
         self.they_send(
             at,
             DataMessage {
@@ -71,7 +71,7 @@ impl Pair {
         .unwrap()
     }
 
-    fn reaction(&self, at: u64, emoji: &str, remove: bool, target: u64) -> Outcome {
+    pub(super) fn reaction(&self, at: u64, emoji: &str, remove: bool, target: u64) -> Outcome {
         self.they_send(
             at,
             DataMessage {

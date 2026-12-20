@@ -493,6 +493,7 @@ mod briefs;
 mod calls;
 mod chats;
 mod conversation;
+mod deletion;
 mod doorbell;
 mod groups;
 mod listen;

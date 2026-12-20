@@ -258,6 +258,15 @@ CREATE TABLE unsent_reads (
   PRIMARY KEY (chat_id, sender, sent_at)
 ) WITHOUT ROWID;
 
+-- What was deleted here for the user only, and their other devices have not
+-- been told yet. An empty sender means the whole chat (decision 012).
+CREATE TABLE unsent_deletes (
+  chat_id TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, sender, sent_at)
+) WITHOUT ROWID;
+
 -- An edit or a deletion that arrived before its message (0 edit, 1 delete).
 CREATE TABLE waiting_changes (
   chat_id TEXT NOT NULL,

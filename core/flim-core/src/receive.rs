@@ -132,6 +132,7 @@ pub(crate) async fn upkeep(client: &mut Client) {
     let _ = doorbell::sync(client).await;
     let _ = automatic::send_due(client, messages::now()).await;
     let _ = send::send_reads(client).await;
+    let _ = crate::deletion::send(client).await;
 }
 
 /// An acknowledgement is only queued when it is given, and the caller's runtime
@@ -377,6 +378,13 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
                     messages::start_timer_of(db, &sender, sent_at, now)?;
                 }
             }
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::DeleteForMe(delete)),
+            ..
+        }) => {
+            crate::deletion::apply(db, delete)?;
             Ok(Outcome::Nothing)
         }
         _ => Ok(Outcome::Nothing),

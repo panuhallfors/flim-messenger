@@ -14,6 +14,7 @@ pub mod client;
 pub mod contacts;
 pub mod conversation;
 pub mod db;
+pub mod deletion;
 pub mod doorbell;
 mod error;
 mod ffi;

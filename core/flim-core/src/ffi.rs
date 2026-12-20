@@ -21,6 +21,7 @@ use crate::{
     contacts::{self, Contact, Title},
     conversation::{self, Receipt},
     db::{Db, DbKey},
+    deletion,
     doorbell::{self, PushService},
     group_state::{self, GroupState, Permissions},
     link,
@@ -176,6 +177,19 @@ impl Core {
             attachments::sweep(db, &self.files())?;
         }
         Ok(())
+    }
+
+    /// Tells the user's other devices of what was deleted, if there is a
+    /// connection. Otherwise it is told at the next fetch.
+    fn tell_deletions(&self, db: &Arc<Db>) -> Result<()> {
+        if account::is_unlinked(db)? {
+            return Ok(());
+        }
+        let result = block_on(async { deletion::send(&mut self.client(db.clone())?).await });
+        match self.noticing(db, result) {
+            Err(error) if error.problem() == Some(Problem::Unreachable) => Ok(()),
+            other => other,
+        }
     }
 
     /// Erases everything. What is left to tell the relay is told at the next
@@ -384,6 +398,24 @@ impl Core {
     /// for the app to schedule its next look.
     pub fn next_expiry(&self) -> Result<Option<u64>> {
         messages::next_expiry(&*self.open()?)
+    }
+
+    /// Deletes a message from this phone only, and from the user's other
+    /// devices (decision 012). Nobody else is told.
+    pub fn delete_message_for_me(&self, message_id: i64) -> Result<()> {
+        let db = self.open()?;
+        deletion::delete_message(&db, message_id)?;
+        attachments::sweep(&db, &self.files())?;
+        self.tell_deletions(&db)
+    }
+
+    /// Deletes a chat's messages from this phone only, and from the user's
+    /// other devices (decision 010). The chat is listed again when someone writes.
+    pub fn delete_chat_for_me(&self, chat_id: String) -> Result<()> {
+        let db = self.open()?;
+        deletion::delete_chat(&db, &ChatId::parse(&chat_id)?)?;
+        attachments::sweep(&db, &self.files())?;
+        self.tell_deletions(&db)
     }
 
     /// The user has read the chat up to the message sent at `up_to`: they are
