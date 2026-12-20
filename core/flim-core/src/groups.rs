@@ -16,19 +16,26 @@ pub fn group_id(master_key: &MasterKey) -> [u8; 32] {
         .get_group_identifier()
 }
 
-/// Fetches a group's current state from Signal.
-pub async fn fetch(client: &mut Client, master_key: &MasterKey) -> Result<Group> {
+/// What asks Signal's group service for the user.
+pub(crate) async fn manager(
+    client: &mut Client,
+) -> Result<GroupsManager<InMemoryCredentialsCache>> {
     let service_ids = libsignal_service::push_service::ServiceIds {
         aci: client.account.aci,
         pni: client.account.pni,
     };
-    let mut manager = GroupsManager::new(
+    Ok(GroupsManager::new(
         service_ids,
         client.push_service.clone(),
         client.unidentified_socket().await?,
         InMemoryCredentialsCache::default(),
         client.configuration().zkgroup_server_public_params,
-    );
+    ))
+}
+
+/// Fetches a group's current state from Signal.
+pub async fn fetch(client: &mut Client, master_key: &MasterKey) -> Result<Group> {
+    let mut manager = manager(client).await?;
     let encrypted = manager
         .fetch_encrypted_group(&mut rand::rng(), master_key)
         .await?;

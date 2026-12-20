@@ -19,6 +19,7 @@ pub mod doorbell;
 mod error;
 mod ffi;
 pub mod flim_data;
+pub mod group_edit;
 pub mod group_state;
 pub mod groups;
 pub mod link;

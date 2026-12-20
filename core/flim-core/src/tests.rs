@@ -495,6 +495,7 @@ mod chats;
 mod conversation;
 mod deletion;
 mod doorbell;
+mod group_edit;
 mod groups;
 mod listen;
 mod local_data;

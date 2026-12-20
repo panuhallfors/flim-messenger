@@ -207,6 +207,11 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
             if blocking::is_blocked(db, sender, &chat)? {
                 return Ok(Outcome::Nothing);
             }
+            if sender != own
+                && let Some(key) = message.profile_key.as_deref()
+            {
+                crate::profile::remember_key(db, &sender.service_id_string(), key)?;
+            }
             crate::typing::stopped(db, &chat, &sender)?;
             if sender != own
                 && let Some(data) = message.flim_data.as_deref().and_then(FlimData::read)

@@ -13,8 +13,8 @@ use crate::{
     attachments::{self, Attachment, SharedKind},
     automatic, blocking,
     briefs::{
-        self, BriefFailure, BriefMethod, BriefResult, BriefView, CodeStatus, MethodCheck, OnDeviceJob,
-        Question,
+        self, BriefFailure, BriefMethod, BriefResult, BriefView, CodeStatus, MethodCheck,
+        OnDeviceJob, Question,
     },
     calls::{self, Ringing},
     chats::{self, ChatFilter, ChatSummary, SearchResults},
@@ -24,7 +24,8 @@ use crate::{
     db::{Db, DbKey},
     deletion,
     doorbell::{self, PushService},
-    group_state::{self, GroupState, Permissions},
+    group_edit::{self, CreatedGroup, JoinInfo, Joined, NewGroup},
+    group_state::{self, GroupState, Permissions, Who},
     link,
     link_preview::{self, Preview},
     lock::FetchLock,
@@ -40,6 +41,16 @@ use crate::{
     typing,
     updates::{self, UpdateStatus},
 };
+
+/// Runs a group edit with the client and the chat under these names.
+macro_rules! edit {
+    ($core:expr, $id:expr, |$client:ident, $chat:ident| $call:expr) => {
+        $core.group_change($id, move |mut client, chat| async move {
+            let ($client, $chat) = (&mut client, &chat);
+            $call.await
+        })
+    };
+}
 
 const DATABASE: &str = "flim.sqlite";
 
@@ -180,6 +191,18 @@ impl Core {
             attachments::sweep(db, &self.files())?;
         }
         Ok(())
+    }
+
+    /// Runs one group edit for a chat, on a client of its own.
+    fn group_change<T, Fut: Future<Output = Result<T>>>(
+        &self,
+        chat_id: String,
+        edit: impl FnOnce(Client, ChatId) -> Fut,
+    ) -> Result<T> {
+        let db = self.open()?;
+        let chat = ChatId::parse(&chat_id)?;
+        let result = block_on(async { edit(self.client(db.clone())?, chat).await });
+        self.noticing(&db, result)
     }
 
     /// Tells the user's other devices of what was deleted, if there is a
@@ -419,6 +442,142 @@ impl Core {
         deletion::delete_chat(&db, &ChatId::parse(&chat_id)?)?;
         attachments::sweep(&db, &self.files())?;
         self.tell_deletions(&db)
+    }
+
+    /// Makes a group (decision 014). Those whose profile key has not been seen
+    /// are invited, and come back in `invited`.
+    pub fn create_group(&self, group: NewGroup) -> Result<CreatedGroup> {
+        let db = self.open()?;
+        let result =
+            block_on(async { group_edit::create(&mut self.client(db.clone())?, group).await });
+        self.noticing(&db, result)
+    }
+
+    /// The group's picture, if it has one.
+    pub fn group_picture(&self, chat_id: String) -> Result<Option<Vec<u8>>> {
+        edit!(self, chat_id, |client, chat| group_edit::picture(
+            client, chat
+        ))
+    }
+
+    pub fn group_set_title(&self, chat_id: String, title: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_title(
+            client, chat, &title
+        ))
+    }
+
+    pub fn group_set_description(&self, chat_id: String, text: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_description(
+            client, chat, &text
+        ))
+    }
+
+    /// A new picture, or none to take it away.
+    pub fn group_set_picture(&self, chat_id: String, picture: Option<Vec<u8>>) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_picture(
+            client,
+            chat,
+            picture.as_deref()
+        ))
+    }
+
+    /// Disappearing messages of a group, in seconds, 0 for off.
+    pub fn group_set_timer(&self, chat_id: String, seconds: u32) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_timer(
+            client, chat, seconds
+        ))
+    }
+
+    /// Adds people. Those whose profile key has not been seen are invited, and are returned.
+    pub fn group_add_members(&self, chat_id: String, people: Vec<String>) -> Result<Vec<String>> {
+        edit!(self, chat_id, |client, chat| group_edit::add_members(
+            client, chat, &people
+        ))
+    }
+
+    /// Removes a member, withdraws an invitation or turns a request down.
+    pub fn group_remove(&self, chat_id: String, person: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::remove(
+            client, chat, &person
+        ))
+    }
+
+    pub fn group_set_admin(&self, chat_id: String, person: String, admin: bool) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_admin(
+            client, chat, &person, admin
+        ))
+    }
+
+    pub fn group_set_who_can_edit_details(&self, chat_id: String, who: Who) -> Result<()> {
+        edit!(self, chat_id, |client, chat| {
+            group_edit::set_who_can_edit_details(client, chat, who)
+        })
+    }
+
+    pub fn group_set_who_can_add_members(&self, chat_id: String, who: Who) -> Result<()> {
+        edit!(self, chat_id, |client, chat| {
+            group_edit::set_who_can_add_members(client, chat, who)
+        })
+    }
+
+    pub fn group_set_announcements_only(&self, chat_id: String, on: bool) -> Result<()> {
+        edit!(self, chat_id, |client, chat| {
+            group_edit::set_announcements_only(client, chat, on)
+        })
+    }
+
+    /// Who may use the group link: nobody turns it off, anyone joins, admins approve.
+    pub fn group_set_link(&self, chat_id: String, who: Who) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::set_link(
+            client, chat, who
+        ))
+    }
+
+    /// Makes the links given out so far useless.
+    pub fn group_reset_link(&self, chat_id: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::reset_link(
+            client, chat
+        ))
+    }
+
+    /// The link to share, if it is on.
+    pub fn group_link(&self, chat_id: String) -> Result<Option<String>> {
+        edit!(self, chat_id, |client, chat| group_edit::link(client, chat))
+    }
+
+    pub fn group_approve(&self, chat_id: String, person: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::approve(
+            client, chat, &person
+        ))
+    }
+
+    pub fn group_deny(&self, chat_id: String, person: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::deny(
+            client, chat, &person
+        ))
+    }
+
+    /// Leaves a group. The last admin must pick another first.
+    pub fn leave_group(&self, chat_id: String) -> Result<()> {
+        edit!(self, chat_id, |client, chat| group_edit::leave(
+            client, chat
+        ))
+    }
+
+    /// What a group link shows before joining.
+    pub fn group_join_info(&self, link: String) -> Result<JoinInfo> {
+        let db = self.open()?;
+        let result =
+            block_on(async { group_edit::join_info(&mut self.client(db.clone())?, &link).await });
+        self.noticing(&db, result)
+    }
+
+    /// Joins through a link, or asks to where an admin must approve.
+    pub fn join_group(&self, link: String) -> Result<Joined> {
+        let db = self.open()?;
+        let result =
+            block_on(async { group_edit::join(&mut self.client(db.clone())?, &link).await });
+        self.noticing(&db, result)
     }
 
     /// The user has read the chat up to the message sent at `up_to`: they are

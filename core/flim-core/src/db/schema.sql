@@ -292,6 +292,14 @@ CREATE TABLE shared_contacts (
   card TEXT NOT NULL
 );
 
+-- The profile keys people send with their messages. Adding someone to a group
+-- needs the key; someone whose key is not known is invited instead
+-- (decision 014).
+CREATE TABLE profile_keys (
+  service_id TEXT PRIMARY KEY,
+  key BLOB NOT NULL
+) WITHOUT ROWID;
+
 -- An edit or a deletion that arrived before its message (0 edit, 1 delete).
 CREATE TABLE waiting_changes (
   chat_id TEXT NOT NULL,

@@ -73,3 +73,31 @@ pub async fn refresh(client: &mut Client) -> Result<OwnProfile> {
     )?;
     Ok(own)
 }
+
+/// Keeps the profile key a person's message came with. The newest wins.
+pub(crate) fn remember_key(db: &Db, person: &str, key: &[u8]) -> Result<()> {
+    if key.len() != 32 {
+        return Ok(());
+    }
+    db.run(|c| {
+        c.execute(
+            "INSERT OR REPLACE INTO profile_keys (service_id, key) VALUES (?1, ?2)",
+            rusqlite::params![person, key],
+        )
+    })?;
+    Ok(())
+}
+
+/// The profile key a person has sent, if any.
+pub(crate) fn key_of(db: &Db, person: &str) -> Result<Option<[u8; 32]>> {
+    use rusqlite::OptionalExtension;
+    let key: Option<Vec<u8>> = db.run(|c| {
+        c.query_row(
+            "SELECT key FROM profile_keys WHERE service_id = ?1",
+            [person],
+            |row| row.get(0),
+        )
+        .optional()
+    })?;
+    Ok(key.and_then(|key| key.try_into().ok()))
+}

@@ -707,8 +707,13 @@ pub async fn check_method(
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum MethodCheck {
     /// The brief it made, to show.
-    Worked { title: String, summary: String },
-    Failed { failure: BriefFailure },
+    Worked {
+        title: String,
+        summary: String,
+    },
+    Failed {
+        failure: BriefFailure,
+    },
 }
 
 // ---- when to make one ----
