@@ -15,6 +15,7 @@ public protocol ChatListSource: Sendable {
     func contacts() throws -> [Contact]
     func messagesRead(chatId: String, upTo: UInt64) throws
     func deleteRequest(chatId: String) throws
+    func deleteChatForMe(chatId: String) throws
 }
 
 extension Core: ChatListSource {}
@@ -117,13 +118,16 @@ public final class ChatListModel {
         await reload()
     }
 
-    /// Delete, from the menu on a row. Only a message request can be deleted here.
-    public func canDelete(_ row: ChatRow) -> Bool { row.isRequest }
-
+    /// Delete, from the menu on a row: a request is refused for good; any other
+    /// chat is emptied here and on the user's other devices, and comes back
+    /// when someone writes again (decisions 010 and 012).
     public func delete(_ row: ChatRow) async {
-        guard canDelete(row) else { return }
         let source = source
-        _ = try? await background { try source.deleteRequest(chatId: row.id) }
+        if row.isRequest {
+            _ = try? await background { try source.deleteRequest(chatId: row.id) }
+        } else {
+            _ = try? await background { try source.deleteChatForMe(chatId: row.id) }
+        }
         await reload()
     }
 }

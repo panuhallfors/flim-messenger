@@ -20,12 +20,37 @@ final class FakeSettings: SettingsSource {
     }
     func blocked() throws -> [Blocked] { [] }
     func logText() throws -> String { "line one\nline two" }
+    let profile = Mutex(OwnProfile(name: "Panu", picture: nil))
+    let refreshed = Mutex(OwnProfile(name: "Panu H", picture: Data([1])))
+    let offline = Mutex(false)
+    func ownProfile() throws -> OwnProfile { profile.withLock { $0 } }
+    func refreshOwnProfile() throws -> OwnProfile {
+        if offline.withLock({ $0 }) { throw FlimCoreBindings.Error.Declined(message: "offline") }
+        return refreshed.withLock { $0 }
+    }
 }
 
 final class FakeCalls: CallSource {
     let ringing = Mutex<[Ringing]>([])
     func ringingCalls() throws -> [Ringing] { ringing.withLock { $0 } }
     func chats(filter: ChatFilter) throws -> [ChatSummary] { [summary("c:anni")] }
+}
+
+@Suite("019 the user's own name") struct OwnProfileTests {
+    @MainActor @Test func whatIsKeptShowsFirstAndSignalsAnswerReplacesIt() async {
+        let source = FakeSettings()
+        let model = SettingsModel(source: source, defaults: UserDefaults(suiteName: "t.\(UUID())")!)
+        await model.loadProfile()
+        #expect(model.profile?.name == "Panu H" && model.profile?.picture != nil)
+    }
+
+    @MainActor @Test func offlineTheKeptNameStays() async {
+        let source = FakeSettings()
+        source.offline.withLock { $0 = true }
+        let model = SettingsModel(source: source, defaults: UserDefaults(suiteName: "t.\(UUID())")!)
+        await model.loadProfile()
+        #expect(model.profile?.name == "Panu")
+    }
 }
 
 @Suite("018 and 019 calls banner and settings") struct SettingsTests {

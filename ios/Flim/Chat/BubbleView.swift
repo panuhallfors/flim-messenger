@@ -37,11 +37,16 @@ struct BubbleView: View {
                         .foregroundStyle(Color(palette.textSecondary))
                 } else if item.isDeleted {
                     Text("chat.deletedMessage").italic().foregroundStyle(Color(palette.textSecondary))
+                } else if item.message.kind == .poll {
+                    PollBubble(messageID: item.message.id, outgoing: item.outgoing)
+                } else if item.message.kind == .contact {
+                    ContactCardBubble(messageID: item.message.id)
                 } else if !item.message.body.isEmpty && !item.message.attachments.contains(where: \.voiceMessage) {
                     Text(attributed).font(.system(size: Typography.bubbleText.size)).foregroundStyle(Color(palette.textPrimary))
                         .tint(Color(palette.link))
                 }
                 if let preview = item.message.preview { LinkPreviewCard(preview: preview) }
+                if let link = GroupJoinModel.containsLink(item.message.body), !item.isDeleted { GroupLinkButton(link: link) }
                 footer
             }
             .padding(.horizontal, 12).padding(.vertical, 8)

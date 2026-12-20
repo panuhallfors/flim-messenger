@@ -149,6 +149,7 @@ final class FakeChatSource: ChatListSource {
     let requests = Mutex(false)
     let read = Mutex<[String]>([])
     let deleted = Mutex<[String]>([])
+    let deletedForMe = Mutex<[String]>([])
     let found = Mutex(SearchResults(contacts: [], groups: [], messages: []))
     let titles = Mutex<[String: String]>([:])
 
@@ -169,6 +170,10 @@ final class FakeChatSource: ChatListSource {
     func search(text: String, limit: UInt32) throws -> SearchResults { found.withLock { $0 } }
     func contacts() throws -> [Contact] { [] }
     func messagesRead(chatId: String, upTo: UInt64) throws { read.withLock { $0.append(chatId) } }
+    func deleteChatForMe(chatId: String) throws {
+        deletedForMe.withLock { $0.append(chatId) }
+        summaries.withLock { $0.removeAll { $0.chatId == chatId } }
+    }
     func deleteRequest(chatId: String) throws {
         deleted.withLock { $0.append(chatId) }
         summaries.withLock { $0.removeAll { $0.chatId == chatId } }
@@ -214,16 +219,17 @@ final class FakeChatSource: ChatListSource {
         #expect(model.rows.map(\.id) == ["c:a"])
     }
 
-    @MainActor @Test func onlyARequestCanBeDeletedFromTheMenuAndAnyChatMarkedRead() async {
+    @MainActor @Test func aChatDeletedFromTheMenuIsEmptiedOnlyForTheUserAndAnyChatCanBeMarkedRead() async {
         let source = FakeChatSource()
-        source.summaries.withLock { $0 = [summary("c:a")] }
+        source.summaries.withLock { $0 = [summary("c:a"), summary("c:b")] }
         let model = ChatListModel(source: source, labeler: labeler)
         await model.reload()
-        #expect(!model.canDelete(model.rows[0]))
+        await model.markRead(model.rows[1])
+        #expect(source.read.withLock { $0 } == ["c:b"])
         await model.delete(model.rows[0])
+        #expect(source.deletedForMe.withLock { $0 } == ["c:a"])
         #expect(source.deleted.withLock { $0 }.isEmpty)
-        await model.markRead(model.rows[0])
-        #expect(source.read.withLock { $0 } == ["c:a"])
+        #expect(model.rows.map(\.id) == ["c:b"])
     }
 
     @MainActor @Test func anEmptyListSaysSoOnlyAfterLoading() async {

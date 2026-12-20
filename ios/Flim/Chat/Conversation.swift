@@ -20,6 +20,11 @@ struct ConversationScreen: View {
     @State private var viewing: ViewerSet?
     let environment: AppEnvironment
     @State private var actions: MessageItem?
+    @State private var forwarding: ForwardModel?
+    @State private var showingContacts = false
+    @State private var showingLocation = false
+    @State private var showingPoll = false
+    @State private var joining: GroupJoinModel?
     @State private var scrollTarget: String?
     @Environment(\.palette) private var palette
     @Environment(\.scenePhase) private var scenePhase
@@ -40,7 +45,11 @@ struct ConversationScreen: View {
             }
         }
         .background(Canvas())
-        .overlay { if let item = actions { MessageActions(item: item, model: model) { actions = nil } } }
+        .overlay {
+            if let item = actions {
+                MessageActions(item: item, model: model, forward: { forwarding = ForwardModel(messageIDs: [$0.id], source: environment.core) }) { actions = nil }
+            }
+        }
         .task {
             await model.load()
             await model.restoreDraft()
@@ -53,6 +62,8 @@ struct ConversationScreen: View {
         .onDisappear { Task { await model.leave() } }
         .task { await trust.load() }
         .environment(\.mediaCore, environment.core)
+        .environment(\.sharedCore, environment.core)
+        .environment(\.openGroupLink) { link in joining = GroupJoinModel(link: link, source: environment.core) }
         .environment(\.playNext) { ended in
             let entries: [PlaybackPlanner.Entry?] = model.items.compactMap { item -> PlaybackPlanner.Entry?? in
                 guard case .message(let message) = item else { return nil }
@@ -70,7 +81,22 @@ struct ConversationScreen: View {
                     showingTray = false
                     sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: files, source: environment.core)
                 },
-                camera: { showingTray = false; showingCamera = true })
+                camera: { showingTray = false; showingCamera = true },
+                contact: { showingTray = false; showingContacts = true },
+                location: { showingTray = false; showingLocation = true },
+                poll: { showingTray = false; showingPoll = true })
+        }
+        .sheet(isPresented: $showingContacts) {
+            ContactPicker(picked: { card in showingContacts = false; Task { await model.sendContact(card) } }, cancelled: { showingContacts = false })
+                .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showingLocation) {
+            LocationSheet { latitude, longitude in Task { await model.sendLocation(latitude: latitude, longitude: longitude) } }
+        }
+        .sheet(isPresented: $showingPoll) { PollComposer { draft in Task { await model.sendPoll(draft) } } }
+        .sheet(item: $forwarding) { forward in ForwardSheet(model: forward) { Task { await model.load() } } }
+        .sheet(item: $joining) { join in
+            JoinGroupSheet(model: join) { chatID in joining = nil; environment.pendingChat = chatID }
         }
         .fullScreenCover(isPresented: $showingCamera) {
             CameraPicker { movie, picture in
@@ -241,4 +267,12 @@ struct ViewerSet: Identifiable {
 
 extension MediaSendModel: @retroactive Identifiable {
     public nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
+}
+
+extension ForwardModel: @retroactive Identifiable {
+    public nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
+}
+
+extension GroupJoinModel: @retroactive Identifiable {
+    public nonisolated var id: String { link }
 }

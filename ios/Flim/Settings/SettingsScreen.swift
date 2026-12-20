@@ -23,6 +23,22 @@ struct SettingsScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if let profile = model.profile, !profile.name.isEmpty || profile.picture != nil {
+                        Card {
+                            HStack(spacing: 14) {
+                                if let data = profile.picture, let image = UIImage(data: data) {
+                                    Image(uiImage: image).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(Circle())
+                                } else {
+                                    AvatarView(content: .initials(DisplayName.text(profile.name).initials), size: 56)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(profile.name).font(.flim(Typography.rowName))
+                                    Text("settings.profile.note").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary))
+                                }
+                                Spacer()
+                            }.padding(14)
+                        }
+                    }
                     section("settings.voice") {
                         NavigationLink {
                             TranscriptionScreen(model: setup, transcriber: environment.briefs.transcriber)
@@ -93,6 +109,7 @@ struct SettingsScreen: View {
                 if let blocked { BlockedListScreen(model: blocked) }
             }
         }
+        .task { await model.loadProfile() }
         .task {
             await model.load()
             blocked = BlockedListModel(source: environment.core)

@@ -13,6 +13,14 @@ struct ChatInfoScreen: View {
     @State private var showingTimer = false
     @State private var showingSafety = false
     @State private var asking = false
+    @State private var edit: GroupEditModel?
+    @State private var showingDetails = false
+    @State private var showingRules = false
+    @State private var showingLink = false
+    @State private var showingAdd = false
+    @State private var asksToLeave = false
+    @State private var leaveBlocked = false
+    @State private var memberToRemove: ChatInfoModel.Member?
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
 
@@ -39,19 +47,8 @@ struct ChatInfoScreen: View {
                         RowDivider(inset: 14)
                         row("info.media", detail: "\(info.mediaCount)") {}
                     }
-                    if info.kind == .group {
-                        Card {
-                            ForEach(Array(info.members.enumerated()), id: \.element.id) { index, member in
-                                if index > 0 { RowDivider() }
-                                HStack(spacing: 13) {
-                                    AvatarView(content: .initials(member.name.initials), size: 38)
-                                    Text(member.isYou ? String(localized: "info.you") : Words.name(member.name)).font(.flim(Typography.rowName))
-                                    Spacer()
-                                    if member.admin { Text("info.admin").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)) }
-                                }
-                                .padding(12)
-                            }
-                        }
+                    if info.kind == .group, let edit {
+                        groupSections(edit)
                     }
                     Card {
                         Button(role: .destructive) { asking = true } label: {
@@ -72,12 +69,113 @@ struct ChatInfoScreen: View {
                 }
                 Button("common.cancel", role: .cancel) {}
             }
-            .sheet(isPresented: $showingTimer) { DisappearingScreen(current: conversation.disappearingSeconds) { seconds in
-                Task { await conversation.setTimer(seconds: seconds); await info.load() }
+            .sheet(isPresented: $showingTimer) { DisappearingScreen(current: info.kind == .group ? info.timer : conversation.disappearingSeconds) { seconds in
+                Task {
+                    if info.kind == .group { await edit?.setTimer(seconds) } else { await conversation.setTimer(seconds: seconds) }
+                    await info.load()
+                }
             } }
+            .sheet(isPresented: $showingDetails) { if let edit { GroupDetailsScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingRules) { if let edit { GroupRulesScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingLink) { if let edit { GroupLinkScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingAdd) { if let edit { AddMembersScreen(edit: edit, info: info, environment: environment) } }
+            .confirmationDialog("group.leave.message", isPresented: $asksToLeave, titleVisibility: .visible) {
+                Button("group.leave", role: .destructive) { Task { if await edit?.leave() == true { dismiss() } } }
+                Button("common.cancel", role: .cancel) {}
+            }
+            .alert("group.leave.pickAdmin", isPresented: $leaveBlocked) { Button("common.done", role: .cancel) {} }
+            .confirmationDialog("group.removeMember.message", isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }), titleVisibility: .visible) {
+                Button("group.removeMember", role: .destructive) {
+                    if let member = memberToRemove { Task { await edit?.remove(member.id); await info.load() } }
+                    memberToRemove = nil
+                }
+                Button("common.cancel", role: .cancel) { memberToRemove = nil }
+            }
             .sheet(isPresented: $showingSafety) { SafetyNumberScreen(model: SafetyNumberModel(chatID: info.chatID, source: environment.core)) }
         }
-        .task { await info.load() }
+        .task {
+            await info.load()
+            if info.kind == .group {
+                let model = GroupEditModel(chatID: info.chatID, source: environment.core)
+                edit = model
+                await model.loadPicture()
+                await model.loadLink()
+            }
+        }
+    }
+
+    @ViewBuilder private func groupSections(_ edit: GroupEditModel) -> some View {
+        let permissions = info.permissions
+        if permissions?.canEditDetails == true {
+            Card { row("group.edit", detail: "") { showingDetails = true } }
+        }
+        if !info.requests.isEmpty && permissions?.canManageMembers == true {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("group.requests").font(.flim(Typography.sectionHeader)).foregroundStyle(Color(palette.textSecondary)).padding(.horizontal, Metrics.screenMargin)
+                Card {
+                    ForEach(Array(info.requests.enumerated()), id: \.element.id) { index, person in
+                        if index > 0 { RowDivider() }
+                        HStack(spacing: 10) {
+                            AvatarView(content: .initials(person.name.initials), size: 38)
+                            Text(Words.name(person.name)).font(.flim(Typography.rowName))
+                            Spacer()
+                            Button { Task { await edit.deny(person.id); await info.load() } } label: { Image(systemName: "xmark.circle") }.accessibilityLabel("group.deny")
+                            Button { Task { await edit.approve(person.id); await info.load() } } label: { Image(systemName: "checkmark.circle.fill") }.accessibilityLabel("group.approve")
+                        }.padding(12)
+                    }
+                }
+            }
+        }
+        Card {
+            if permissions?.canAddMembers == true {
+                row("group.addMembers", detail: "") { showingAdd = true }
+                RowDivider()
+            }
+            ForEach(Array(info.members.enumerated()), id: \.element.id) { index, member in
+                if index > 0 { RowDivider() }
+                HStack(spacing: 13) {
+                    AvatarView(content: .initials(member.name.initials), size: 38)
+                    Text(member.isYou ? String(localized: "info.you") : Words.name(member.name)).font(.flim(Typography.rowName))
+                    Spacer()
+                    if member.admin { Text("info.admin").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)) }
+                }
+                .padding(12)
+                .contextMenu {
+                    if permissions?.canManageMembers == true && !member.isYou {
+                        Button(member.admin ? "group.removeAdmin" : "group.makeAdmin", systemImage: "star") {
+                            Task { await edit.setAdmin(member.id, !member.admin); await info.load() }
+                        }
+                        Button("group.removeMember", systemImage: "person.badge.minus", role: .destructive) { memberToRemove = member }
+                    }
+                }
+            }
+            ForEach(info.invitations) { person in
+                RowDivider()
+                HStack(spacing: 13) {
+                    AvatarView(content: .initials(person.name.initials), size: 38)
+                    Text(Words.name(person.name)).font(.flim(Typography.rowName))
+                    Spacer()
+                    Text("group.invited").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary))
+                }.padding(12)
+            }
+        }
+        if permissions?.canManageLink == true {
+            Card {
+                row("group.link", detail: (info.state?.linkAccess ?? .nobody) == .nobody ? String(localized: "info.timerOff") : "") { showingLink = true }
+                RowDivider(inset: 14)
+                row("group.rules", detail: "") { showingRules = true }
+            }
+        }
+        if let failure = edit.failure {
+            Text(failure == .notAllowed ? "group.notAllowed" : "group.notDone").foregroundStyle(Color(palette.critical)).padding(.horizontal, Metrics.screenMargin)
+        }
+        if permissions?.canLeave == true {
+            Card {
+                Button(role: .destructive) {
+                    if permissions?.mustPickAdminBeforeLeaving == true { leaveBlocked = true } else { asksToLeave = true }
+                } label: { Text("group.leave").frame(maxWidth: .infinity, alignment: .leading).padding(14) }
+            }
+        }
     }
 
     private func timerText(_ seconds: UInt32) -> String {
@@ -127,5 +225,30 @@ struct DisappearingScreen: View {
             }
         }
         .background(Color(palette.sheetCanvas))
+    }
+}
+
+/// Adding people to a group from the contacts (board S41).
+struct AddMembersScreen: View {
+    let edit: GroupEditModel
+    let info: ChatInfoModel
+    let environment: AppEnvironment
+    @State private var people: [Person] = []
+    @State private var chosen: [String] = []
+    @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(title: "group.addMembers", close: { dismiss() }, confirm: {
+                Task { if await edit.add(chosen) { await info.load(); dismiss() } }
+            }, confirmEnabled: !chosen.isEmpty)
+            PeoplePicker(people: people, excluding: Set(info.members.map(\.id)), chosen: chosen) { id in
+                if let index = chosen.firstIndex(of: id) { chosen.remove(at: index) } else { chosen.append(id) }
+            }
+            if let failure = edit.failure { Text(failure == .notAllowed ? "group.notAllowed" : "group.notDone").foregroundStyle(Color(palette.critical)).padding() }
+        }
+        .background(Color(palette.sheetCanvas))
+        .task { people = await environment.people() }
     }
 }

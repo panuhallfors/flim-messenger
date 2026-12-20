@@ -23,6 +23,8 @@ struct HomeScreen: View {
     /// A recording paused by leaving a chat stays here, as a draft, until the chat is opened again.
     @State private var recordings: [String: RecordingModel] = [:]
     @State private var showingNewChat = false
+    @State private var showingNewGroup = false
+    @State private var groupPeople: [Person] = []
     @State private var contacts: [NewChatSheet.Contact] = []
     @State private var showingInfo = false
     @State private var showingSettings = false
@@ -118,10 +120,19 @@ struct HomeScreen: View {
             }
         }
         .sheet(isPresented: $showingNewChat) {
-            NewChatSheet(contacts: contacts) { id in
+            NewChatSheet(contacts: contacts, open: { id in
                 showingNewChat = false
                 openChat(id, nil)
-            }
+            }, newGroup: {
+                showingNewChat = false
+                Task {
+                    groupPeople = await environment.people()
+                    showingNewGroup = true
+                }
+            })
+        }
+        .sheet(isPresented: $showingNewGroup) {
+            GroupCreateScreen(model: GroupCreateModel(source: environment.core), people: groupPeople) { id in openChat(id, nil) }
         }
         .sheet(isPresented: $showingInfo) {
             if let open { ChatInfoScreen(info: open.info, conversation: open.model, trust: open.trust, environment: environment) }

@@ -69,6 +69,7 @@ struct Composer: View {
 struct MessageActions: View {
     let item: MessageItem
     @Bindable var model: ConversationModel
+    let forward: (MessageItem) -> Void
     let close: () -> Void
     @State private var showingInfo = false
     @State private var earlier: [String]?
@@ -95,6 +96,8 @@ struct MessageActions: View {
                     if MessageRules.canEdit(item.message, now: Date()) { action("chat.edit", "pencil") { model.startEditing(item); close() } }
                     if item.voiceAttachment != nil { BriefMenuRows(messageID: item.message.id, close: close) }
                     if item.isEdited { action("chat.earlierVersions", "clock.arrow.circlepath") { Task { earlier = await model.earlierVersions(of: item) } } }
+                    if MessageRules.canForward(item.message) { action("chat.forward", "arrowshape.turn.up.right") { forward(item); close() } }
+                    action("chat.deleteForMe", "trash") { Task { await model.deleteForMe(item); close() } }
                     if MessageRules.canDeleteForEveryone(item.message, now: Date()) {
                         action("chat.deleteForEveryone", "trash", role: .destructive) { Task { await model.deleteForEveryone(item); close() } }
                     }

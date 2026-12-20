@@ -11,6 +11,8 @@ public protocol SettingsSource: Sendable {
     func settingsInForce() throws -> InForce
     func blocked() throws -> [Blocked]
     func logText() throws -> String
+    func ownProfile() throws -> OwnProfile
+    func refreshOwnProfile() throws -> OwnProfile
 }
 
 extension Core: SettingsSource {}
@@ -37,10 +39,19 @@ public final class SettingsModel {
     public private(set) var inForce: InForce?
     public private(set) var blockedCount = 0
     public private(set) var failure: String?
+    /// The user's name and picture from Signal. They are changed in Signal, not here (decision 019).
+    public private(set) var profile: OwnProfile?
     public var appearance: Appearance { didSet { appearance.store(defaults) } }
 
     private let source: any SettingsSource
     private let defaults: UserDefaults
+
+    /// What is kept, then what Signal has now.
+    public func loadProfile() async {
+        let source = source
+        profile = try? await background { try source.ownProfile() }
+        if let fresh = try? await background({ try source.refreshOwnProfile() }) { profile = fresh }
+    }
 
     public init(source: any SettingsSource, defaults: UserDefaults = .standard) {
         self.source = source

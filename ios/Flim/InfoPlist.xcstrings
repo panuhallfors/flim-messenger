@@ -1,74 +1,91 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "NSCameraUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim uses the camera to take photos and videos, and to scan codes."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim uses the camera to take photos and videos, and to scan codes."
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim käyttää kameraa kuvien ja videoiden ottamiseen sekä koodien skannaamiseen."
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim käyttää kameraa kuvien ja videoiden ottamiseen sekä koodien skannaamiseen."
           }
         }
       }
     },
-    "NSMicrophoneUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim uses the microphone to record voice messages and video."
+    "NSContactsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim saves a contact someone sent you, only when you choose to."
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim käyttää mikrofonia ääniviestien ja videoiden nauhoittamiseen."
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim tallentaa sinulle lähetetyn yhteystiedon vain, kun itse valitset niin."
           }
         }
       }
     },
-    "NSPhotoLibraryUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim shows your recent photos so you can send them."
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim uses your location only when you choose to share a place."
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim näyttää viimeisimmät kuvasi, jotta voit lähettää ne."
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim käyttää sijaintiasi vain, kun valitset paikan jaettavaksi."
           }
         }
       }
     },
-    "NSLocationWhenInUseUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim uses your location only when you choose to share a place."
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim uses the microphone to record voice messages and video."
           }
         },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flim käyttää sijaintiasi vain, kun valitset paikan jaettavaksi."
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim käyttää mikrofonia ääniviestien ja videoiden nauhoittamiseen."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim shows your recent photos so you can send them."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim näyttää viimeisimmät kuvasi, jotta voit lähettää ne."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

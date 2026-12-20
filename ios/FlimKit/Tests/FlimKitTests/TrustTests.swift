@@ -20,6 +20,7 @@ final class FakeTrust: TrustSource {
 
     func chats(filter: ChatFilter) throws -> [ChatSummary] { filter == .requests ? summaries.withLock { $0.filter(\.request) } : summaries.withLock { $0 } }
     func acceptRequest(chatId: String) throws { log.withLock { $0.append("accept \(chatId)") } }
+    func deleteChatForMe(chatId: String) throws { log.withLock { $0.append("deleteForMe \(chatId)") } }
     func deleteRequest(chatId: String) throws { log.withLock { $0.append("delete \(chatId)") } }
     func block(chatId: String) throws { blockedChats.withLock { $0.insert(chatId) }; log.withLock { $0.append("block \(chatId)") } }
     func unblock(chatId: String) throws {

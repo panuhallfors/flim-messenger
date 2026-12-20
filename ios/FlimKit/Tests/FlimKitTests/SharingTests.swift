@@ -223,3 +223,23 @@ final class FakeForward: ForwardSource {
         #expect(!MessageRules.canForward(message(viewOnce: true)))
     }
 }
+
+final class FakeCards: CardSource {
+    func contactCard(messageId: Int64) throws -> ContactCard? {
+        messageId == 1 ? ContactCard(givenName: "Anni", familyName: "Virtanen", numbers: ["+358401234567"], emails: []) : nil
+    }
+}
+
+@Suite("016 contact cards") struct CardTests {
+    @MainActor @Test func theNameJoinsWhatTheCardHas() async {
+        let model = CardModel(messageID: 1, source: FakeCards())
+        await model.load()
+        #expect(model.name == "Anni Virtanen" && model.card?.numbers == ["+358401234567"])
+    }
+
+    @MainActor @Test func aMessageWithoutACardShowsNothing() async {
+        let model = CardModel(messageID: 2, source: FakeCards())
+        await model.load()
+        #expect(model.card == nil && model.name.isEmpty)
+    }
+}

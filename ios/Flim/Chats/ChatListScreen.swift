@@ -13,6 +13,7 @@ struct ChatListScreen: View {
     let newChat: () -> Void
     @State private var rowFrames: [String: CGRect] = [:]
     @State private var searching = false
+    @State private var deleting: ChatRow?
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -29,6 +30,15 @@ struct ChatListScreen: View {
             bottomBar
         }
         .onPreferenceChange(RowFramesKey.self) { rowFrames = $0 }
+        .confirmationDialog(
+            "chats.deleteForMe.message", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible
+        ) {
+            Button("chats.deleteForMe", role: .destructive) {
+                if let row = deleting { Task { await model.delete(row) } }
+                deleting = nil
+            }
+            Button("common.cancel", role: .cancel) { deleting = nil }
+        }
         .sheet(isPresented: $searching) { SearchScreen(model: search, open: { id in searching = false; openChat(id, nil) }) }
     }
 
@@ -78,8 +88,8 @@ struct ChatListScreen: View {
                     .reportsRowFrame(chatID: row.id)
                     .contextMenu {
                         Button("chats.markRead", systemImage: "checkmark.circle") { Task { await model.markRead(row) } }
-                        if model.canDelete(row) {
-                            Button("common.delete", systemImage: "trash", role: .destructive) { Task { await model.delete(row) } }
+                        Button("common.delete", systemImage: "trash", role: .destructive) {
+                            if row.isRequest { Task { await model.delete(row) } } else { deleting = row }
                         }
                     }
             }
@@ -196,11 +206,12 @@ struct SearchScreen: View {
     }
 }
 
-/// New chat (board S12): contacts from A to Z. Group creation and lookup by
-/// username or number wait for the core (decisions 010 and 014).
+/// New chat (board S12): a new group, then contacts from A to Z. Signal's phone
+/// book is the only way to find people (decision 010).
 struct NewChatSheet: View {
     let contacts: [Contact]
     let open: (String) -> Void
+    let newGroup: () -> Void
     @State private var text = ""
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
@@ -221,6 +232,14 @@ struct NewChatSheet: View {
                 .padding(.horizontal, Metrics.screenMargin).padding(.top, 12)
             ScrollView {
                 Card {
+                    Button(action: newGroup) {
+                        HStack(spacing: 13) {
+                            AvatarView(content: .group)
+                            Text("group.new").font(.flim(Typography.rowName))
+                            Spacer()
+                        }.padding(12)
+                    }.buttonStyle(.plain)
+                    RowDivider()
                     ForEach(Array(filtered.enumerated()), id: \.element.id) { index, contact in
                         if index > 0 { RowDivider() }
                         Button { open(ChatKind.chatID(forPerson: contact.id)) } label: {

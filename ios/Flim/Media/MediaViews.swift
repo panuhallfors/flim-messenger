@@ -214,10 +214,13 @@ struct VoiceMessageView: View {
     }
 }
 
-/// The tray under "+" (board S24): Gallery, File. Contact, location and poll wait for the core (decision 016).
+/// The tray under "+" (board S24): Gallery, Camera, File, Contact, Location and Poll (decision 016).
 struct AttachTray: View {
     let chooseFiles: ([OutgoingFile]) -> Void
     let camera: () -> Void
+    let contact: () -> Void
+    let location: () -> Void
+    let poll: () -> Void
     @State private var pickedItems: [PhotosPickerItem] = []
     @State private var importing = false
     @Environment(\.palette) private var palette
@@ -232,11 +235,17 @@ struct AttachTray: View {
                 Button { camera() } label: { row("media.camera", "camera") }.buttonStyle(.plain)
                 RowDivider(inset: 14)
                 Button { importing = true } label: { row("media.fileRow", "doc") }.buttonStyle(.plain)
+                RowDivider(inset: 14)
+                Button { contact() } label: { row("media.contact", "person.crop.circle") }.buttonStyle(.plain)
+                RowDivider(inset: 14)
+                Button { location() } label: { row("media.location", "mappin.and.ellipse") }.buttonStyle(.plain)
+                RowDivider(inset: 14)
+                Button { poll() } label: { row("media.poll", "chart.bar") }.buttonStyle(.plain)
             }
             Spacer()
         }
         .background(Color(palette.sheetCanvas))
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let urls = try? result.get() else { return }
             let files = urls.compactMap { try? MediaPreparer.file(at: $0) }

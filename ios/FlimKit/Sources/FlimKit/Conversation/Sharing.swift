@@ -103,6 +103,38 @@ public struct PollDraft: Equatable, Sendable {
     }
 }
 
+/// What a contact card needs from the core (decision 016).
+public protocol CardSource: Sendable {
+    func contactCard(messageId: Int64) throws -> ContactCard?
+}
+
+extension Core: CardSource {}
+
+/// A contact card in a chat: the name and numbers, to call or to keep in Contacts.
+@MainActor
+@Observable
+public final class CardModel {
+    public private(set) var card: ContactCard?
+    private let source: any CardSource
+    private let messageID: Int64
+
+    public init(messageID: Int64, source: any CardSource) {
+        self.messageID = messageID
+        self.source = source
+    }
+
+    public func load() async {
+        let (source, id) = (source, messageID)
+        card = (try? await background { try source.contactCard(messageId: id) }) ?? nil
+    }
+
+    /// The name as written on the card.
+    public var name: String {
+        guard let card else { return "" }
+        return [card.givenName, card.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
 /// What forwarding needs from the core (decision 012).
 public protocol ForwardSource: Sendable {
     func chats(filter: ChatFilter) throws -> [ChatSummary]
