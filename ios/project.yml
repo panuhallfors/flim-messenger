@@ -17,12 +17,19 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
-    SWIFT_INCLUDE_PATHS: $(SRCROOT)/Generated
+
+packages:
+  FlimKit:
+    path: FlimKit
 
 targetTemplates:
   CoreUser:
     platform: iOS
     dependencies:
+      - package: FlimKit
+        product: FlimKit
+      - package: FlimKit
+        product: FlimCoreBindings
       - framework: build/FlimCore.xcframework
         embed: false
       - sdk: libc++.tbd
@@ -33,7 +40,7 @@ targets:
   Flim:
     type: application
     templates: [CoreUser]
-    sources: [Flim, Shared, Generated/flim_core.swift]
+    sources: [Flim, Shared]
     dependencies:
       - target: NotificationService
     info:
@@ -66,7 +73,7 @@ targets:
   NotificationService:
     type: app-extension
     templates: [CoreUser]
-    sources: [NotificationService, Shared, Generated/flim_core.swift]
+    sources: [NotificationService, Shared]
     info:
       path: build/NotificationService-Info.plist
       properties:

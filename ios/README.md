@@ -1,6 +1,6 @@
 # iOS
 
-So far a bare app for the checks before the real screens: link, fetch, send, and the notification extension.
+The app, in two layers: `FlimKit` is a Swift package with the state, navigation and formatting, tested without a phone (`scripts/test-kit.sh`, also in the Linux container), and `Flim` holds the SwiftUI views and the platform code. `NotificationService` is the extension a push starts, and `Shared` is what both use.
 
 ## Build, on the Mac
 
@@ -9,7 +9,8 @@ Needs Xcode, rustup, and `brew install xcodegen protobuf cmake`.
 ```sh
 cd ios
 cp Local.xcconfig.example Local.xcconfig   # once; put in Flim's team id
-scripts/build-core.sh                      # again after the core changes
+scripts/build-core.sh                      # again after the core changes; also makes the Swift interface in FlimKit
+scripts/make-sample-clip.sh                # once: the clip that checks a transcription server (decision 024)
 xcodegen generate
 open Flim.xcodeproj
 ```

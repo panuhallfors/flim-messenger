@@ -89,3 +89,4 @@ _site/
 *.db
 *.log
 backend.hcl
+ios/release.local.env

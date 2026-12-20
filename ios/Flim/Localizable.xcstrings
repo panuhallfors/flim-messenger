@@ -4705,6 +4705,22 @@
         }
       }
     },
+    "settings.updateAvailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update available"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivitys saatavilla"
+          }
+        }
+      }
+    },
     "settings.version" : {
       "localizations" : {
         "en" : {
@@ -5069,6 +5085,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flim ei ole enää yhdistetty Signal-tiliisi"
+          }
+        }
+      }
+    },
+    "update.available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A newer version of Flim is available."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimistä on uudempi versio."
+          }
+        }
+      }
+    },
+    "update.expires %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build of Flim stops working on %@. A new one is on its way."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä Flim-versio lakkaa toimimasta %@. Uusi on tulossa."
+          }
+        }
+      }
+    },
+    "update.required" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of Flim can no longer connect to Signal. Update it to send messages. Your messages stay readable."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä Flimin versio ei enää voi yhdistää Signaliin. Päivitä se lähettääksesi viestejä. Viestisi pysyvät luettavissa."
           }
         }
       }

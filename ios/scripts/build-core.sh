@@ -23,17 +23,12 @@ for triple in aarch64-apple-ios aarch64-apple-ios-sim; do
   cargo rustc --locked --release -p flim-core --target "$triple" --crate-type staticlib
 done
 
-# The interface is read from a build for this Mac.
-cargo build --locked -p flim-core
-rm -rf "$ios/Generated" "$ios/build/headers" "$ios/build/FlimCore.xcframework"
-cargo run --locked -q -p uniffi-bindgen -- generate \
-  --library "$target/debug/libflim_core.dylib" --language swift --no-format \
-  --out-dir "$ios/Generated"
+# The Swift interface is made into the FlimKit package, where the app takes it from.
+"$ios/scripts/make-bindings.sh"
 
-mkdir -p "$ios/build/headers"
-cp "$ios/Generated/flim_coreFFI.h" "$ios/build/headers/"
-cp "$ios/Generated/flim_coreFFI.modulemap" "$ios/build/headers/module.modulemap"
+# The package has the C header and its module, so the library carries none.
+rm -rf "$ios/build/FlimCore.xcframework"
 xcodebuild -create-xcframework \
-  -library "$target/aarch64-apple-ios/release/libflim_core.a" -headers "$ios/build/headers" \
-  -library "$target/aarch64-apple-ios-sim/release/libflim_core.a" -headers "$ios/build/headers" \
+  -library "$target/aarch64-apple-ios/release/libflim_core.a" \
+  -library "$target/aarch64-apple-ios-sim/release/libflim_core.a" \
   -output "$ios/build/FlimCore.xcframework"

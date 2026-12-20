@@ -47,6 +47,7 @@ struct HomeScreen: View {
         ZStack {
             VStack(spacing: 0) {
                 if environment.app.phase == .unlinkedElsewhere { UnlinkedBanner(app: environment.app) }
+                UpdateNotice(model: environment.updates)
                 ChatListScreen(
                     model: list, search: search, openChat: openChat, openSettings: { showingSettings = true }, newChat: { Task { await loadContacts() } })
             }
@@ -99,6 +100,7 @@ struct HomeScreen: View {
             for await _ in environment.changes.changes() { await environment.briefs.worker.runPending() }
         }
         // A call that rings only matters while Flim is open: look again when anything changes and every few seconds (decision 018).
+        .task { await environment.updates.check() }
         .task {
             await environment.doorbell.start()
             // A phone may give a new push address at any time, so ask at each start.
@@ -131,7 +133,8 @@ struct HomeScreen: View {
 
     private func openChat(_ id: String, _ frame: CGRect?) {
         let model = ConversationModel(chatID: id, source: environment.core)
-        model.readOnly = environment.app.phase == .unlinkedElsewhere
+        // Sending is off when Signal no longer accepts this version; saved messages stay readable (decision 003).
+        model.readOnly = environment.app.phase == .unlinkedElsewhere || environment.updates.requiresUpdate
         let origin: Origin = frame.map { .row(Frame(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)) } ?? .strip
         open = OpenChat(
             id: id, origin: origin, model: model, trust: TrustModel(chatID: id, source: environment.core),
@@ -179,5 +182,34 @@ struct UnlinkedBanner: View {
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .glass(in: RoundedRectangle(cornerRadius: Metrics.bannerRadius))
         .padding(.horizontal, Metrics.screenMargin).padding(.top, 8)
+    }
+}
+
+/// A newer version, a build about to stop working, or a version that is too old (decisions 003 and 004).
+struct UpdateNotice: View {
+    let model: UpdateModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if model.requiresUpdate {
+            // It cannot be dismissed.
+            line("update.required", systemImage: "exclamationmark.triangle", critical: true, dismissible: false)
+        } else if let note = model.note {
+            switch note {
+            case .newVersion: line("update.available", systemImage: "arrow.down.circle", critical: false, dismissible: true)
+            case .expires(let date): line("update.expires \(date.formatted(date: .long, time: .omitted))", systemImage: "clock", critical: false, dismissible: model.status != .current)
+            }
+        }
+    }
+
+    private func line(_ key: LocalizedStringKey, systemImage: String, critical: Bool, dismissible: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+            Text(key).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            if dismissible { GlassCircleButton(systemImage: "xmark", label: "common.dismiss", size: 28) { model.dismissNote() } }
+        }
+        .foregroundStyle(Color(critical ? palette.critical : palette.textPrimary))
+        .padding(12).glass(in: RoundedRectangle(cornerRadius: Metrics.cardRadius)).padding(.horizontal, Metrics.screenMargin)
     }
 }

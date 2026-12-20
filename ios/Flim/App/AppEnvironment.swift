@@ -21,6 +21,7 @@ final class AppEnvironment {
     let refresh: RefreshModel
     let doorbell: DoorbellModel
     let briefs: BriefEnvironment
+    let updates: UpdateModel
     let board = SystemNoticeBoard()
     /// A chat to open because its notification was tapped.
     var pendingChat: String?
@@ -31,6 +32,9 @@ final class AppEnvironment {
         refresh = RefreshModel(source: core, board: board, changes: changes)
         let profile = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision").flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
         doorbell = DoorbellModel(source: core, service: PushEnvironment.service(provisioningProfile: profile))
+        updates = UpdateModel(
+            source: core, installed: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
+            expiry: ProfileExpiry.date(provisioningProfile: profile))
         let briefs = BriefEnvironment(core: core, changes: changes)
         self.briefs = briefs
         // Unlinking leaves no transcription keys or codes behind (decisions 009 and 024).

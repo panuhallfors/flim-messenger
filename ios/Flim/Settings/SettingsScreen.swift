@@ -66,7 +66,10 @@ struct SettingsScreen: View {
                     }
                     Text("settings.signalNotTold").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)).padding(.horizontal, Metrics.screenMargin + 4)
                     section("settings.about") {
-                        row("settings.version") { Text(Self.version).foregroundStyle(Color(palette.textSecondary)) }
+                        row("settings.version") {
+                            if environment.updates.hasQuietRow { Text("settings.updateAvailable").foregroundStyle(Color(palette.accent)) }
+                            Text(Self.version).foregroundStyle(Color(palette.textSecondary))
+                        }
                         RowDivider(inset: 16)
                         link("settings.source", Endpoints.sourceCode)
                         RowDivider(inset: 16)

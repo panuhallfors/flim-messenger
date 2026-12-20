@@ -12,5 +12,7 @@ public enum Endpoints {
     public static let linkPage = "flim.me/link"
     /// Pages of the website that the app opens in the browser, never in the app.
     public static let privacyPolicy = "https://flim.me/privacy"
+    /// The small file with the newest and the oldest version that works, per platform (decision 003).
+    public static let versionFile = "https://flim.me/versions.json"
     public static let sourceCode = "https://flim.me/source"
 }
