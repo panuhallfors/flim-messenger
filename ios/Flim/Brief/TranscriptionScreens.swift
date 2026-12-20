@@ -105,8 +105,8 @@ struct CustomServerScreen: View {
     private var examples: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("custom.examples").font(.system(size: 14, weight: .semibold))
-            Text("Berget — console.berget.ai — https://api.berget.ai/v1").font(.system(size: 13))
-            Text("Cortecs — cortecs.ai — https://api.cortecs.ai/v1").font(.system(size: 13))
+            Text("custom.example.berget").font(.system(size: 13))
+            Text("custom.example.cortecs").font(.system(size: 13))
         }.foregroundStyle(Color(palette.textSecondary))
     }
 

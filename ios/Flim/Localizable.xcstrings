@@ -1889,6 +1889,38 @@
         }
       }
     },
+    "custom.example.berget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berget: console.berget.ai, address https://api.berget.ai/v1"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berget: console.berget.ai, osoite https://api.berget.ai/v1"
+          }
+        }
+      }
+    },
+    "custom.example.cortecs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cortecs: cortecs.ai › Credentials › Create API key, address https://api.cortecs.ai/v1"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cortecs: cortecs.ai › Credentials › Create API key, osoite https://api.cortecs.ai/v1"
+          }
+        }
+      }
+    },
     "custom.examples" : {
       "localizations" : {
         "en" : {
