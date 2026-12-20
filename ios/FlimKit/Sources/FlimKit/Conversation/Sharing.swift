@@ -188,17 +188,21 @@ public final class ForwardModel {
     /// Writes each message to each chosen chat, in the order they were in, and sends them.
     public func send() async {
         guard canSend else { return }
-        let (source, ids, chats) = (source, messageIDs, chosen.sorted())
-        do {
-            try await background {
-                for chat in chats { for id in ids { _ = try source.forwardMessage(messageId: id, chatId: chat) } }
+        let (source, ids) = (source, messageIDs)
+        // A chat that got all its copies is done, so a second try does not repeat it.
+        for chat in chosen.sorted() {
+            do {
+                try await background { for id in ids { _ = try source.forwardMessage(messageId: id, chatId: chat) } }
+                chosen.remove(chat)
+            } catch {
+                failed = true
+                _ = try? await background { try source.sendWaiting() }
+                return
             }
-            sent = true
-            failed = false
-            _ = try? await background { try source.sendWaiting() }
-        } catch {
-            failed = true
         }
+        sent = true
+        failed = false
+        _ = try? await background { try source.sendWaiting() }
     }
 }
 

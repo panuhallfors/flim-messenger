@@ -506,12 +506,19 @@ async fn change(client: &mut Client, chat: &ChatId, edit: Edit) -> Result<()> {
         match manager.modify_group(&mut rand::rng(), &key, actions).await {
             Ok(signed) => {
                 let fresh = keep_state(client, chat, &key).await?;
+                // Someone taken out or turned down is told too: they can no longer read the group.
+                let mut to = everyone(&fresh);
+                for person in everyone(&group) {
+                    if !to.contains(&person) {
+                        to.push(person);
+                    }
+                }
                 return announce(
                     client,
                     &key,
                     fresh.version,
                     Some(signed.encode_to_vec()),
-                    everyone(&fresh),
+                    to,
                 )
                 .await;
             }
@@ -691,19 +698,29 @@ pub async fn leave(client: &mut Client, chat: &ChatId) -> Result<()> {
     let key = key_of(chat)?;
     let ops = GroupOperations::new(secret_params(&key));
     let own = client.account.aci();
-    let group = groups::fetch(client, &key).await?;
-    let mut actions = Actions {
-        version: group.version + 1,
-        ..Actions::default()
+    let mut tries = 0;
+    let (group, signed) = loop {
+        tries += 1;
+        let group = groups::fetch(client, &key).await?;
+        let mut actions = Actions {
+            version: group.version + 1,
+            ..Actions::default()
+        };
+        actions.delete_members = vec![
+            ops.build_remove_member_action(own)
+                .map_err(|_| Error::Invalid("group change"))?,
+        ];
+        match groups::manager(client)
+            .await?
+            .modify_group(&mut rand::rng(), &key, actions)
+            .await
+        {
+            Ok(signed) => break (group, signed),
+            Err(ServiceError::UnhandledResponseCode { status, .. })
+                if status.as_u16() == 409 && tries < 3 => {}
+            Err(error) => return Err(error.into()),
+        }
     };
-    actions.delete_members = vec![
-        ops.build_remove_member_action(own)
-            .map_err(|_| Error::Invalid("group change"))?,
-    ];
-    let signed = groups::manager(client)
-        .await?
-        .modify_group(&mut rand::rng(), &key, actions)
-        .await?;
     // Nobody can read the group for the user any more: the state is made here.
     let mut state = GroupState::from_group(&group);
     state.revision = group.version + 1;
@@ -742,6 +759,9 @@ pub async fn join(client: &mut Client, url: &str) -> Result<Joined> {
     let params = client.configuration().zkgroup_server_public_params;
     let mut manager = groups::manager(client).await?;
     let info = manager.group_join_info(&mut rand::rng(), &link).await?;
+    if info.pending_admin_approval {
+        return Ok(Joined::Asked);
+    }
     let ops = GroupOperations::new(secret_params(&link.master_key));
     let own_credential = credential(
         client,

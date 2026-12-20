@@ -173,6 +173,7 @@ func pollView(multiple: Bool = false, mine: [Int] = [], closed: Bool = false) ->
 }
 
 final class FakeForward: ForwardSource {
+    let failing = Mutex<String?>(nil)
     let copies = Mutex<[(Int64, String)]>([])
     let sendWaitingCalls = Mutex(0)
     func chats(filter: ChatFilter) throws -> [ChatSummary] {
@@ -180,6 +181,7 @@ final class FakeForward: ForwardSource {
     }
     func title(chatId: String) throws -> Title { Title(name: chatId == "c:a" ? "Anni" : "Crew", number: nil) }
     func forwardMessage(messageId: Int64, chatId: String) throws -> StoredMessage {
+        if failing.withLock({ $0 }) == chatId { throw FlimCoreBindings.Error.Declined(message: "x") }
         copies.withLock { $0.append((messageId, chatId)) }
         return message(id: 500, chat: chatId, outgoing: true)
     }
@@ -212,6 +214,20 @@ final class FakeForward: ForwardSource {
         await model.send()
         #expect(source.copies.withLock { $0.map { "\($0.0)>\($0.1)" } } == ["1>c:b", "2>c:b"])
         #expect(model.sent && source.sendWaitingCalls.withLock { $0 } == 1)
+    }
+
+    @MainActor @Test func aSecondTryDoesNotRepeatTheChatsThatGotTheirCopy() async {
+        let source = FakeForward()
+        source.failing.withLock { $0 = "c:b" }
+        let model = ForwardModel(messageIDs: [1], source: source)
+        await model.load()
+        model.toggle("c:a")
+        model.toggle("c:b")
+        await model.send()
+        #expect(model.failed && !model.sent && model.chosen == ["c:b"])
+        source.failing.withLock { $0 = nil }
+        await model.send()
+        #expect(model.sent && source.copies.withLock { $0.map { "\($0.0)>\($0.1)" } } == ["1>c:a", "1>c:b"])
     }
 
     @Test func onlyWhatWasSentAndStillThereCanBeForwarded() {

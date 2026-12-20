@@ -172,7 +172,13 @@ pub(crate) fn apply(db: &Db, delete: DeleteForMe) -> Result<()> {
                 continue;
             };
             if let Some(found) = messages::find(db, &chat.to_text(), &author, sent_at)? {
-                db.run(|c| c.execute("DELETE FROM messages WHERE id = ?1", [found.id]))?;
+                db.atomically(|c| {
+                    c.execute(
+                        "DELETE FROM reactions WHERE chat_id = ?1 AND target_author = ?2 AND target_sent_at = ?3",
+                        params![found.chat_id, found.sender, found.sent_at as i64],
+                    )?;
+                    c.execute("DELETE FROM messages WHERE id = ?1", [found.id])
+                })?;
             }
         }
     }

@@ -70,7 +70,7 @@ impl ChatEvent {
 }
 
 /// What a data message turned out to be.
-enum Shown {
+pub(crate) enum Shown {
     Nothing,
     Text(String),
     /// A message of a kind of its own: a poll or a contact card.
@@ -117,7 +117,7 @@ fn poll_of(
         .map(|message| message.id))
 }
 
-fn classify(message: &DataMessage) -> Shown {
+pub(crate) fn classify(message: &DataMessage) -> Shown {
     // Stories, and what is said about them, are left out on purpose.
     if message.story_context.is_some() {
         return Shown::Nothing;
@@ -127,10 +127,14 @@ fn classify(message: &DataMessage) -> Shown {
     }
     match message.body.as_deref() {
         _ if needs_a_newer_flim(message) => Shown::Unsupported,
-        _ if let Some(create) = &message.poll_create => Shown::Kind(
-            MessageKind::Poll,
-            create.question.clone().unwrap_or_default(),
-        ),
+        _ if let Some(create) = &message.poll_create
+            && (2..=10).contains(&create.options.len()) =>
+        {
+            Shown::Kind(
+                MessageKind::Poll,
+                create.question.clone().unwrap_or_default(),
+            )
+        }
         _ if let Some(contact) = message.contact.first() => {
             Shown::Kind(MessageKind::Contact, crate::shared::card_body_of(contact))
         }

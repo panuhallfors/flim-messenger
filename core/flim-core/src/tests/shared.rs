@@ -329,3 +329,21 @@ async fn d012_what_cannot_be_forwarded_is_refused() {
         0
     );
 }
+
+#[test]
+fn d016_a_poll_from_someone_else_with_too_few_or_too_many_choices_is_the_plain_message() {
+    use crate::conversation::{Shown, classify};
+    use libsignal_service::proto::data_message::PollCreate;
+    let poll = |n: usize| DataMessage {
+        poll_create: Some(PollCreate {
+            question: Some("Where?".into()),
+            options: (0..n).map(|i| i.to_string()).collect(),
+            allow_multiple: None,
+        }),
+        ..Default::default()
+    };
+    assert!(matches!(classify(&poll(2)), Shown::Kind(..)));
+    assert!(matches!(classify(&poll(10)), Shown::Kind(..)));
+    assert!(!matches!(classify(&poll(1)), Shown::Kind(..)));
+    assert!(!matches!(classify(&poll(11)), Shown::Kind(..)));
+}
