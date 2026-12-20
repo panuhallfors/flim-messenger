@@ -101,16 +101,3 @@ public enum MediaPreparation: Equatable, Sendable {
         return .file
     }
 }
-
-/// When a received attachment is fetched without being asked (decision 016):
-/// photos and files by themselves on Wi-Fi; on a mobile network photos do, and
-/// large items wait for a tap. Until a request is accepted nothing is fetched.
-public struct AutoDownload: Sendable {
-    public static let mobileLimit: UInt64 = 5_000_000
-
-    public static func shouldFetch(contentType: String, size: UInt64, onWifi: Bool, accepted: Bool) -> Bool {
-        guard accepted else { return false }
-        if onWifi { return true }
-        return contentType.hasPrefix("image/") && size <= mobileLimit
-    }
-}

@@ -8,6 +8,8 @@ import SwiftUI
 struct RootView: View {
     let environment: AppEnvironment
     @State private var link: LinkModel?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var connection: Task<Void, Never>?
     @Environment(\.palette) private var palette
 
     var body: some View {
@@ -23,6 +25,16 @@ struct RootView: View {
             }
         }
         .task { await app.start() }
+        // Open: connected all the time. Leaving the screen: back to fetching when the phone allows (decision 020).
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            connection?.cancel()
+            connection = nil
+            guard phase == .active, app.phase == .linked || app.phase == .unlinkedElsewhere else { return }
+            if app.phase == .linked { connection = Task { await environment.refresh.stayConnected() } }
+        }
+        .onChange(of: app.phase) { _, phase in
+            if phase == .linked, scenePhase == .active, connection == nil { connection = Task { await environment.refresh.stayConnected() } }
+        }
         .alert("settings.signalNotTold", isPresented: .constant(app.signalNotTold)) {
             Button("common.done") { app.acknowledgeSignalNotTold() }
         } message: {

@@ -67,14 +67,6 @@ func photo(_ name: String = "a.jpg") -> OutgoingFile {
         #expect(MediaPreparation.of(contentType: "application/pdf") == .file)
     }
 
-    @Test func photosAndFilesComeByThemselvesOnWifiButOnlyAcceptedChatsAndSmallPhotosOnMobile() {
-        #expect(AutoDownload.shouldFetch(contentType: "application/pdf", size: 50_000_000, onWifi: true, accepted: true))
-        #expect(!AutoDownload.shouldFetch(contentType: "image/jpeg", size: 100, onWifi: true, accepted: false))
-        #expect(AutoDownload.shouldFetch(contentType: "image/jpeg", size: 1_000_000, onWifi: false, accepted: true))
-        #expect(!AutoDownload.shouldFetch(contentType: "image/jpeg", size: 9_000_000, onWifi: false, accepted: true))
-        #expect(!AutoDownload.shouldFetch(contentType: "video/mp4", size: 100, onWifi: false, accepted: true))
-    }
-
     @MainActor @Test func viewOnceIsOnlyForASinglePhotoOrVideo() {
         let model = MediaSendModel(chatID: "c:a", replyTo: nil, files: [photo()], source: FakeMedia())
         #expect(model.viewOnceAllowed)

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import FlimKit
+import BackgroundTasks
 import SwiftUI
+import UserNotifications
 
 @main
 struct FlimApp: App {
@@ -45,7 +47,7 @@ struct FlimApp: App {
     }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     /// Set once the core is open: push and background fetching need it (decisions 020 and 022).
     @MainActor var environment: AppEnvironment?
 
@@ -53,6 +55,29 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        true
+        UNUserNotificationCenter.current().delegate = self
+        // The phone decides when this runs; each run asks for the next (decision 020).
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: RefreshSchedule.taskIdentifier, using: nil) { [weak self] task in
+            let work = Task { @MainActor in
+                await self?.environment?.refresh.run(seconds: 25, linger: 0)
+                task.setTaskCompleted(success: true)
+            }
+            task.expirationHandler = {
+                work.cancel()
+                task.setTaskCompleted(success: false)
+            }
+        }
+        return true
+    }
+
+    /// A notification was tapped: open its chat.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let chat = response.notification.request.content.userInfo["chat"] as? String else { return }
+        await MainActor.run { environment?.pendingChat = chat }
+    }
+
+    /// A message for a chat other than the open one shows as a quiet banner inside Flim.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list]
     }
 }

@@ -17,10 +17,14 @@ final class AppEnvironment {
     let recorder = MicrophoneRecorder()
     let app: AppModel
     let changes: ChangeCenter
+    let refresh: RefreshModel
+    /// A chat to open because its notification was tapped.
+    var pendingChat: String?
 
     init() throws {
         core = try SharedCore.open(creatingKey: true)
         changes = ChangeCenter()
+        refresh = RefreshModel(source: core, board: SystemNoticeBoard(), changes: changes)
         app = AppModel(core: core, changes: changes, eraseKey: { SharedCore.deleteKey() })
     }
 

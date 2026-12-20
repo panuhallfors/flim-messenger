@@ -59,6 +59,13 @@ struct HomeScreen: View {
                 .transition(.identity)
             }
         }
+        .onChange(of: open?.id) { _, id in environment.refresh.openChat = id }
+        // A tapped notification opens its chat from the strip.
+        .onChange(of: environment.pendingChat, initial: true) { _, chat in
+            guard let chat else { return }
+            environment.pendingChat = nil
+            if open?.id != chat { openChat(chat, nil) }
+        }
         .overlay(alignment: .top) { CallBanner(model: calls).padding(.top, 4) }
         .sheet(isPresented: $showingSettings) {
             SettingsScreen(model: settings, environment: environment)
