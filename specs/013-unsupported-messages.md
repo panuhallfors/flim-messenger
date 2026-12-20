@@ -41,7 +41,7 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 ### ios
 
 - Tests (2026-12-20, pass): `EventDescriptionTests` and `ConversationTests` (the placeholder and the quiet lines).
-- Not built: the special wording for a message that could not be read. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
+- Not built: the special wording for a message that could not be read. This decision asks for it only after Signal's retry has failed, and the core cannot send the retry request yet (the library has no sender for it in use here). A first attempt that wrote the line on any failed decryption was undone: a redelivered duplicate also fails to decrypt and would have shown a false line. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -53,3 +53,4 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 - 2026-12-13: accepted
 - 2026-12-20: core built: placeholders, kept originals and reading them again
 - 2026-12-20: iOS written (built), not yet compiled on the Mac
+- 2026-12-20: the line for a message that could not be read is not built: it waits for the decryption retry request

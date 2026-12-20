@@ -5,7 +5,7 @@ title: Settings
 kind: product
 status:
   core: built
-  ios: implementing
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -39,13 +39,14 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 
 - Tests (2026-12-20, pass): `d019_everything_is_off_until_the_account_says_and_then_it_follows_the_account`, `d019_a_choice_here_beats_the_account_and_going_back_follows_it_again`, `d019_with_read_receipts_off_the_user_does_not_see_others_either`, `d019_typing_shows_for_a_few_seconds_and_only_if_the_user_has_it_on`, `d019_nobody_waiting_for_approval_shows_as_typing`, `d019_the_log_covers_the_last_days_and_older_files_go`, `d002_no_log_line_names_what_must_not_be_logged`.
 - Built: the switches and their effect (read receipts sent and seen, typing sent and shown, link previews fetched), following the account's own values until changed, the voice summary choice (stored), the log file of the last days.
+- Built later the same day: the user's own name and picture, fetched from Signal and kept (`own_profile`, `refresh_own_profile`; `d019_*` in `tests/settings.rs`).
 - Waiting for the app: the page, appearance, the share sheet and the text before it. Transcription rows follow decisions 023 and 024. Blocked people: decision 015.
 
 ### ios
 
 - Tests (2026-12-20, pass): `SettingsTests` (switches that follow the account until changed, appearance, the log file).
 - Built: the page with transcription, appearance, reactions, receipts, typing, link previews, blocked, about, the log file with its explanation, and unlink.
-- Not built: the profile row: the core does not give the user's own picture, name or username. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
+- Built later the same day: the profile row with the user's name and picture from Signal, shown from what is kept and then replaced by what Signal has. No username: it lives only in Signal's storage service (032). Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -60,3 +61,4 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 - 2026-12-13: accepted
 - 2026-12-20: core built
 - 2026-12-20: iOS written (part is built), not yet compiled on the Mac
+- 2026-12-20: the user's own name and picture shown in settings

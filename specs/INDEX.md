@@ -23,16 +23,16 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 008 | [linking](008-linking.md) | implementing | built | deferred | built | built | Link by QR code; when Signal is on the same phone, flim.me/link shows the code with the help of a small server | [design](008-linking.design.md) |
 | 009 | [local-data](009-local-data.md) | built | built | deferred | — | — | Encrypted local storage, disappearing messages, and what happens when Flim is unlinked | [design](009-local-data.design.md) |
-| 010 | [chat-list](010-chat-list.md) | implementing | implementing | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
+| 010 | [chat-list](010-chat-list.md) | implementing | built | deferred | — | — | One list with no tab bar; search and new chat at the bottom, in thumb reach | [design](010-chat-list.design.md) |
 | 011 | [thumb-reach-exit](011-thumb-reach-exit.md) | — | built | deferred | — | — | A chat opens from its row as a popup and closes with a full-width strip at the bottom; no back arrow | [design](011-thumb-reach-exit.design.md) |
 | 012 | [conversations](012-conversations.md) | implementing | built | deferred | — | — | Text, replies, reactions, edits, deletions, links, receipts, typing and disappearing-message timers | [design](012-conversations.design.md) |
 | 013 | [unsupported-messages](013-unsupported-messages.md) | built | built | deferred | — | — | Unknown or unsupported content gets one plain placeholder that points to Signal | [design](013-unsupported-messages.design.md) |
-| 014 | [groups](014-groups.md) | implementing | implementing | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
+| 014 | [groups](014-groups.md) | built | built | deferred | — | — | Create, join, manage and leave Signal groups | [design](014-groups.design.md) |
 | 015 | [trust-and-requests](015-trust-and-requests.md) | implementing | built | deferred | — | — | Unknown senders need approval; block, delete and verify people as in Signal | [design](015-trust-and-requests.design.md) |
-| 016 | [media-and-files](016-media-and-files.md) | implementing | implementing | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |
+| 016 | [media-and-files](016-media-and-files.md) | built | implementing | deferred | — | — | Photos, videos, files, contacts, locations and polls; camera next to the record button | [design](016-media-and-files.design.md) |
 | 017 | [voice-messages](017-voice-messages.md) | built | built | deferred | — | — | Recording is the primary action in every chat; tap for hands-free, hold to talk | [design](017-voice-messages.design.md) |
 | 018 | [calls-as-information](018-calls-as-information.md) | built | built | deferred | — | — | Calls appear as events, with a quiet banner while one rings; Flim never places or answers them | [design](018-calls-as-information.design.md) |
-| 019 | [settings](019-settings.md) | built | implementing | deferred | — | — | One short page: transcription, appearance, reaction notifications, receipts, typing, link previews, blocked people; the rest stays in Signal | [design](019-settings.design.md) |
+| 019 | [settings](019-settings.md) | built | built | deferred | — | — | One short page: transcription, appearance, reaction notifications, receipts, typing, link previews, blocked people; the rest stays in Signal | [design](019-settings.design.md) |
 
 ## Notifications
 
