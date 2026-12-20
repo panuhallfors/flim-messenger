@@ -58,13 +58,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         // The phone decides when this runs; each run asks for the next (decision 020).
         BGTaskScheduler.shared.register(forTaskWithIdentifier: RefreshSchedule.taskIdentifier, using: nil) { [weak self] task in
+            let once = OnceBox()
             let work = Task { @MainActor in
                 await self?.environment?.refresh.run(seconds: 25, linger: 0)
-                task.setTaskCompleted(success: true)
+                if once.take() { task.setTaskCompleted(success: true) }
             }
             task.expirationHandler = {
                 work.cancel()
-                task.setTaskCompleted(success: false)
+                if once.take() { task.setTaskCompleted(success: false) }
             }
         }
         return true

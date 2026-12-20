@@ -17,7 +17,7 @@ final class SystemNoticeBoard: NoticeBoard {
     }
 
     func show(_ notifications: [NotificationContent]) async {
-        await requestPermission()
+        // The phone asks for permission only after the explanation (decision 022), never from here.
         for notice in notifications {
             // The same key replaces the earlier one, so a message never notifies twice.
             try? await center.add(UNNotificationRequest(identifier: notice.key, content: NoticePresentation.content(notice), trigger: nil))

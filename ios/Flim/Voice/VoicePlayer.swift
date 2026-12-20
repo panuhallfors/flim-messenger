@@ -26,6 +26,7 @@ final class PlaybackCenter {
     private var core: (any MediaReading & VoicePlayed)?
     private var observer: Any?
     private var endObserver: NSObjectProtocol?
+    private var proximityObserver: NSObjectProtocol?
     private var onEnd: ((Int64) -> Void)?
 
     func toggle(attachmentID: Int64, core: any MediaReading & VoicePlayed, onEnd: @escaping (Int64) -> Void) {
@@ -62,7 +63,7 @@ final class PlaybackCenter {
             MainActor.assumeIsolated { self?.finished() }
         }
         UIDevice.current.isProximityMonitoringEnabled = true
-        NotificationCenter.default.addObserver(forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { _ in
+        proximityObserver = NotificationCenter.default.addObserver(forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { _ in
             // Held to the ear: the earpiece; otherwise the speaker.
             let near = UIDevice.current.proximityState
             try? AVAudioSession.sharedInstance().overrideOutputAudioPort(near ? .none : .speaker)
@@ -108,6 +109,8 @@ final class PlaybackCenter {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         observer = nil
         endObserver = nil
+        if let proximityObserver { NotificationCenter.default.removeObserver(proximityObserver) }
+        proximityObserver = nil
         player = nil
         if let path, let core {
             Task { _ = try? await background { try core.attachmentClose(path: path) } }

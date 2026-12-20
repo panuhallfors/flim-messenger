@@ -159,6 +159,18 @@ final class FakeVoiceSender: VoiceSending {
         #expect(model.state == .idle && sender.sent.withLock { $0 }.isEmpty)
     }
 
+    @MainActor @Test func aFingerLiftedWhileTheMicrophoneStartsIsATapAndNeverLeavesItStuck() async {
+        let (model, _, _, clock) = make()
+        let pressed = Task { @MainActor in await model.press() }
+        // The press has begun and waits for the microphone when the finger lifts.
+        await Task.yield()
+        await model.release()
+        await pressed.value
+        clock.advance(0.1)
+        #expect(model.state == .handsFree || model.state == .idle)
+        #expect(model.state != .pressing)
+    }
+
     @Test func speedsCycleAndAreRemembered() {
         #expect(PlaybackSpeed.normal.next == .fast)
         #expect(PlaybackSpeed.faster.next == .normal)

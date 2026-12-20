@@ -95,6 +95,13 @@ let customServer: CustomServer = {
         source.failures.withLock { $0[5] = .noAnswer }
         await worker.runPending()
         #expect(source.made.withLock { $0 } == [9, 5])
+        // Changes that come meanwhile do not try again; opening Flim does.
+        await worker.runPending()
+        #expect(source.made.withLock { $0 } == [9, 5])
+        source.failures.withLock { $0[5] = nil }
+        worker.reopened()
+        await worker.runPending()
+        #expect(source.made.withLock { $0 } == [9, 5, 9, 5, 2])
     }
 
     @MainActor @Test func anotherFailureDoesNotStopTheRest() async {

@@ -85,6 +85,9 @@ public final class RecordingModel {
     private var pressedAt: Date?
     private let now: @Sendable () -> Date
     private var startedAt: Date?
+    /// The finger was lifted while the microphone was still being asked about or started.
+    private var pressInFlight = false
+    private var releasedEarly = false
 
     public init(
         chatID: String, recorder: any VoiceRecorder, sender: any VoiceSending, now: @escaping @Sendable () -> Date = { Date() }
@@ -106,7 +109,10 @@ public final class RecordingModel {
 
     /// The button is pressed. Recording starts at once, unless the microphone has to be asked about.
     public func press() async {
-        guard state == .idle || state == .denied else { return }
+        guard state == .idle || state == .denied, !pressInFlight else { return }
+        pressInFlight = true
+        releasedEarly = false
+        defer { pressInFlight = false }
         failure = nil
         switch await recorder.permission() {
         case nil:
@@ -128,6 +134,11 @@ public final class RecordingModel {
             levels = []
             willCancel = false
             state = .pressing
+            // Lifted before it had started: that was a tap.
+            if releasedEarly {
+                releasedEarly = false
+                await release()
+            }
         } catch {
             failure = String(describing: error)
             state = .idle
@@ -143,6 +154,10 @@ public final class RecordingModel {
 
     /// The finger is lifted. A tap goes on hands-free; a hold sends, or cancels if slid left.
     public func release() async {
+        if pressInFlight, state != .pressing {
+            releasedEarly = true
+            return
+        }
         guard state == .pressing || state == .holding, let pressedAt else { return }
         let held = now().timeIntervalSince(pressedAt)
         if held <= Self.tapLimit && !willCancel {

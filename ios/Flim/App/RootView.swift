@@ -29,6 +29,10 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             connection?.cancel()
             connection = nil
+            // Leaving the screen asks the phone for a refresh 15 minutes ahead (decision 020).
+            if phase == .background, app.phase == .linked {
+                Task { await environment.board.scheduleRefresh(notBefore: RefreshSchedule.next(from: Date())) }
+            }
             guard phase == .active, app.phase == .linked || app.phase == .unlinkedElsewhere else { return }
             if app.phase == .linked { connection = Task { await environment.refresh.stayConnected() } }
         }

@@ -3633,6 +3633,22 @@
         }
       }
     },
+    "media.failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message could not be written. Try again."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viestiä ei voitu kirjoittaa. Yritä uudelleen."
+          }
+        }
+      }
+    },
     "media.file" : {
       "localizations" : {
         "en" : {

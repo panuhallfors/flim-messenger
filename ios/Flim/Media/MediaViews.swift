@@ -275,6 +275,7 @@ struct MediaPreview: View {
                 }.pickerStyle(.segmented).frame(width: 180)
             }
             .padding(.horizontal, Metrics.screenMargin).padding(.top, 12)
+            if model.failure != nil { Text("media.failed").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.critical)) }
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(model.items) { item in
@@ -362,7 +363,7 @@ struct MediaViewer: View {
             Color.black.opacity(1 - min(drag / 400, 0.6)).ignoresSafeArea()
             TabView(selection: $index) {
                 ForEach(Array(attachments.enumerated()), id: \.element.id) { offset, attachment in
-                    ViewerPage(attachment: attachment, controlsHidden: $controlsHidden).tag(offset)
+                    ViewerPage(attachment: attachment, current: offset == index, controlsHidden: $controlsHidden).tag(offset)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -380,6 +381,7 @@ struct MediaViewer: View {
 
 private struct ViewerPage: View {
     let attachment: FlimCoreBindings.Attachment
+    let current: Bool
     @Binding var controlsHidden: Bool
     @Environment(\.mediaCore) private var core
     @State private var image: UIImage?
@@ -398,9 +400,12 @@ private struct ViewerPage: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { controlsHidden.toggle() }
-        .task {
+        .task(id: current) {
             guard let core else { return }
+            // Only the page on the screen plays: the ones next to it wait.
+            if !current { player?.pause(); return }
             if attachment.contentType.hasPrefix("video/") {
+                if let player { player.play(); return }
                 if let opened = try? await background({ try core.attachmentOpen(attachmentId: attachment.id) }) {
                     path = opened
                     player = AVPlayer(url: URL(fileURLWithPath: opened))

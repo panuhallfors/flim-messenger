@@ -34,6 +34,8 @@ public final class BriefWorker {
     private let changes: ChangeCenter
     private var running = false
     private var inProgress: Set<Int64> = []
+    /// The service could not be reached or the allowance is used up: nothing more until Flim is opened again.
+    private var stopped = false
 
     public init(source: any BriefSource, store: any MethodStore, device: any OnDeviceTranscriber, changes: ChangeCenter) {
         self.source = source
@@ -52,12 +54,15 @@ public final class BriefWorker {
         }
     }
 
+    /// Flim was opened again: what stopped the run is tried once more.
+    public func reopened() { stopped = false }
+
     /// Whether this message is being worked on now, for the "Making a summary…" line.
     public func isWorking(on id: Int64) -> Bool { inProgress.contains(id) }
 
     /// Does what is waiting. Call it when Flim opens and when a voice message arrives while it is open.
     public func runPending() async {
-        guard !running, store.load().inUse != nil else { return }
+        guard !running, !stopped, store.load().inUse != nil else { return }
         running = true
         defer { running = false }
         let source = source
@@ -66,7 +71,10 @@ public final class BriefWorker {
             if Task.isCancelled { return }
             let failure = await make(id)
             // The service cannot be reached or the allowance is used up: the same ones are listed at the next opening.
-            if failure == .noAnswer || failure == .allowanceUsedUp { return }
+            if failure == .noAnswer || failure == .allowanceUsedUp {
+                stopped = true
+                return
+            }
         }
     }
 

@@ -95,6 +95,7 @@ struct HomeScreen: View {
         // Make the briefs that are missing when Flim opens and when something arrives (decision 023).
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
+            environment.briefs.worker.reopened()
             await environment.briefs.configure()
             await environment.briefs.worker.runPending()
             for await _ in environment.changes.changes() { await environment.briefs.worker.runPending() }

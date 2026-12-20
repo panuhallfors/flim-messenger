@@ -13,9 +13,11 @@ final class BriefEnvironment {
     let transcriber = AppleTranscriber()
     let prompt = FirstVoicePrompt()
     private let core: Core
+    let changes: ChangeCenter
 
     init(core: Core, changes: ChangeCenter) {
         self.core = core
+        self.changes = changes
         worker = BriefWorker(source: core, store: store, device: transcriber, changes: changes)
     }
 
@@ -67,6 +69,8 @@ struct BriefLine: View {
             model = made
             question = briefs.question()
             await made.load()
+            // Look again when the worker has finished something.
+            Task { for await _ in briefs.changes.changes() { await made.load() } }
             // The summary of the user's own voice message may bring the question about visible summaries.
             if case .ready = made.content { await question?.check(messageID: messageID) }
         }

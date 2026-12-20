@@ -85,7 +85,11 @@ struct ConversationScreen: View {
             }.ignoresSafeArea()
         }
         .fullScreenCover(item: $sending) { send in
-            MediaPreview(model: send) { sending = nil; Task { await model.load() } }
+            MediaPreview(model: send) {
+                if send.sent { model.cancelReply() }
+                sending = nil
+                Task { await model.load() }
+            }
         }
         .fullScreenCover(item: $viewing) { set in
             MediaViewer(attachments: set.attachments, index: set.index) { viewing = nil }.environment(\.mediaCore, environment.core)

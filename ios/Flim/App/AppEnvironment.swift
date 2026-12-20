@@ -57,8 +57,9 @@ final class AppEnvironment {
 extension AppEnvironment {
     /// "Turn on notifications": the phone asks, and if allowed gives a push address.
     func turnOnNotifications() async {
-        doorbell.turnOn()
         await board.requestPermission()
         UIApplication.shared.registerForRemoteNotifications()
+        // Only now is the explanation closed, so that nothing else asks while the phone does.
+        doorbell.turnOn()
     }
 }
