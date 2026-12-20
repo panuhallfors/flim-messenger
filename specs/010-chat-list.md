@@ -5,7 +5,7 @@ title: Chat list, search and new chat
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: implementing
   android: deferred
 created: 2026-12-13
 amends: []
@@ -49,7 +49,9 @@ Design: [`010-chat-list.design.md`](010-chat-list.design.md)
 - Waiting: the nickname, the profile name and the username in a name (032 and the profile fetch); starting a chat with a username or phone number (lookup); a voice message's title in the list and search in transcripts (023); pins, mutes, archive and unread marks arriving from Signal (032: the columns are there). 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `ChatListTests` (rows, previews, ordering, filters, search, time labels).
+- Built: the list, search, new chat from contacts, pinned, muted, unread marks and requests.
+- Not built: finding a person by username or phone number, and deleting a chat or message for oneself: the core cannot do either yet. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -61,3 +63,4 @@ Design: [`010-chat-list.design.md`](010-chat-list.design.md)
 - 2026-12-13: accepted
 - 2026-12-16: after the first link, Note to Self starts as the most recent chat, and no message is sent to put it there
 - 2026-12-20: core implementing: chat list, drafts, Note to Self and search
+- 2026-12-20: iOS written (part is built), not yet compiled on the Mac

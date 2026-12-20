@@ -4,7 +4,7 @@ slug: visual-language
 title: Visual language
 kind: product
 status:
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -36,7 +36,8 @@ Design: [`006-visual-language.design.md`](006-visual-language.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `PaletteTests` (colours from the tokens, contrast of text and controls in both appearances).
+- Built: the tokens, glass, cards and the shared components, and `FlimSnapshotTests` with a snapshot for the boards whose screens need only values (S01, S01b, S02 failure, S04, S04b, S05). The other boards need fixtures made on the Mac. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -47,3 +48,4 @@ Design: [`006-visual-language.design.md`](006-visual-language.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-14: no look for iOS versions below 26
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

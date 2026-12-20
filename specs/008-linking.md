@@ -5,7 +5,7 @@ title: Linking to a Signal account
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: built
   android: deferred
   server: built
   site: built
@@ -66,7 +66,8 @@ Check these on real devices or services as soon as the code allows, before build
 - Not in the core: groups and pinned and muted chats arrive from Signal's storage service, which is decision 032 and out of this run. Groups are therefore known from the first message in them (decision 014), and pins and mutes are columns waiting for 032.
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `LinkModelTests` (both paths, the rotating codes, every failure and what it offers, replacing another account's chats, too many devices).
+- Built: the welcome, path, name, code, scan, waiting, syncing and failure screens. Known limit: the core has no sync progress, so the syncing screen counts contacts and groups. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -94,3 +95,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-14: core and server implementing: the first slice, to check the assumptions above
 - 2026-12-16: the wait between Signal's reply and finishing was measured: 60 and 300 seconds work, 600 does not. The design now has the helper hold a reply for 4 minutes (was: up to 10 minutes from the start of the session), and says what the user sees when linking took too long. Edited in place at the project owner's instruction, although core and server were already implementing; the helper and the core were changed to match.
 - 2026-12-20: server and site built; the page, not the app, starts the helper's session
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

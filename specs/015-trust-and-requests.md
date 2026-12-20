@@ -5,7 +5,7 @@ title: Message requests, blocking and safety numbers
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -50,7 +50,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `TrustTests`, `QRPayloadTests` (requests, accepting, blocking, the safety number and its scanning, the block list, sending after a change).
+- Built: the request bar, the blocked bar, the safety number screen with scan, and the list of blocked people in Settings. Known limit: a blocked group is in the list only if the phone knows it. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -64,3 +65,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
 - 2026-12-20: core: message requests as a state, answers from and to other devices, safety numbers
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

@@ -5,7 +5,7 @@ title: Calls as information
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -52,7 +52,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `SettingsTests` (the banner, its dismissal, the group form).
+- Built: the banner over every screen. The call lines in the chat are decision 012's events. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -64,3 +65,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: dropped call lengths
 - 2026-12-13: accepted
 - 2026-12-20: core built
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

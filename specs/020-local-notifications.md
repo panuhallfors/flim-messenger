@@ -5,7 +5,7 @@ title: Background refresh and notifications
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -52,7 +52,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `RefreshTests` (a run, a failed run, the open chat, withdrawing, hidden previews, the badge).
+- Built: staying connected while open, a refresh requested 15 minutes ahead, notifications from what the core says is due, the badge and tapping to open the chat. The 20-second wait for a title is the core's part. Not measured: how often the phone really runs it. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -66,3 +67,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-20: core started: what notifies
 - 2026-12-20: review fixes in the core
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

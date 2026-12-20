@@ -5,7 +5,7 @@ title: Keeping up with Signal
 kind: technical
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
   site: built
 created: 2026-12-13
@@ -55,7 +55,9 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `UpdateTests` (version file read through the core, the quiet note, the note that stays dismissed, sending off when too old).
+- Built: the check at start, a dismissible note, the quiet row in Settings, a banner that cannot be dismissed, and sending off with saved messages readable.
+- Not built: the quiet "Waiting for network" and "Can't reach Signal" lines. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -73,3 +75,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
 - 2026-12-20: core built: the reasons Signal cannot be used, and the daily version check
 - 2026-12-20: site built: the version file
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

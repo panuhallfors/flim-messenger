@@ -5,7 +5,7 @@ title: Transcription setup
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -43,7 +43,8 @@ Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `BriefTests` (the choice, the check before use, an earlier setup staying, the two kinds of refused code).
+- Built: the choice, the custom server, the invitation code, the question after linking, the first voice message block, and keys in the Keychain. Not built: showing the title and summary the check made, since the core's check returns only whether it worked. The sample clip is made on the Mac with `scripts/make-sample-clip.sh`. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -55,3 +56,4 @@ Design: [`024-transcription-setup.design.md`](024-transcription-setup.design.md)
 - 2026-12-13: accepted
 - 2026-12-16: on this device first and recommended; Flim behind an invitation code; no subscriptions or in-app sales
 - 2026-12-20: core built
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

@@ -5,7 +5,7 @@ title: Data on the phone
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -47,7 +47,8 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `AppModelTests` (start, unlink, delete everything, the next expiry).
+- Built: starting, unlinking from Settings, the banner for a device Signal removed, and removing the transcription keys with everything else. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -60,3 +61,4 @@ Design: [`009-local-data.design.md`](009-local-data.design.md)
 - 2026-12-14: core implementing: the first slice, to check the assumptions above
 - 2026-12-20: core built: disappearing messages, and a device that Signal removed
 - 2026-12-20: review fixes in the core; media files are encrypted, each with its own key
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

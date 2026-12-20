@@ -4,7 +4,7 @@ slug: thumb-reach-exit
 title: Thumb-reach exit from a chat
 kind: product
 status:
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -47,7 +47,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `ChatTransitionTests` (frames, the close threshold and flick speed, the strip, the edge swipe).
+- Built: the popup from the row or the strip, closing with the strip and the edge swipe. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -58,3 +59,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: proposed
 - 2026-12-13: no swiping back from the middle of a chat; gestures together added to Prove early
 - 2026-12-13: accepted
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

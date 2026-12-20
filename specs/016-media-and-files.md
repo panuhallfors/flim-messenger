@@ -5,7 +5,7 @@ title: Media, files and other attachments
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: implementing
   android: deferred
 created: 2026-12-13
 amends: []
@@ -45,7 +45,9 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `MediaTests` (the layout of one and several, sizes and lengths, quality, preparing, view once, the shared media by month).
+- Built: the tray with gallery, camera and files, the preview before sending, the grid, files, the viewer with swipe and the controls, and view once.
+- Not built: contact, location and poll (the core cannot send them), forwarding, drawing, a voice caption, Flim's own camera with tap and hold, the screen of everything shared (S33, its model is done) and the viewer's Save, Share and Forward. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -57,3 +59,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - 2026-12-13: accepted
 - 2026-12-20: core started: attachments, media cleaning, view-once, shared media
 - 2026-12-20: review fixes in the core
+- 2026-12-20: iOS written (part is built), not yet compiled on the Mac

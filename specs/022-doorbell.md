@@ -5,7 +5,7 @@ title: Doorbell notifications and push relay
 kind: product
 status:
   core: built
-  ios: implementing
+  ios: built
   android: deferred
   server: built
 created: 2026-12-13
@@ -62,6 +62,8 @@ Check these on real devices or services as soon as the code allows, before build
 ### ios
 
 - 2026-12-19, iPhone, development build, push sent by `send-push.swift` with the app force-quit: the push starts the extension, and it stays connected for 20 to 23 seconds after the queue is empty (4 runs), without being stopped by iOS. A message from a friend's account was fetched and counted as new (2 runs). Messages sent from Desktop to Note to Self count as 0 new, by design (sent from another device).
+- Tests (2026-12-20, pass): `DoorbellTests` (which push service the build uses, the push address as the relay wants it, telling the user once).
+- Built (run B): registering the push address at each start, the extension showing what the core says is due, the explanation (S04b) and asking for permission only after it. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 - Not yet: a second message arriving during the 20 seconds and getting a title, with the Release Testing build (production push service), and a large group.
 
 ### android
@@ -83,3 +85,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-14: ios implementing: the first slice, to check the assumptions above
 - 2026-12-20: core and server built
 - 2026-12-20: review fixes in the core
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

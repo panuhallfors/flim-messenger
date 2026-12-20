@@ -5,7 +5,7 @@ title: Conversations
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -45,7 +45,8 @@ Design: [`012-conversations.design.md`](012-conversations.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `ConversationTests` (timeline, replies, reactions, edits, deletes, links, receipts, typing, timers, drafts).
+- Built: the conversation view, the composer, the message menu and swipe to reply. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -57,3 +58,4 @@ Design: [`012-conversations.design.md`](012-conversations.design.md)
 - 2026-12-13: accepted
 - 2026-12-20: core implementing: conversations, link previews and the timeline
 - 2026-12-20: review fixes in the core
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

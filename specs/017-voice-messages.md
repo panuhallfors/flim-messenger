@@ -5,7 +5,7 @@ title: Recording and playing voice messages
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -44,7 +44,8 @@ Design: [`017-voice-messages.design.md`](017-voice-messages.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `VoiceTests` (tap, hold, slide to cancel, interruptions, the kept draft, speeds, the next voice message, the waveform).
+- Built: recording, the player, the speed button, playing on with the screen locked and the earpiece next to the ear. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -56,3 +57,4 @@ Design: [`017-voice-messages.design.md`](017-voice-messages.design.md)
 - 2026-12-13: added playback speed
 - 2026-12-13: accepted
 - 2026-12-20: core built
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

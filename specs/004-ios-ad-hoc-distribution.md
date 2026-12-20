@@ -4,7 +4,7 @@ slug: ios-ad-hoc-distribution
 title: iOS ad hoc distribution
 kind: technical
 status:
-  ios: accepted
+  ios: built
   site: built
 created: 2026-12-13
 amends: []
@@ -46,7 +46,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `UpdateTests` (the profile's end date and the 30-day note).
+- Built: the expiry note from the build's own signing, and `ios/scripts/release.sh adhoc` (build, sign, export). Not built: uploading to the private address and the install page, which are by hand until step 4. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### site
 
@@ -60,3 +61,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-14: the design now says that Flim needs iOS 26 or later
 - 2026-12-20: site built: the testers' page
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

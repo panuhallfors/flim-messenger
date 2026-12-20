@@ -4,7 +4,7 @@ slug: app-identity
 title: App identity, icon and languages
 kind: product
 status:
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -35,7 +35,8 @@ Design: [`005-app-identity.design.md`](005-app-identity.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `StringCatalogTests` (every text has English and Finnish with the same placeholders, every text used in the code exists, and what the extension shows is in both catalogs).
+- Built: the string catalogs, `InfoPlist.xcstrings` for the system's permission texts. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -45,3 +46,4 @@ Design: [`005-app-identity.design.md`](005-app-identity.design.md)
 
 - 2026-12-13: proposed
 - 2026-12-13: accepted
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

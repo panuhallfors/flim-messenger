@@ -5,7 +5,7 @@ title: Voice message title, summary and transcript
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -63,7 +63,8 @@ Check these on real devices or services as soon as the code allows, before build
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `BriefTests` (the worker and its stops, the line's states, failures, the question).
+- Built: the line under a voice message, the transcript on a tap, the question, "Make a summary" and "Share summary". Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -77,3 +78,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-20: core built
 - 2026-12-20: review fixes in the core
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

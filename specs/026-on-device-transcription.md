@@ -5,7 +5,7 @@ title: Transcription on the phone
 kind: technical
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -45,7 +45,8 @@ Design: [`026-on-device-transcription.design.md`](026-on-device-transcription.de
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `BriefTests` (the two steps, no partial result, not ready, empty, an unreadable answer).
+- Built: the phone's speech recogniser and language model (`AppleTranscriber`), written against the system's documentation and not run. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -56,3 +57,4 @@ Design: [`026-on-device-transcription.design.md`](026-on-device-transcription.de
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-20: core built
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

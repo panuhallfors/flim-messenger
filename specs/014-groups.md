@@ -5,7 +5,7 @@ title: Groups
 kind: product
 status:
   core: implementing
-  ios: accepted
+  ios: implementing
   android: deferred
 created: 2026-12-13
 amends: []
@@ -43,7 +43,9 @@ Design: [`014-groups.design.md`](014-groups.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `GroupInfoTests` (the members, the roles, the group's timer).
+- Built: reading a group, its members and its timer.
+- Not built: creating, renaming, adding, removing, leaving and joining, and join requests: the core can only read groups. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -54,3 +56,4 @@ Design: [`014-groups.design.md`](014-groups.design.md)
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-20: core implementing: group state, change lines and the rules; changing groups waits for live tests
+- 2026-12-20: iOS written (part is built), not yet compiled on the Mac

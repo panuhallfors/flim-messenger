@@ -4,7 +4,7 @@ slug: app-store-readiness
 title: Ready for TestFlight and the App Store
 kind: technical
 status:
-  ios: accepted
+  ios: built
   site: built
 created: 2026-12-13
 amends: []
@@ -52,7 +52,7 @@ Check these on real devices or services as soon as the code allows, before build
 ### ios
 
 - Prove early, 2026-12-19, iPhone: a Release Testing (Ad Hoc) build, exported with a different signature but the same identifier, was installed over the development build. It kept the database, keys and link to Signal: it was still linked and showed its messages, and the push worked with it. Nothing was uploaded to Apple.
-- Tests: none yet
+- Built (2026-12-20): `ios/scripts/release.sh appstore` builds, signs and checks the App Store version for a tagged, clean tree, then stops; it reports the lock from `licensing/check.sh` and never uploads. Nothing was uploaded to Apple. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### site
 
@@ -66,3 +66,4 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-13: accepted
 - 2026-12-16: the request to Signal names all Signal repositories in Flim, not only libsignal (`SparsePostQuantumRatchet`, `partial-default`). Code under MPL-2.0 (UniFFI, `hpke-rs`) needs no permission: only its source and notices (project owner's reading, 2026-12-16).
 - 2026-12-20: site built: `licensing/` and its lock
+- 2026-12-20: iOS written (built), not yet compiled on the Mac

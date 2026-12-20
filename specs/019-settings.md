@@ -5,7 +5,7 @@ title: Settings
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: implementing
   android: deferred
 created: 2026-12-13
 amends: []
@@ -43,7 +43,9 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `SettingsTests` (switches that follow the account until changed, appearance, the log file).
+- Built: the page with transcription, appearance, reactions, receipts, typing, link previews, blocked, about, the log file with its explanation, and unlink.
+- Not built: the profile row: the core does not give the user's own picture, name or username. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -57,3 +59,4 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 - 2026-12-13: the intent mentions the list of blocked people
 - 2026-12-13: accepted
 - 2026-12-20: core built
+- 2026-12-20: iOS written (part is built), not yet compiled on the Mac

@@ -5,7 +5,7 @@ title: Messages Flim cannot show
 kind: product
 status:
   core: built
-  ios: accepted
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -40,7 +40,8 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 
 ### ios
 
-- Tests: none yet
+- Tests (2026-12-20, pass): `EventDescriptionTests` and `ConversationTests` (the placeholder and the quiet lines).
+- Not built: the special wording for a message that could not be read. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -51,3 +52,4 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 - 2026-12-13: proposed
 - 2026-12-13: accepted
 - 2026-12-20: core built: placeholders, kept originals and reading them again
+- 2026-12-20: iOS written (built), not yet compiled on the Mac
