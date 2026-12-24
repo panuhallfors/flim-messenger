@@ -112,14 +112,28 @@ fn save(
     aci.set_registration_id(account.registration_id)?;
     pni.set_registration_id(account.pni_registration_id)?;
     if let Some(entropy_pool) = &new.account_entropy_pool {
-        db.set("account_entropy_pool", entropy_pool.to_string().as_bytes())?;
+        db.set(
+            crate::storage::ENTROPY_POOL,
+            entropy_pool.to_string().as_bytes(),
+        )?;
     }
     account.save(db)?;
     account::clear_unlinked(db)?;
+    crate::storage::start(db, messages::now())?;
     // After the first link the user's own chat is the latest one (decision 010).
     crate::chats::start_note_to_self(db, &ServiceId::from(account.aci()), messages::now())?;
     transaction.commit()?;
     Ok(account)
+}
+
+/// The account that the main device's reply is for. Signal's phone apps give it
+/// as 16 bytes; the reply also has a field for it as text.
+pub(crate) fn reply_account(message: &ProvisionMessage) -> Option<Uuid> {
+    message
+        .aci_binary
+        .as_deref()
+        .and_then(|aci| Uuid::from_slice(aci).ok())
+        .or_else(|| Uuid::parse_str(message.aci.as_deref()?).ok())
 }
 
 /// Registers this device with Signal once the main device has answered, and
@@ -131,11 +145,8 @@ async fn register(
     device_name: &str,
     confirm: impl FnOnce() -> bool,
 ) -> Result<Account> {
-    let account = message
-        .aci
-        .as_deref()
-        .and_then(|aci| Uuid::parse_str(aci).ok())
-        .ok_or(Error::Invalid("linking reply"))?;
+    let account = reply_account(&message).ok_or(Error::Invalid("linking reply"))?;
+    tracing::info!("linking reply received");
     prepare(db, account, confirm)?;
     let password = password();
     let (mut aci, mut pni) = stores(db);
@@ -149,6 +160,7 @@ async fn register(
         message,
     )
     .await?;
+    tracing::info!("registered as a linked device");
     save(db, password, device_name, new)
 }
 
@@ -158,6 +170,7 @@ pub async fn link_direct(
     db: Arc<Db>,
     device_name: &str,
     on_url: impl FnOnce(String),
+    on_answer: impl FnOnce(),
     confirm: impl FnOnce() -> bool,
 ) -> Result<Account> {
     refuse_if_linked(&db)?;
@@ -178,6 +191,7 @@ pub async fn link_direct(
     let Some(ProvisioningStep::Message(message)) = steps.next().await.transpose()? else {
         return Err(ProvisioningError::MissingMessage.into());
     };
+    on_answer();
     register(&db, message, device_name, confirm).await
 }
 

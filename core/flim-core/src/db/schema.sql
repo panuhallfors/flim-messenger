@@ -81,11 +81,14 @@ CREATE TABLE chats (
   first_activity INTEGER,
   -- A message request is a chat that has not been accepted (decision 015).
   accepted INTEGER NOT NULL DEFAULT 0,
-  -- What the user's Signal account says about the chat (decision 032).
+  -- What the user's Signal account says about the chat (decision 008).
   pinned INTEGER,
   muted_until INTEGER NOT NULL DEFAULT 0,
   archived INTEGER NOT NULL DEFAULT 0,
-  marked_unread INTEGER NOT NULL DEFAULT 0
+  marked_unread INTEGER NOT NULL DEFAULT 0,
+  -- 1 for a group the account has, shown also without messages (decision 008);
+  -- 0 when the user removed it here; NULL when not known.
+  listed INTEGER
 ) WITHOUT ROWID;
 
 -- A message is told apart by chat, sender and the time it was sent (the
@@ -145,12 +148,28 @@ CREATE TABLE group_state (
   state TEXT
 ) WITHOUT ROWID;
 
--- The user's contacts from the main device (decision 010).
+-- The user's contacts from the account's storage (decisions 008 and 010).
+-- Everyone it names has a name here; New chat shows those that are `listed`.
 CREATE TABLE contacts (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  number TEXT,
+  listed INTEGER NOT NULL DEFAULT 1
+) WITHOUT ROWID;
+
+-- People looked up by username or phone number (decision 010), whom the
+-- account's storage may not name yet.
+CREATE TABLE found_people (
   id TEXT PRIMARY KEY,
   name TEXT,
   number TEXT
 ) WITHOUT ROWID;
+
+-- Which account a phone number's identifier turned out to be (decision 010).
+CREATE TABLE number_ids (number_id TEXT PRIMARY KEY, account TEXT NOT NULL) WITHOUT ROWID;
+
+-- The records of the account's storage, as read (decision 008).
+CREATE TABLE storage_records (id BLOB PRIMARY KEY, record BLOB NOT NULL) WITHOUT ROWID;
 
 -- Calls that ring now (decision 018).
 CREATE TABLE ringing (

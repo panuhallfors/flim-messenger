@@ -16,4 +16,6 @@ cargo deny check licenses
 cargo run -p flim-cli -- --help
 ```
 
+From here, `./cli` is short for `cargo run -p flim-cli --` (the script [cli](cli)).
+
 `FLIM_LOG=info` turns on the libraries' logs in the CLI. They contain full account identifiers, so use it with test accounts only and do not share them.

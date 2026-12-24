@@ -24,6 +24,7 @@ use crate::{
     db::{Db, DbKey},
     deletion,
     doorbell::{self, PushService},
+    find,
     group_edit::{self, AddedMembers, CreatedGroup, JoinInfo, Joined, NewGroup},
     group_state::{self, GroupState, Permissions, Who},
     link,
@@ -37,6 +38,7 @@ use crate::{
     send,
     settings::{self, InForce, Settings},
     shared::{self, ContactCard, PollView},
+    storage::{self, SyncState},
     timeline::{self, Timeline},
     typing,
     updates::{self, UpdateStatus},
@@ -58,6 +60,10 @@ const DATABASE: &str = "flim.sqlite";
 pub trait LinkObserver: Send + Sync {
     /// The text to show as a QR code.
     fn code(&self, url: String);
+
+    /// The main device answered the code that this connection showed, and
+    /// linking goes on. Not called through the helper.
+    fn answered(&self);
 
     /// Asked when the account that answered is not the one the chats on the
     /// phone belong to: whether to erase them and link to the new one
@@ -252,12 +258,28 @@ impl Core {
     }
 }
 
+/// Logs why an attempt to link ended without a link. A code that nobody
+/// scanned ends this way too.
+fn noting_failure<T>(result: Result<T>) -> Result<T> {
+    if let Err(error) = &result {
+        tracing::warn!(kind = %receive::error_kind(error), "linking failed");
+    }
+    result
+}
+
 /// What follows a link: the registration is kept up, and the main device is
 /// asked for the contacts and the block list, which arrive with the next fetch.
-async fn after_linking(db: Arc<Db>) -> Result<()> {
+/// The account is saved by now, so a failure here does not undo the link; the
+/// next fetch keeps the registration up again.
+async fn after_linking(db: Arc<Db>) {
+    if let Err(error) = keep_up(db).await {
+        tracing::warn!(kind = %receive::error_kind(&error), "upkeep after linking failed");
+    }
+}
+
+async fn keep_up(db: Arc<Db>) -> Result<()> {
     let mut client = Client::open(db)?;
     client.refresh_registration().await?;
-    let _ = contacts::request(&mut client).await;
     let _ = blocking::request_list(&mut client).await;
     let _ = contacts::request_configuration(&mut client).await;
     Ok(())
@@ -308,16 +330,18 @@ impl Core {
     /// Links with Signal on another phone.
     pub fn link(&self, device_name: String, observer: Box<dyn LinkObserver>) -> Result<()> {
         let db = self.open()?;
-        block_on(async {
+        noting_failure(block_on(async {
             link::link_direct(
                 db.clone(),
                 &device_name,
                 |url| observer.code(url),
+                || observer.answered(),
                 || observer.replace_account(),
             )
             .await?;
-            after_linking(db).await
-        })
+            after_linking(db).await;
+            Ok(())
+        }))
     }
 
     /// Links with Signal on this phone: a link helper holds the connection
@@ -333,7 +357,7 @@ impl Core {
         observer: Box<dyn LinkObserver>,
     ) -> Result<()> {
         let db = self.open()?;
-        block_on(async {
+        noting_failure(block_on(async {
             let key = link::LinkingKey::generate();
             let pairing = link::PairingCode::parse(&pairing_code)?;
             let reply = link::helper_reply(&helper, &pairing, &key).await?;
@@ -341,8 +365,9 @@ impl Core {
                 observer.replace_account()
             })
             .await?;
-            after_linking(db).await
-        })
+            after_linking(db).await;
+            Ok(())
+        }))
     }
 
     /// Fetches from Signal. `notification_mode` does only what the iOS
@@ -631,11 +656,33 @@ impl Core {
         contacts::title(&*self.open()?, &ChatId::parse(&chat_id)?)
     }
 
-    /// Asks the main device for the contacts; they arrive with a later fetch.
-    pub fn request_contacts(&self) -> Result<()> {
+    /// Where the first sync after linking is (decision 010).
+    pub fn sync_state(&self) -> Result<SyncState> {
+        storage::state(&*self.open()?, messages::now())
+    }
+
+    /// The chat with whoever has this username, or `None` if nobody has it
+    /// (decision 010).
+    pub fn find_by_username(&self, username: String) -> Result<Option<String>> {
         let db = self.open()?;
-        let result = block_on(async { contacts::request(&mut self.client(db.clone())?).await });
+        let result =
+            block_on(async { find::by_username(&mut self.client(db.clone())?, &username).await });
         self.noticing(&db, result)
+    }
+
+    /// The chat with whoever has this phone number, or `None` if nobody lets
+    /// it be found (decision 010).
+    pub fn find_by_phone_number(&self, number: String) -> Result<Option<String>> {
+        let db = self.open()?;
+        let result =
+            block_on(async { find::by_phone_number(&mut self.client(db.clone())?, &number).await });
+        self.noticing(&db, result)
+    }
+
+    /// The chat that this one is now. A chat begun by phone number becomes the
+    /// account's when the person answers (decision 010).
+    pub fn current_chat(&self, chat_id: String) -> Result<String> {
+        Ok(find::current_chat(&*self.open()?, &ChatId::parse(&chat_id)?)?.to_text())
     }
 
     /// What is known of a group: its name, members and rules.

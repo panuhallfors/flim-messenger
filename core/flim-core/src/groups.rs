@@ -3,10 +3,13 @@
 
 //! Signal groups. Only what sending and blocking need, so far (decision 014).
 
-use libsignal_service::groups_v2::{Group, GroupsManager, InMemoryCredentialsCache, decrypt_group};
+use libsignal_service::{
+    groups_v2::{Group, GroupsManager, InMemoryCredentialsCache, decrypt_group},
+    push_service::ServiceError,
+};
 use zkgroup::groups::{GroupMasterKey, GroupSecretParams};
 
-use crate::{Result, client::Client, db::Db, messages::ChatId};
+use crate::{Error, Result, client::Client, db::Db, messages::ChatId};
 
 pub type MasterKey = [u8; 32];
 
@@ -35,7 +38,13 @@ pub(crate) async fn manager(
 
 /// Fetches a group's current state from Signal.
 pub async fn fetch(client: &mut Client, master_key: &MasterKey) -> Result<Group> {
-    let mut manager = manager(client).await?;
+    fetch_with(&mut manager(client).await?, master_key).await
+}
+
+async fn fetch_with(
+    manager: &mut GroupsManager<InMemoryCredentialsCache>,
+    master_key: &MasterKey,
+) -> Result<Group> {
     let encrypted = manager
         .fetch_encrypted_group(&mut rand::rng(), master_key)
         .await?;
@@ -60,18 +69,51 @@ pub fn chat_of_group_id(db: &Db, group_id_bytes: &[u8]) -> Result<Option<ChatId>
     Ok(None)
 }
 
+/// Not 0, which is for what the user removed: the next read of the storage
+/// lists the group again if the user is back in it, or the refusal was only
+/// this device being unlinked.
+pub(crate) fn unlist(db: &Db, chat: &ChatId) -> Result<()> {
+    db.run(|c| {
+        c.execute(
+            "UPDATE chats SET listed = NULL WHERE id = ?1",
+            [chat.to_text()],
+        )
+    })?;
+    Ok(())
+}
+
 /// Fetches the groups whose state is older than a message has said, and
 /// keeps the new state with a line for each change. A group that cannot be
 /// fetched now is tried at the next call.
 pub async fn refresh_stale(client: &mut Client) -> Result<usize> {
     let mut refreshed = 0;
-    for chat in crate::group_state::stale(&client.db)? {
+    let own = client.own_service_id().service_id_string();
+    let stale = crate::group_state::stale(&client.db)?;
+    if stale.is_empty() {
+        return Ok(0);
+    }
+    let mut manager = manager(client).await?;
+    for chat in stale {
         let ChatId::Group(key) = chat else { continue };
-        match fetch(client, &key).await {
+        match fetch_with(&mut manager, &key).await {
             Ok(group) => {
                 let state = crate::group_state::GroupState::from_group(&group);
                 crate::group_state::update(&client.db, &chat, &state, crate::messages::now())?;
+                if !state.members.iter().any(|member| member.id == own) {
+                    unlist(&client.db, &chat)?;
+                }
+                crate::storage::progress(&client.db)?;
                 refreshed += 1;
+            }
+            // Not a member any more: there is nothing to fetch again.
+            Err(Error::Service(error)) if matches!(*error, ServiceError::Unauthorized) => {
+                unlist(&client.db, &chat)?;
+                client.db.run(|c| {
+                    c.execute(
+                        "DELETE FROM group_state WHERE chat_id = ?1 AND state IS NULL",
+                        [chat.to_text()],
+                    )
+                })?;
             }
             Err(error) => {
                 tracing::warn!(kind = ?std::mem::discriminant(&error), "group not refreshed");

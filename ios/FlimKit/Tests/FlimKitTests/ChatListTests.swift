@@ -169,6 +169,11 @@ final class FakeChatSource: ChatListSource {
     func hasRequests() throws -> Bool { requests.withLock { $0 } }
     func search(text: String, limit: UInt32) throws -> SearchResults { found.withLock { $0 } }
     func contacts() throws -> [Contact] { [] }
+    let syncing = Mutex(SyncState.done)
+    let groups = Mutex<[String: GroupState]>([:])
+    func syncState() throws -> SyncState { syncing.withLock { $0 } }
+    func group(chatId: String) throws -> GroupState? { groups.withLock { $0[chatId] } }
+    func ownId() throws -> String? { "me" }
     func messagesRead(chatId: String, upTo: UInt64) throws { read.withLock { $0.append(chatId) } }
     func deleteChatForMe(chatId: String) throws {
         deletedForMe.withLock { $0.append(chatId) }
@@ -192,6 +197,38 @@ final class FakeChatSource: ChatListSource {
         source.requests.withLock { $0 = true }
         await model.reload()
         #expect(model.visibleFilters == [.unread, .groups, .requests])
+    }
+
+    @MainActor @Test func rightAfterLinkingTheListSaysItIsSyncing() async {
+        let source = FakeChatSource()
+        source.summaries.withLock { $0 = [summary("c:me", noteToSelf: true)] }
+        source.syncing.withLock { $0 = .pending }
+        let model = ChatListModel(source: source, labeler: labeler)
+        await model.reload()
+        #expect(model.isJustLinked)
+        source.summaries.withLock { $0.append(summary("c:a")) }
+        source.syncing.withLock { $0 = .slow }
+        await model.reload()
+        #expect(!model.isJustLinked)
+        #expect(model.sync == .slow)
+        source.syncing.withLock { $0 = .done }
+        await model.followSync(every: .zero)
+        #expect(model.sync == .done)
+    }
+
+    @MainActor @Test func aGroupNothingWasSaidInShowsWhoIsInIt() async {
+        let source = FakeChatSource()
+        source.summaries.withLock { $0 = [summary("g:b", name: "Crew", activity: 0)] }
+        source.titles.withLock { $0 = ["c:a": "Anni Virtanen", "c:b": "Juho"] }
+        let state = GroupState(
+            revision: 1, title: "Crew", description: "", timer: 0,
+            members: ["me", "a", "b", "c", "d"].map { Member(id: $0, admin: false) }, invited: [], requesting: [],
+            whoCanEditDetails: .members, whoCanAddMembers: .members, linkAccess: .nobody, announcementsOnly: false)
+        source.groups.withLock { $0 = ["g:b": state] }
+        let model = ChatListModel(source: source, labeler: labeler)
+        await model.reload()
+        #expect(model.rows.first?.preview == .members([.text("Anni Virtanen"), .text("Juho")], you: true, more: 2))
+        #expect(model.rows.first?.time == nil)
     }
 
     @MainActor @Test func aFilterIsClearedByTappingItAgain() async {

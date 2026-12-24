@@ -16,6 +16,9 @@ public protocol ChatListSource: Sendable {
     func messagesRead(chatId: String, upTo: UInt64) throws
     func deleteRequest(chatId: String) throws
     func deleteChatForMe(chatId: String) throws
+    func syncState() throws -> SyncState
+    func group(chatId: String) throws -> GroupState?
+    func ownId() throws -> String?
 }
 
 extension Core: ChatListSource {}
@@ -42,6 +45,8 @@ public final class ChatListModel {
     public private(set) var filter: Filter?
     public private(set) var loaded = false
     public private(set) var failure: String?
+    /// Where the first sync after linking is.
+    public private(set) var sync = SyncState.done
 
     private let source: any ChatListSource
     private let labeler: TimeLabeler
@@ -65,13 +70,28 @@ public final class ChatListModel {
     /// With nothing to show: "New messages will appear here", and older ones are in Signal.
     public var isEmpty: Bool { loaded && rows.isEmpty }
 
+    /// Still syncing, with nothing in the list but Note to Self.
+    public var isJustLinked: Bool {
+        loaded && sync != .done && filter == nil && rows.allSatisfy { $0.name == .noteToSelf }
+    }
+
+    /// Reads the list again until the first sync is done, so that it is seen to
+    /// end, and to take long.
+    public func followSync(every interval: Duration = .seconds(2)) async {
+        while !Task.isCancelled {
+            await reload()
+            if failure == nil, sync == .done { return }
+            try? await Task.sleep(for: interval)
+        }
+    }
+
     public func reload() async {
         let source = source
         let labeler = labeler
         let filter = filter
         let initialNames = names
         do {
-            let result = try await background { () -> (rows: [ChatRow], requests: Bool, names: [String: DisplayName]) in
+            let result = try await background { () -> (rows: [ChatRow], requests: Bool, names: [String: DisplayName], sync: SyncState) in
                 var known = initialNames
                 let summaries = try source.chats(filter: filter?.core ?? .all)
                 var rows: [ChatRow] = []
@@ -90,13 +110,32 @@ public final class ChatListModel {
                     if let latest = summary.latest, AttachmentSummary.of(latest) == .voiceMessage, !summary.request {
                         voiceTitle = try? source.briefView(messageId: latest.id).title
                     }
-                    rows.append(ChatRow.make(summary, senderName: sender, voiceTitle: voiceTitle, labeler: labeler))
+                    var row = ChatRow.make(summary, senderName: sender, voiceTitle: voiceTitle, labeler: labeler)
+                    // A group nothing has been said in yet shows who is in it.
+                    if row.preview == .empty, row.kind == .group, let group = try source.group(chatId: summary.chatId) {
+                        let own = try source.ownId()
+                        let others = group.members.filter { $0.id != own }
+                        // Three names, or two and how many more.
+                        let shown = others.count > 3 ? 2 : others.count
+                        let names = others.prefix(shown).map { member -> DisplayName in
+                            let id = ChatKind.chatID(forPerson: member.id)
+                            if let name = known[id] { return name }
+                            guard let title = try? source.title(chatId: id) else { return .unknown }
+                            let name = DisplayName(title)
+                            // An unknown name may still arrive with the sync.
+                            if name != .unknown { known[id] = name }
+                            return name
+                        }
+                        row.preview = .members(names, you: others.count < group.members.count, more: others.count - shown)
+                    }
+                    rows.append(row)
                 }
-                return (rows, try source.hasRequests(), known)
+                return (rows, try source.hasRequests(), known, try source.syncState())
             }
             rows = result.rows
             hasRequests = result.requests
             names = result.names
+            sync = result.sync
             failure = nil
             // The filter is gone when its last chat is: show the whole list.
             if filter == .requests, !hasRequests {

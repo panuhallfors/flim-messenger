@@ -131,10 +131,10 @@ Where a board and a decision disagree, the decision wins. Each screen's behaviou
 
 | Boards | Decision |
 |---|---|
-| S01–S04 welcome, linking, naming, syncing | 008 |
+| S01–S03 welcome, linking, naming | 008 |
 | S04b about notifications | 022 |
 | S05 transcription ask, S29 first voice message, S61 methods | 024 |
-| S10–S12 chats, search, new chat | 010 |
+| S10–S12 chats (S10b–S10d, S12b: while syncing), search, new chat | 010 |
 | S13, S14, S41 groups | 014 |
 | S16, S40, S42 requests, contact info, safety number | 015 |
 | S20, S23, S27, S43 chat, actions, links, disappearing messages | 012 |
@@ -159,7 +159,6 @@ Where a board and a decision disagree, the decision wins. Each screen's behaviou
 **Boards that differ from the decisions.** The decisions win until these are redrawn:
 
 - S02: no "I scanned it" button (008)
-- S04: no message history row (008)
 - S23: "Delete" instead of "Delete for me" (012)
 - S24: no GIF (016)
 - S40, S41: no Mute (015, 014)
@@ -184,3 +183,4 @@ _(none)_
 - 2026-12-13: updated the lists of missing and outdated boards
 - 2026-12-14: removed the glass fallback for iOS versions below 26, which Flim does not support (decision 004)
 - 2026-12-16: S61, S62–S65 and S66 differ from decisions 024 and 027 until redrawn
+- 2026-12-24: S04 removed; added the syncing boards S10b–S10d and S12b (010)

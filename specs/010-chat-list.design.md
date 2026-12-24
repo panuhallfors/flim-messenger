@@ -10,7 +10,7 @@ Companion to [`010-chat-list.md`](010-chat-list.md). **Replay-canonical** with t
 
 ## Context
 
-Boards: S10, S11, S12. Opening and closing a chat is decision 011.
+Boards: S10, S10b, S10c, S10d, S11, S12, S12b. Opening and closing a chat is decision 011.
 
 ## Product design
 
@@ -56,11 +56,27 @@ Search field and the new chat button. They stay in place while the list scrolls.
 
 - A sheet with search, "New group" (decision 014), "Find by username", "Find by phone number", and contacts from A to Z.
 - Contacts come from Signal's sync. Flim does not ask for access to the phone's address book.
-- Looking up a username or phone number uses Signal's own private lookup. If nobody is found, Flim says so and offers nothing more.
+- Looking up a username or phone number uses Signal's own private lookup. If nobody is found, Flim says so and offers nothing more. Each opens a sheet with one field and "Find". A username is written whole, with its number; a phone number with its country code.
+- A stranger found by phone number is known only by the number's identifier until they answer. Their answer proves which account it is, and the two are one chat.
 
 ### Nothing here yet
 
 When the list has no chats to show, it says new messages will appear here, and that older ones are in Signal. After the first link, Note to Self is already in the list.
+
+### While syncing (S10b, S10c, S10d, S12b)
+
+After linking, the list is usable at once, and search and new chat work. Nothing has to be waited for or dismissed. The core reports whether the first sync of contacts, groups, pins and mutes is still pending, and whether it is taking long.
+
+- **Indicator:** a small spinning ring and "Syncing with Signal…", as the last item of the scrolling list, under the last chat. It is not pinned, and uses neither the accent nor the rainbow.
+- **Just linked (S10b):** only Note to Self is listed, so the space below holds "Getting your chats", a line saying that groups and contacts are on their way and that earlier messages stay in Signal, and the indicator.
+- **With chats (S10c):** the indicator alone.
+- **Taking long (S10d):** after about 30 seconds without progress. The text says to check the internet connection and, if that is fine, to open Signal on the main phone; the indicator reads "Still syncing". It is not shown as an error. With chats in the list, the layout stays that of S10c and the line under the list reads "Still syncing - check your connection".
+- **New chat (S12b):** "Getting your contacts…", and that a chat can already be started by username or phone number. With no contacts yet, the Contacts card is left out.
+- **Unknown sender:** the phone number and a neutral avatar, both replaced in place when the name arrives.
+- **Filters** appear once there are chats to filter.
+- **Finish:** the indicator and the placeholder fade out in about 0.2 s. No success screen, banner or sound.
+- **Reduce Motion:** the ring stays still and fades are instant.
+- **VoiceOver:** "Syncing chats with Signal", "Still syncing. Check your internet connection." or "Getting your contacts". Announced once when shown or changed, not while spinning. The finish is not announced.
 
 ## Open issues
 
@@ -72,3 +88,5 @@ _(none)_
 - 2026-12-13: said when archived chats return
 - 2026-12-13: pinning, muting, archiving and marking as unread are done in Signal; added the order of names
 - 2026-12-16: on the first link, Note to Self is given the time linking finished and then follows the normal order; its title is Note to Self; the empty-list line remains for when no chat is shown
+- 2026-12-24: the slow and New chat texts no longer blame the phone, since sync comes from Signal's servers; said how finding by username or number works. Edited in place at the project owner's instruction
+- 2026-12-24: added how sync shows after linking, replacing the syncing screen of 008. Edited in place at the project owner's instruction, although implementation had started

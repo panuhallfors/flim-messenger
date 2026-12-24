@@ -25,7 +25,6 @@ use crate::{
     account::Account,
     automatic, blocking,
     client::Client,
-    contacts,
     conversation::{self, Incoming as Arrived},
     db::Db,
     doorbell,
@@ -127,8 +126,14 @@ async fn take(
 /// memory only for the messages: contacts and groups that messages say have
 /// changed, the doorbell, what is due to be sent, and reads to tell.
 pub(crate) async fn upkeep(client: &mut Client) {
-    let _ = contacts::import_waiting(client).await;
+    let stored = crate::storage::sync(client).await;
+    if let Err(error) = &stored {
+        tracing::warn!(kind = %error_kind(error), "account storage not read");
+    }
     let _ = groups::refresh_stale(client).await;
+    if stored.is_ok() {
+        let _ = crate::storage::finish(&client.db);
+    }
     let _ = doorbell::sync(client).await;
     let _ = automatic::send_due(client, messages::now()).await;
     let _ = send::send_reads(client).await;
@@ -178,7 +183,7 @@ pub(crate) async fn process(client: &mut Client, envelope: Envelope) -> Result<O
 }
 
 /// The name of an error's variant, without any data it carries.
-fn error_kind(error: &impl std::fmt::Debug) -> String {
+pub(crate) fn error_kind(error: &impl std::fmt::Debug) -> String {
     let text = format!("{error:?}");
     text.chars()
         .take_while(char::is_ascii_alphanumeric)
@@ -187,6 +192,10 @@ fn error_kind(error: &impl std::fmt::Debug) -> String {
 
 /// Puts a decrypted message into the database.
 pub(crate) fn apply(db: &Db, account: &Account, content: Content) -> Result<Outcome> {
+    // Someone who was written to by phone number answers as their account.
+    if let Some(pni) = content.metadata.pni_verified {
+        crate::find::merge(db, &pni.into(), &content.metadata.sender)?;
+    }
     let outcome = apply_content(db, account, content)?;
     if let Outcome::NewMessage(message) = &outcome {
         crate::notify::message(db, message)?;
@@ -339,11 +348,20 @@ fn apply_content(db: &Db, account: &Account, content: Content) -> Result<Outcome
             Ok(Outcome::Nothing)
         }
         ContentBody::SynchronizeMessage(SyncMessage {
-            content: Some(sync_message::Content::Contacts(contacts)),
+            content: Some(sync_message::Content::FetchLatest(latest)),
             ..
         }) => {
-            if let Some(pointer) = &contacts.blob {
-                crate::contacts::note_file(db, pointer)?;
+            if latest.r#type() == sync_message::fetch_latest::Type::StorageManifest {
+                crate::storage::due(db)?;
+            }
+            Ok(Outcome::Nothing)
+        }
+        ContentBody::SynchronizeMessage(SyncMessage {
+            content: Some(sync_message::Content::Keys(keys)),
+            ..
+        }) => {
+            if let Some(entropy_pool) = &keys.account_entropy_pool {
+                crate::storage::keys(db, entropy_pool)?;
             }
             Ok(Outcome::Nothing)
         }

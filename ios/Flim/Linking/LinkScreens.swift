@@ -79,7 +79,7 @@ struct NumberedSteps: View {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 if index > 0 { RowDivider(inset: 56) }
                 HStack(spacing: 14) {
-                    Text("\(index + 1)").font(.system(size: 13.5, weight: .semibold))
+                    Text(index + 1, format: .number).font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Color(palette.avatarForeground))
                         .frame(width: 26, height: 26).background(Color(palette.avatarBackground), in: Circle())
                     Text(step).font(.system(size: 15.5)).frame(maxWidth: .infinity, alignment: .leading)
@@ -102,7 +102,7 @@ struct WelcomeScreen: View {
                 Image("Logo").clipShape(RoundedRectangle(cornerRadius: 18))
                     .shadow(color: Color(palette.primaryShadow.color), radius: 6, y: 3)
                     .accessibilityHidden(true)
-                Text("Flim").font(.system(size: 44, weight: .heavy)).tracking(-1.2)
+                Text(verbatim: "Flim").font(.system(size: 44, weight: .heavy)).tracking(-1.2)
             }
             Text("link.welcome.heading").font(.system(size: 30, weight: .bold)).tracking(-0.8)
             Text("link.welcome.body").font(.system(size: 16.5)).foregroundStyle(Color(palette.textSecondary))
@@ -178,8 +178,14 @@ struct CodeScreen: View {
     let model: LinkModel
     @Environment(\.palette) private var palette
 
+    /// No way back once the code has been scanned: linking is being finished.
+    private var back: (() -> Void)? {
+        if model.answered { return nil }
+        return { model.back() }
+    }
+
     var body: some View {
-        LinkScaffold(heading: "link.code.heading", message: "link.code.message", back: model.back) {
+        LinkScaffold(heading: "link.code.heading", message: "link.code.message", back: back) {
             VStack(spacing: 12) {
                 Group {
                     if let code = model.code, !model.codesRanOut {
@@ -195,7 +201,7 @@ struct CodeScreen: View {
                 .shadow(color: Color(palette.surfaceShadow.last?.color ?? .init(hex: 0)), radius: 12, y: 8)
                 if model.codesRanOut {
                     PrimaryCapsuleButton(title: "link.code.showNew", action: model.showCode)
-                } else {
+                } else if !model.answered {
                     Text("link.code.countdown \(model.secondsLeft)").font(.flim(Typography.footnote))
                         .foregroundStyle(Color(palette.textSecondary))
                 }
@@ -253,31 +259,6 @@ struct WaitingForSignalScreen: View {
             }
         } action: {
             EmptyView()
-        }
-    }
-}
-
-struct SyncingScreen: View {
-    let contacts: Int
-    let groups: Int
-    let proceed: () -> Void
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        LinkScaffold(heading: "link.sync.heading", message: "link.sync.message") {
-            VStack(spacing: 18) {
-                ProgressView().controlSize(.large)
-                Card {
-                    HStack { Text("link.sync.contacts"); Spacer(); Text("\(contacts)").foregroundStyle(Color(palette.textSecondary)) }
-                        .padding(14)
-                    RowDivider(inset: 14)
-                    HStack { Text("link.sync.groups"); Spacer(); Text("\(groups)").foregroundStyle(Color(palette.textSecondary)) }
-                        .padding(14)
-                }
-                .padding(.horizontal, -Metrics.screenMargin)
-            }
-        } action: {
-            WideButton(title: "common.continue", primary: false, action: proceed)
         }
     }
 }

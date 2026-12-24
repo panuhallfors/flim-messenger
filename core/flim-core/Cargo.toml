@@ -14,7 +14,9 @@ crate-type = ["lib", "staticlib", "cdylib"]
 [dependencies]
 libsignal-service = { workspace = true }
 libsignal-protocol = { workspace = true }
+libsignal-account-keys = { workspace = true }
 libsignal-core = { workspace = true }
+usernames = { workspace = true }
 zkgroup = { workspace = true }
 rusqlite = { workspace = true }
 libsqlite3-sys = { workspace = true }

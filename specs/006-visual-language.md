@@ -37,7 +37,7 @@ Design: [`006-visual-language.design.md`](006-visual-language.design.md)
 ### ios
 
 - Tests (2026-12-20, pass): `PaletteTests` (colours from the tokens, contrast of text and controls in both appearances).
-- Built: the tokens, glass, cards and the shared components, and `FlimSnapshotTests` with a snapshot for the boards whose screens need only values (S01, S01b, S02 failure, S04, S04b, S05). The other boards need fixtures made on the Mac. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
+- Built: the tokens, glass, cards and the shared components, and `FlimSnapshotTests` with a snapshot for the boards whose screens need only values (S01, S01b, S02 failure, S04b, S05). The other boards need fixtures made on the Mac. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 

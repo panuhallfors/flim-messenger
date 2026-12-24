@@ -109,6 +109,8 @@ Not possible with one account and one phone. Do these when you have a second tes
 
 | Check                                                                                                          | Decision | Needs                                                                               |
 | -------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| Groups come from the account's storage: after linking, a group is listed with its name and members without a new message in it. Also: a pin or mute changed on the phone while Flim is linked follows in the app | 008 | A test account in a group. `cli storage` shows the counts. Contacts, pins and mutes were read from Signal on 2026-12-25. |
+| Find a second account by username and by phone number, send it a message, and answer from it: the answer lands in the same chat | 010 | A second account with a username, not in the first one's contacts. `cli find`, `cli send`. |
 | Accept, block and unblock reach Signal: the other person is not told, and sees what an official app would show | 015      | A second account. `cli accept`, `cli block`, `cli unblock` already exist.           |
 | Hidden messages show nothing in Signal for Android                                                             | 021      | An Android phone linked to the same account.                                        |
 | A hidden message from another person's account shows nothing                                                   | 021      | A second account. `cli hidden` sends one.                                           |

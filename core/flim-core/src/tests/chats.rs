@@ -26,7 +26,7 @@ fn list(pair: &Pair, filter: ChatFilter) -> Vec<chats::ChatSummary> {
 
 impl Pair {
     /// A message from someone else, in a chat of its own.
-    fn someone_else_writes(&self, number: u128, at: u64, body: &str) -> ChatId {
+    pub(super) fn someone_else_writes(&self, number: u128, at: u64, body: &str) -> ChatId {
         let sender = libsignal_protocol::ServiceId::from(libsignal_core::Aci::from(
             uuid::Uuid::from_u128(number),
         ));
@@ -347,99 +347,28 @@ async fn d015_answering_a_request_on_another_device_applies_here() {
 }
 
 mod people {
-    use libsignal_service::proto::{ContactDetails, contact_details::Avatar};
-    use prost::Message;
-
     use super::*;
-    use crate::{contacts, group_state};
-
-    fn contact_file(entries: &[(&str, Option<&str>, Option<&str>, usize)]) -> Vec<u8> {
-        let mut file = Vec::new();
-        for (aci, name, number, avatar) in entries {
-            let details = ContactDetails {
-                aci: Some((*aci).to_owned()),
-                name: name.map(str::to_owned),
-                number: number.map(str::to_owned),
-                avatar: (*avatar > 0).then(|| Avatar {
-                    content_type: Some("image/jpeg".into()),
-                    length: Some(*avatar as u32),
-                }),
-                ..ContactDetails::default()
-            };
-            file.extend(details.encode_length_delimited_to_vec());
-            file.extend(vec![0xAA; *avatar]);
-        }
-        file
-    }
+    use crate::group_state;
 
     const ANNI: &str = "00000000-0000-0000-0000-00000000000a";
     const JUHO: &str = "00000000-0000-0000-0000-00000000000b";
 
-    #[tokio::test]
-    async fn d010_contacts_from_the_main_device_give_the_chats_their_names() {
-        let pair = pair().await;
-        let file = contact_file(&[
-            (JUHO, Some("Juho Virtanen"), Some("+358401111111"), 5),
-            (ANNI, Some("Anni"), None, 0),
-            (
-                "00000000-0000-0000-0000-00000000000c",
-                None,
-                Some("+358402222222"),
-                0,
-            ),
-        ]);
-        let found = contacts::parse(&file).unwrap();
-        assert_eq!(found.len(), 3);
-        contacts::replace(pair.db(), &found).unwrap();
-        // From A to Z, by name or else number.
-        let names: Vec<_> = contacts::list(pair.db())
-            .unwrap()
-            .into_iter()
-            .map(|contact| contact.name.or(contact.number).unwrap())
-            .collect();
-        assert_eq!(names, ["+358402222222", "Anni", "Juho Virtanen"]);
-
-        let chat = pair.someone_else_writes(0x20, 1_000, "hello");
-        assert_eq!(contacts::title(pair.db(), &chat).unwrap().name, None);
-        let chat = pair.someone_else_writes(0xb, 2_000, "hello");
-        let title = chat_title(&pair, &chat);
-        assert_eq!(title.name.as_deref(), Some("Juho Virtanen"));
-        assert_eq!(title.number.as_deref(), Some("+358401111111"));
-        // A new list replaces the old one.
-        contacts::replace(pair.db(), &[]).unwrap();
-        assert!(contacts::list(pair.db()).unwrap().is_empty());
-    }
-
-    fn chat_title(pair: &Pair, chat: &ChatId) -> contacts::Title {
-        contacts::title(pair.db(), chat).unwrap()
-    }
-
-    #[tokio::test]
-    async fn d010_a_contacts_file_that_is_cut_short_is_an_error_and_changes_nothing() {
-        let pair = pair().await;
-        contacts::replace(
-            pair.db(),
-            &contacts::parse(&contact_file(&[(ANNI, Some("Anni"), None, 0)])).unwrap(),
-        )
-        .unwrap();
-        let mut file = contact_file(&[(JUHO, Some("Juho"), None, 9)]);
-        file.truncate(file.len() - 4);
-        assert!(contacts::parse(&file).is_err());
-        assert_eq!(contacts::list(pair.db()).unwrap().len(), 1);
+    fn add_contact(pair: &Pair, id: &str, name: &str, number: Option<&str>) {
+        pair.db()
+            .run(|c| {
+                c.execute(
+                    "INSERT INTO contacts (id, name, number) VALUES (?1, ?2, ?3)",
+                    (id, name, number),
+                )
+            })
+            .unwrap();
     }
 
     #[tokio::test]
     async fn d010_search_finds_people_and_groups_by_name_and_what_was_said() {
         let pair = pair().await;
-        contacts::replace(
-            pair.db(),
-            &contacts::parse(&contact_file(&[
-                (JUHO, Some("Juho Virtanen"), Some("+358401111111"), 0),
-                (ANNI, Some("Anni Korhonen"), None, 0),
-            ]))
-            .unwrap(),
-        )
-        .unwrap();
+        add_contact(&pair, JUHO, "Juho Virtanen", Some("+358401111111"));
+        add_contact(&pair, ANNI, "Anni Korhonen", None);
         let group = ChatId::Group([9; 32]);
         let state = group_state::GroupState {
             revision: 1,

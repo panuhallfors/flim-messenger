@@ -12,7 +12,7 @@ Companion to [`008-linking.md`](008-linking.md). **Replay-canonical** with that 
 
 Most users have Signal and Flim on the same phone. A phone cannot scan its own screen, and while the user is in Signal, iOS may suspend Flim and drop its connection. So another screen has to show the code, and something other than Flim has to hold the connection.
 
-Boards: S01, S02, S03, S04. The two same-phone steps have no board yet.
+Boards: S01, S02, S03. The two same-phone steps have no board yet.
 
 ## Product design
 
@@ -22,8 +22,9 @@ Boards: S01, S02, S03, S04. The two same-phone steps have no board yet.
 2. **Where is Signal?** "Is Signal on this phone?" with two choices: "On this phone" and "On another phone".
 3. **Name (S03).** Prefilled "Flim on iPhone" or "Flim on Android". It comes before the code, so that nothing waits for the user once Signal has answered.
 4. **The code.** One of the two paths below.
-5. **Syncing (S04).** Progress for contacts and groups. Moves on by itself. The board's message history row is not shown.
-6. Notifications (decision 022), then transcription (decision 024).
+5. Notifications (decision 022), then transcription (decision 024), then the chat list.
+
+There is no syncing screen. The user never waits for sync: it carries on in the background, and the chat list shows it (decision 010).
 
 Before the code is shown, the screen says: new messages arrive from now on, and older ones stay in Signal.
 
@@ -75,6 +76,18 @@ The page carries this text throughout: "This links Flim to your Signal account. 
 - The QR code drawing library is bundled.
 - Works in any current browser, on a computer, tablet or phone.
 
+### Reading the account's storage
+
+Contacts, groups and each chat's settings come from Signal's storage service, the account's encrypted state on Signal's servers. Flim reads it and never writes it (decision 032). The old contact-sync request is not used.
+
+- **Key:** derived from the account entropy pool that the linking reply carries. If there is none, Flim asks the main device for its keys.
+- **What is read:** contact records, group records and the account record. A group v1 record and everything else is ignored.
+- **Contacts:** names in the order of decision 010. New chat lists those who are not hidden, blocked or unregistered, and who are in the address book or share profiles with the user.
+- **Groups:** every group that the user shares their profile with and has not blocked is listed, also without messages, with its members as the preview. Its name and members are then fetched from Signal's group service. A group that no longer has the user as a member is not listed.
+- **Chat settings:** pinned chats and their order, muted until, archived and marked unread, also for Note to Self. Message requests already accepted are accepted.
+- **When:** after linking, and when the main device says the storage changed. Not in the notification extension. A failed read is tried again.
+- **Sync is pending** from linking until the storage has been read and the groups fetched once. It is **taking long** after 30 seconds without progress (decision 010).
+
 ### When something goes wrong
 
 | Situation | What happens |
@@ -86,6 +99,7 @@ The page carries this text throughout: "This links Flim to your Signal account. 
 
 ### After linking
 
+- Flim starts receiving as soon as the link is finished.
 - Contacts, groups, pins, mutes and the account's settings for read receipts, typing indicators and link previews come from Signal's sync (decision 019).
 - Flim does not offer Signal a history transfer, so Signal does not ask the user about one.
 
@@ -104,3 +118,4 @@ _(none)_
 - 2026-12-13: first write
 - 2026-12-13: named all the settings that come from the account
 - 2026-12-13: the device is named before the code is shown
+- 2026-12-24: removed the blocking syncing screen (S04); sync shows in the chat list (010). Edited in place at the project owner's instruction, although implementation had started

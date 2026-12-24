@@ -18,14 +18,15 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use flim_core::{
     account::Account,
-    blocking,
+    blocking, chats,
     client::Client,
+    contacts,
     db::{Db, DbKey},
-    link,
+    find, link,
     lock::FetchLock,
     messages::{self, ChatId, StoredMessage},
     receive::{self, Limits},
-    send,
+    send, storage,
 };
 use tokio::time::Instant;
 
@@ -59,6 +60,13 @@ enum Command {
         /// Stay connected this long after the queue is empty.
         #[arg(long, default_value_t = 2)]
         linger: u64,
+    },
+    /// Read contacts, groups and chat settings from the account's storage,
+    /// and show how many there are.
+    Storage,
+    /// Look someone up by username or phone number, and show their chat.
+    Find {
+        who: String,
     },
     /// List the chats that have been seen.
     Chats,
@@ -209,7 +217,7 @@ async fn run(args: Args) -> Result<()> {
                 helper::link(db.clone(), url, pairing, name, *finish_after).await?;
             }
             _ => {
-                link::link_direct(db.clone(), name, |url| show_code(&url), || false).await?;
+                link::link_direct(db.clone(), name, |url| show_code(&url), || {}, || false).await?;
             }
         }
         println!("Signal accepted the link. Registering keys…");
@@ -225,6 +233,27 @@ async fn run(args: Args) -> Result<()> {
         Command::Receive { linger } => {
             client.refresh_registration().await?;
             fetch(&mut client, &directory, linger).await?;
+        }
+        Command::Storage => {
+            storage::read_now(&mut client).await?;
+            let own = client.own_service_id();
+            let shown = chats::list(&db, &own, chats::ChatFilter::All, messages::now())?;
+            println!(
+                "contacts: {}, groups: {}, pinned: {}, muted: {}, state: {:?}",
+                contacts::list(&db)?.len(),
+                shown.iter().filter(|c| c.chat_id.starts_with("g:")).count(),
+                shown.iter().filter(|c| c.pinned).count(),
+                chats::muted_count(&db, messages::now())?,
+                storage::state(&db, messages::now())?,
+            );
+        }
+        Command::Find { who } => {
+            let chat = if who.starts_with('+') {
+                find::by_phone_number(&mut client, &who).await?
+            } else {
+                find::by_username(&mut client, &who).await?
+            };
+            println!("{}", chat.as_deref().unwrap_or("nobody found"));
         }
         Command::Chats => messages::chats(&db)?.iter().for_each(|id| println!("{id}")),
         Command::Messages => messages::recent(&db, 30)?.iter().rev().for_each(show),

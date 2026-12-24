@@ -14,10 +14,12 @@ publish = false
 
 # Exact pins (decision 003). Cargo.lock is committed.
 [workspace.dependencies]
-libsignal-service = { path = "vendor/libsignal-service-rs", default-features = false }
+libsignal-service = { path = "vendor/libsignal-service-rs", default-features = false, features = ["cdsi"] }
 libsignal-protocol = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
+libsignal-account-keys = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
 libsignal-core = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
 zkgroup = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
+usernames = { git = "https://github.com/signalapp/libsignal", tag = "v0.108.2" }
 rusqlite = { version = "=0.38.0", default-features = false }
 libsqlite3-sys = { version = "=0.36.0", features = ["bundled-sqlcipher-custom-crypto"] }
 uniffi = "=0.31.0"

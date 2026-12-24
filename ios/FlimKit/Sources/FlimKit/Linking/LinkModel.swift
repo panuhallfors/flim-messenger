@@ -64,18 +64,39 @@ final class ReplaceAccountAnswer: Sendable {
     }
 }
 
+/// How far one connection with its own code got.
+struct LinkAttempt: Sendable {
+    var showedCode = false
+    var answered = false
+}
+
 /// Hands what the core says on its own thread to the model on the main actor.
 final class LinkObserverBridge: LinkObserver {
     private let onCode: @Sendable (String) -> Void
+    private let onAnswered: @Sendable () -> Void
     private let onReplaceAsked: @Sendable (ReplaceAccountAnswer) -> Void
+    /// Kept here, so that it is known when the call ends, whatever has reached the main actor by then.
+    private let progress = Mutex(LinkAttempt())
 
-    init(onCode: @escaping @Sendable (String) -> Void, onReplaceAsked: @escaping @Sendable (ReplaceAccountAnswer) -> Void) {
+    init(
+        onCode: @escaping @Sendable (String) -> Void, onAnswered: @escaping @Sendable () -> Void,
+        onReplaceAsked: @escaping @Sendable (ReplaceAccountAnswer) -> Void
+    ) {
         self.onCode = onCode
+        self.onAnswered = onAnswered
         self.onReplaceAsked = onReplaceAsked
     }
 
+    var attempt: LinkAttempt { progress.withLock { $0 } }
+
     func code(url: String) {
+        progress.withLock { $0.showedCode = true }
         onCode(url)
+    }
+
+    func answered() {
+        progress.withLock { $0.answered = true }
+        onAnswered()
     }
 
     func replaceAccount() -> Bool {
@@ -104,7 +125,6 @@ public final class LinkModel {
         case code
         /// Signal on this phone: waiting while the user links in Signal.
         case waitingForSignal
-        case syncing
         case done
         case failed(LinkFailure)
     }
@@ -117,6 +137,8 @@ public final class LinkModel {
     /// The text to draw as a QR code, the newest one.
     public private(set) var code: String?
     public private(set) var secondsLeft = 0
+    /// The code was scanned and the main device answered: linking is being finished.
+    public private(set) var answered = false
     /// The other account's chats would be erased: waiting for the user's answer.
     public private(set) var askingToReplace = false
 
@@ -125,6 +147,8 @@ public final class LinkModel {
     private let now: @Sendable () -> Date
     private var rotation: CodeRotation?
     private var started = 0
+    /// Counts "Show a new code": what an earlier one left open no longer matters.
+    private(set) var round = 0
     private var pendingAnswer: ReplaceAccountAnswer?
     private var linked = false
     private let finished: @MainActor () -> Void
@@ -190,13 +214,15 @@ public final class LinkModel {
         rotation = CodeRotation(startedAt: now())
         started = 0
         linked = false
+        answered = false
+        round += 1
         secondsLeft = Int(CodeRotation.period)
         startAttemptsUpToNow()
     }
 
     /// Called about once a second while the code is shown.
     public func tick() {
-        guard step == .code, let rotation else { return }
+        guard step == .code, !answered, let rotation else { return }
         let current = now()
         secondsLeft = rotation.secondsLeft(at: current)
         startAttemptsUpToNow()
@@ -205,7 +231,7 @@ public final class LinkModel {
 
     /// After five codes: the screen stops and offers "Show a new code".
     public var codesRanOut: Bool {
-        guard step == .code, let rotation else { return false }
+        guard step == .code, !answered, let rotation else { return false }
         return rotation.isExhausted(at: now())
     }
 
@@ -224,12 +250,13 @@ public final class LinkModel {
         let backend = backend
         let name = trimmedName
         let observer = makeObserver()
+        let round = round
         Task.detached { [weak self] in
             do {
                 try backend.link(deviceName: name, observer: observer)
                 await self?.linkSucceeded()
             } catch {
-                await self?.attemptFailed(error, viaHelper: false)
+                await self?.attemptFailed(error, attempt: observer.attempt, round: round)
             }
         }
     }
@@ -250,7 +277,7 @@ public final class LinkModel {
                 try backend.linkThroughHelper(helper: helper, pairingCode: text, deviceName: name, observer: observer)
                 await self?.linkSucceeded()
             } catch {
-                await self?.attemptFailed(error, viaHelper: true)
+                await self?.helperFailed(error)
             }
         }
     }
@@ -260,12 +287,19 @@ public final class LinkModel {
     private func makeObserver() -> LinkObserverBridge {
         LinkObserverBridge(
             onCode: { [weak self] url in Task { @MainActor in self?.receivedCode(url) } },
+            onAnswered: { [weak self] in Task { @MainActor in self?.receivedAnswer() } },
             onReplaceAsked: { [weak self] answer in Task { @MainActor in self?.askToReplace(answer) } })
     }
 
     func receivedCode(_ url: String) {
-        guard step == .code, !linked else { return }
+        guard step == .code, !linked, !answered else { return }
         code = url
+    }
+
+    func receivedAnswer() {
+        guard step == .code, !linked else { return }
+        answered = true
+        code = nil
     }
 
     func askToReplace(_ answer: ReplaceAccountAnswer) {
@@ -280,30 +314,32 @@ public final class LinkModel {
         pendingAnswer = nil
     }
 
+    /// The chats open at once: sync is shown there (decision 010).
     func linkSucceeded() {
         guard !linked else { return }
         linked = true
         code = nil
-        step = .syncing
-    }
-
-    /// The caller moves on from "syncing" when the contacts and groups have come.
-    public func syncFinished() {
-        guard step == .syncing else { return }
         step = .done
         finished()
     }
 
-    func attemptFailed(_ error: any Swift.Error, viaHelper: Bool) {
+    /// A connection that showed its own code ended without linking.
+    func attemptFailed(_ error: any Swift.Error, attempt: LinkAttempt, round: Int) {
         // Once one code has linked, the other connections end with an error.
         guard !linked else { return }
-        let failure = LinkFailure.from(error, viaHelper: viaHelper)
-        if step == .code, failure == .unreachable || failure == .other {
-            // One connection closing is normal: the others, or a new code, go on.
-            if !(rotation?.isExhausted(at: now()) ?? true) { return }
+        if !attempt.answered {
+            // A connection closing with its code not scanned is normal: the others,
+            // or a new code, go on. One that never gave a code is a failure only
+            // if there is nothing else to scan.
+            guard round == self.round, !attempt.showedCode, code == nil, !answered, !codesRanOut else { return }
         }
-        if viaHelper || step == .code || step == .name {
-            step = .failed(failure)
-        }
+        guard step == .code || step == .name else { return }
+        step = .failed(LinkFailure.from(error, viaHelper: false))
+    }
+
+    /// The one connection through the helper ended without linking.
+    func helperFailed(_ error: any Swift.Error) {
+        guard !linked else { return }
+        step = .failed(LinkFailure.from(error, viaHelper: true))
     }
 }

@@ -19,7 +19,7 @@ struct RootView: View {
             case .starting:
                 ProgressView()
             case .needsLinking:
-                LinkFlow(model: link ?? makeLink(), syncCounts: environment.syncCounts)
+                LinkFlow(model: link ?? makeLink())
             case .linked, .unlinkedElsewhere:
                 HomeScreen(environment: environment)
             }

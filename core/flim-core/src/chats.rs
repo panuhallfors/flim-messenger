@@ -92,6 +92,11 @@ pub fn delete(db: &Db, chat: &ChatId) -> Result<()> {
     crate::doorbell::forget(db, chat)?;
     let id = chat.to_text();
     db.atomically(|c| {
+        // A group of the account stays away, also when its storage is read again.
+        c.execute(
+            "UPDATE chats SET listed = 0, pinned = NULL WHERE id = ?1",
+            [&id],
+        )?;
         c.execute("DELETE FROM reactions WHERE chat_id = ?1", [&id])?;
         c.execute("DELETE FROM waiting_changes WHERE chat_id = ?1", [&id])?;
         c.execute("DELETE FROM messages WHERE chat_id = ?1", [&id])?;
@@ -99,7 +104,8 @@ pub fn delete(db: &Db, chat: &ChatId) -> Result<()> {
         // The chat's own settings stay when it is the user's own: it is
         // always there. Others start again if someone writes.
         c.execute(
-            "DELETE FROM chats WHERE id = ?1 AND first_activity IS NULL",
+            "DELETE FROM chats WHERE id = ?1 AND first_activity IS NULL
+             AND id NOT LIKE 'g:%'",
             [&id],
         )?;
         Ok(())
@@ -141,6 +147,7 @@ struct Row {
     muted_until: u64,
     archived: bool,
     marked_unread: bool,
+    listed: bool,
 }
 
 /// The chats to show, in order: pinned ones first in Signal's order, then the
@@ -149,8 +156,8 @@ pub fn list(db: &Db, own: &ServiceId, filter: ChatFilter, now: u64) -> Result<Ve
     let own_chat = ChatId::Contact(*own).to_text();
     let rows: Vec<Row> = db.run(|c| {
         c.prepare(
-            "SELECT id, first_activity, accepted, pinned, muted_until, archived, marked_unread
-             FROM chats",
+            "SELECT id, first_activity, accepted, pinned, muted_until, archived, marked_unread,
+             listed FROM chats",
         )?
         .query_map([], |row| {
             Ok(Row {
@@ -161,6 +168,7 @@ pub fn list(db: &Db, own: &ServiceId, filter: ChatFilter, now: u64) -> Result<Ve
                 muted_until: row.get::<_, i64>(4)? as u64,
                 archived: row.get(5)?,
                 marked_unread: row.get(6)?,
+                listed: row.get::<_, Option<bool>>(7)?.unwrap_or(false),
             })
         })?
         .collect()
@@ -169,8 +177,9 @@ pub fn list(db: &Db, own: &ServiceId, filter: ChatFilter, now: u64) -> Result<Ve
     let mut chats = Vec::new();
     for row in rows {
         let latest = messages::latest_of(db, &row.id)?;
-        // A chat without anything to show is not listed, except the user's own.
-        if latest.is_none() && row.first_activity.is_none() {
+        // A chat without anything to show is not listed, except the user's own,
+        // a pinned one and a group of the account.
+        if latest.is_none() && row.first_activity.is_none() && row.pinned.is_none() && !row.listed {
             continue;
         }
         let unread = messages::unread_in(db, &row.id)?;
@@ -212,6 +221,18 @@ pub fn list(db: &Db, own: &ServiceId, filter: ChatFilter, now: u64) -> Result<Ve
         .then_with(|| a.chat_id.cmp(&b.chat_id))
     });
     Ok(chats.into_iter().map(|(_, summary)| summary).collect())
+}
+
+/// How many chats are muted now, also those the list does not show because
+/// nothing has been said in them. For the command line tool.
+pub fn muted_count(db: &Db, now: u64) -> Result<u64> {
+    Ok(db.run(|c| {
+        c.query_row(
+            "SELECT COUNT(*) FROM chats WHERE muted_until > ?1",
+            [now as i64],
+            |row| row.get::<_, i64>(0),
+        )
+    })? as u64)
 }
 
 /// Whether any chat is waiting for approval, which shows the Requests filter.

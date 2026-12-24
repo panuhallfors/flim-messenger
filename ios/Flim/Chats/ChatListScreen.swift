@@ -15,17 +15,31 @@ struct ChatListScreen: View {
     @State private var searching = false
     @State private var deleting: ChatRow?
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Canvas()
             VStack(spacing: 0) {
                 header
-                filters
-                ScrollView {
-                    if model.isEmpty { emptyState } else { list }
-                    Color.clear.frame(height: 90)
+                // Filters appear once there are chats to filter.
+                if !model.isJustLinked { filters }
+                GeometryReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            if model.isEmpty && model.sync == .done { emptyState } else if !model.rows.isEmpty { list }
+                            if model.isJustLinked {
+                                syncPlaceholder.frame(maxHeight: .infinity).transition(.opacity)
+                            } else if model.sync != .done {
+                                SyncIndicator(text: model.sync == .slow ? "sync.waitingForPhone" : "sync.syncing", spoken: spokenSync)
+                                    .transition(.opacity)
+                            }
+                            Color.clear.frame(height: 90)
+                        }
+                        .frame(minHeight: model.isJustLinked ? proxy.size.height : nil, alignment: .top)
+                    }
                 }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.sync)
             }
             bottomBar
         }
@@ -39,7 +53,30 @@ struct ChatListScreen: View {
             }
             Button("common.cancel", role: .cancel) { deleting = nil }
         }
+        .onChange(of: model.sync) { _, sync in
+            if sync != .done { AccessibilityNotification.Announcement(String(localized: spokenSync)).post() }
+        }
         .sheet(isPresented: $searching) { SearchScreen(model: search, open: { id in searching = false; openChat(id, nil) }) }
+    }
+
+    private var spokenSync: String.LocalizationValue {
+        model.sync == .slow ? "sync.spoken.slow" : "sync.spoken"
+    }
+
+    /// The space below Note to Self right after linking (boards S10b and S10d).
+    private var syncPlaceholder: some View {
+        let slow = model.sync == .slow
+        return VStack(spacing: 0) {
+            Image(systemName: "message").font(.system(size: 26)).foregroundStyle(Color(palette.icon))
+                .frame(width: 64, height: 64).glass(in: Circle()).accessibilityHidden(true)
+            Text(slow ? "sync.slow.title" : "sync.title").font(.system(size: 17, weight: .semibold)).padding(.top, 16)
+            Text(slow ? "sync.slow.message" : "sync.message")
+                .font(.system(size: 15)).foregroundStyle(Color(palette.textSecondary)).padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+            SyncIndicator(text: slow ? "sync.still" : "sync.syncing", spoken: spokenSync)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 40).padding(.vertical, 24)
     }
 
     private var header: some View {
@@ -120,6 +157,34 @@ struct ChatListScreen: View {
             GlassCircleButton(systemImage: "square.and.pencil", label: "chats.newChat", size: Metrics.BottomBar.height, action: newChat)
         }
         .padding(.horizontal, Metrics.screenMargin).padding(.bottom, 10)
+    }
+}
+
+/// A small turning ring and a line: sync is going on. The ring is still with Reduce Motion.
+struct SyncIndicator: View {
+    let text: LocalizedStringKey
+    let spoken: String.LocalizationValue
+    @State private var turned = false
+    @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                Circle().stroke(Color(palette.divider), lineWidth: 2)
+                Circle().trim(from: 0, to: 0.25).stroke(Color(palette.textSecondary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(turned ? 270 : -90))
+            }
+            .frame(width: 13, height: 13)
+            Text(text).font(.system(size: 13.5)).foregroundStyle(Color(palette.textSecondary))
+        }
+        .padding(.top, 18).padding(.horizontal, Metrics.screenMargin)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: spoken))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: false)) { turned = true }
+        }
     }
 }
 
@@ -210,9 +275,13 @@ struct SearchScreen: View {
 /// book is the only way to find people (decision 010).
 struct NewChatSheet: View {
     let contacts: [Contact]
+    /// Contacts may still be missing (board S12b).
+    let syncing: Bool
+    let finder: any FindPeopleSource
     let open: (String) -> Void
     let newGroup: () -> Void
     @State private var text = ""
+    @State private var finding: FindPersonModel?
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
 
@@ -240,6 +309,10 @@ struct NewChatSheet: View {
                         }.padding(12)
                     }.buttonStyle(.plain)
                     RowDivider()
+                    findRow("find.username", systemImage: "at", kind: .username)
+                    RowDivider()
+                    findRow("find.phoneNumber", systemImage: "number", kind: .phoneNumber)
+                    if !filtered.isEmpty { RowDivider() }
                     ForEach(Array(filtered.enumerated()), id: \.element.id) { index, contact in
                         if index > 0 { RowDivider() }
                         Button { open(ChatKind.chatID(forPerson: contact.id)) } label: {
@@ -251,8 +324,73 @@ struct NewChatSheet: View {
                         }.buttonStyle(.plain)
                     }
                 }.padding(.top, 14)
+                if syncing {
+                    SyncIndicator(text: "sync.contacts", spoken: "sync.spoken.contacts")
+                    Text("sync.contacts.hint").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary))
+                        .multilineTextAlignment(.center).padding(.horizontal, 40).padding(.top, 6)
+                }
             }
         }
         .background(Color(palette.sheetCanvas))
+        .sheet(item: $finding) { model in FindPersonSheet(model: model, open: open) }
+    }
+
+    private func findRow(_ title: LocalizedStringKey, systemImage: String, kind: FindPersonModel.Kind) -> some View {
+        Button { finding = FindPersonModel(kind: kind, source: finder) } label: {
+            HStack(spacing: 13) {
+                AvatarView(content: .initials(""))
+                    .overlay { Image(systemName: systemImage).foregroundStyle(Color(palette.avatarForeground)) }
+                Text(title).font(.flim(Typography.rowName))
+                Spacer()
+            }.padding(12)
+        }.buttonStyle(.plain)
+    }
+}
+
+/// One field and one lookup (decision 010).
+struct FindPersonSheet: View {
+    @Bindable var model: FindPersonModel
+    let open: (String) -> Void
+    @FocusState private var focused: Bool
+    @State private var lookup: Task<Void, Never>?
+    @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
+
+    private var username: Bool { model.kind == .username }
+
+    private var note: LocalizedStringKey {
+        switch model.state {
+        case .typing, .looking: username ? "find.username.hint" : "find.phoneNumber.hint"
+        case .nobody: "find.nobody"
+        case .invalid: username ? "find.username.invalid" : "find.phoneNumber.invalid"
+        case .failed: "find.failed"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            SheetHeader(title: username ? "find.username" : "find.phoneNumber", close: { dismiss() })
+            TextField(username ? "find.username.field" : "find.phoneNumber.field", text: $model.text)
+                .focused($focused)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .keyboardType(username ? .asciiCapable : .phonePad)
+                .submitLabel(.search).onSubmit(find)
+                .padding(.horizontal, 18).frame(height: 50).glass(in: Capsule())
+                .padding(.horizontal, Metrics.screenMargin)
+            Text(note).font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary))
+                .multilineTextAlignment(.center).padding(.horizontal, 28)
+            if model.state == .looking { ProgressView() }
+            Spacer()
+            WideButton(title: "find.action", action: find).opacity(model.canFind ? 1 : 0.4).disabled(!model.canFind)
+                .padding(.horizontal, 24).padding(.bottom, 12)
+        }
+        .background(Color(palette.sheetCanvas))
+        .onAppear { focused = true }
+        .onDisappear { lookup?.cancel() }
+    }
+
+    private func find() {
+        // Closing the sheet drops the answer, so no chat opens later by surprise.
+        lookup = Task { if let chat = await model.find(), !Task.isCancelled { open(chat) } }
     }
 }

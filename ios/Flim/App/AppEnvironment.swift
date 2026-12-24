@@ -46,13 +46,6 @@ final class AppEnvironment {
         LinkModel(backend: core, finished: { [app] in app.linked() })
     }
 
-    func syncCounts() async -> (contacts: Int, groups: Int) {
-        let core = core
-        let counts = try? await background {
-            (try core.contacts().count, try core.chats(filter: .groups).count)
-        }
-        return (counts?.0 ?? 0, counts?.1 ?? 0)
-    }
 }
 
 extension AppEnvironment {

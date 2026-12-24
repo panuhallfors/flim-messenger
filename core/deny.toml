@@ -31,6 +31,13 @@ exceptions = [
   { name = "libsignal-debug", allow = ["AGPL-3.0-only"] },
   { name = "libsignal-net-grpc", allow = ["AGPL-3.0-only"] },
   { name = "libsignal-protocol", allow = ["AGPL-3.0-only"] },
+  # For finding people by phone number in Signal's enclave (decision 010),
+  # approved by the project owner on 2026-12-24.
+  { name = "attest", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-keytrans", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-net", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-net-infra", allow = ["AGPL-3.0-only"] },
+  { name = "libsignal-svrb", allow = ["AGPL-3.0-only"] },
   { name = "signal-crypto", allow = ["AGPL-3.0-only"] },
   { name = "usernames", allow = ["AGPL-3.0-only"] },
   { name = "zkgroup", allow = ["AGPL-3.0-only"] },

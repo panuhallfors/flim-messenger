@@ -505,6 +505,7 @@ mod notify;
 mod safety;
 mod settings;
 mod shared;
+mod storage;
 
 /// The orientation a JPEG names, for the tests of what was kept.
 fn media_orientation(bytes: &[u8]) -> Option<u16> {
@@ -567,4 +568,24 @@ fn d026_the_phone_gets_the_same_prompt_and_reads_the_same_answer() {
         ("Hi", "Hello.")
     );
     assert!(brief_read_answer("not json".into()).is_none());
+}
+
+#[test]
+fn d008_the_account_of_a_linking_reply_is_read_from_its_bytes_or_its_text() {
+    use libsignal_service::provisioning::ProvisionMessage;
+
+    use crate::link::reply_account;
+
+    let account = uuid::Uuid::from_u128(0x0123_4567_89ab_cdef_0123_4567_89ab_cdef);
+    let bytes = ProvisionMessage {
+        aci_binary: Some(account.as_bytes().to_vec()),
+        ..Default::default()
+    };
+    let text = ProvisionMessage {
+        aci: Some(account.to_string()),
+        ..Default::default()
+    };
+    assert_eq!(reply_account(&bytes), Some(account));
+    assert_eq!(reply_account(&text), Some(account));
+    assert_eq!(reply_account(&ProvisionMessage::default()), None);
 }

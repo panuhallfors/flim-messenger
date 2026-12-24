@@ -63,34 +63,39 @@ extension ChatRow {
 
     /// The preview line, as one text.
     func previewText(palette: Palette) -> Text {
-        var line = Text("")
-        if let sender = senderFirstName { line = Text("\(sender): ") }
+        var line = Text(verbatim: "")
+        if let sender = senderFirstName { line = Text(verbatim: "\(sender): ") }
         switch preview {
         case .draft(let text):
-            return joined(Text("chats.draft").foregroundStyle(Color(palette.accentDraft)).fontWeight(.semibold), Text(" \(text)"))
-        case .request(let text): return joined(line, Text(text ?? ""))
+            return joined(Text("chats.draft").foregroundStyle(Color(palette.accentDraft)).fontWeight(.semibold), Text(verbatim: " \(text)"))
+        case .request(let text): return joined(line, Text(verbatim: text ?? ""))
         case .missedCall(let kind):
             let key: LocalizedStringKey = kind == .video ? "chat.call.videoMissed" : (kind == .group ? "chat.call.group" : "chat.call.voiceMissed")
             return Text(key).foregroundStyle(Color(palette.critical))
         case .voice(let title):
             let content = title.map { Text($0) } ?? Text("chats.voiceMessage")
-            return joined(line, Text(Image(systemName: "mic")), Text(" "), content)
+            return joined(line, Text(Image(systemName: "mic")), Text(verbatim: " "), content)
         case .attachment(let summary, let caption):
             let words = Words.attachment(summary)
-            let tail = caption.map { Text(" · \($0)") } ?? Text("")
-            return joined(line, Text(Image(systemName: iconName ?? "paperclip")), Text(" \(words)"), tail)
+            let tail = caption.map { Text(verbatim: " · \($0)") } ?? Text(verbatim: "")
+            return joined(line, Text(Image(systemName: iconName ?? "paperclip")), Text(verbatim: " \(words)"), tail)
         case .text(let text): return joined(line, Text(text))
         case .deleted: return joined(line, Text("chats.deleted"))
-        case .poll(let question): return joined(line, Text(Image(systemName: "chart.bar")), Text(" \(question)"))
-        case .contact(let name): return joined(line, Text(Image(systemName: "person.crop.circle")), Text(" \(name)"))
+        case .poll(let question): return joined(line, Text(Image(systemName: "chart.bar")), Text(verbatim: " \(question)"))
+        case .contact(let name): return joined(line, Text(Image(systemName: "person.crop.circle")), Text(verbatim: " \(name)"))
         case .unsupported: return joined(line, Text("chats.unsupported"))
         case .event(let event): return Text(Words.event(event))
-        case .empty: return Text("")
+        case .members(let names, let you, let more):
+            var words = names.map { $0.firstName ?? Words.name($0) }
+            if you { words.insert(String(localized: "chats.you"), at: 0) }
+            if more > 0 { words.append(String(localized: "chats.andOthers \(more)")) }
+            return Text(verbatim: words.formatted(.list(type: .and, width: .narrow)))
+        case .empty: return Text(verbatim: "")
         }
     }
 }
 
 /// Texts one after another, each keeping its own style.
 private func joined(_ parts: Text...) -> Text {
-    parts.reduce(Text("")) { line, part in Text("\(line)\(part)") }
+    parts.reduce(Text(verbatim: "")) { line, part in Text("\(line)\(part)") }
 }

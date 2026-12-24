@@ -185,7 +185,7 @@ impl StorageService {
         &self,
         keys: Vec<Vec<u8>>,
         record_ikm: Option<&[u8]>,
-    ) -> Result<Vec<StorageRecord>, StorageServiceError> {
+    ) -> Result<Vec<(Vec<u8>, StorageRecord)>, StorageServiceError> {
         let body = ReadOperation { read_key: keys };
         let mut buf = Vec::with_capacity(body.encoded_len());
         body.encode(&mut buf).expect("infallible encode into Vec");
@@ -209,7 +209,10 @@ impl StorageService {
         items
             .items
             .iter()
-            .map(|item| Self::decrypt_item(&self.storage_key, item, record_ikm))
+            .map(|item| {
+                let record = Self::decrypt_item(&self.storage_key, item, record_ikm)?;
+                Ok((item.key.clone(), record))
+            })
             .collect()
     }
 

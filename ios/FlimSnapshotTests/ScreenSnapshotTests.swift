@@ -13,7 +13,6 @@ import XCTest
 final class ScreenSnapshotTests: XCTestCase {
     func testS01Welcome() { Snapshot.check("S01-welcome") { WelcomeScreen(begin: {}) } }
     func testS01bChoosePath() { Snapshot.check("S01b-choose-path") { ChoosePathScreen(choose: { _ in }, back: {}) } }
-    func testS04Syncing() { Snapshot.check("S04-syncing") { SyncingScreen(contacts: 128, groups: 9, proceed: {}) } }
     func testS04bAboutNotifications() { Snapshot.check("S04b-about-notifications") { AboutNotificationsScreen(turnOn: {}, skip: {}) } }
     func testS05AskTranscription() { Snapshot.check("S05-ask-transcription") { TranscriptionAsk(choose: {}, notNow: {}) } }
     func testLinkFailureTimedOut() { Snapshot.check("S02-failure") { LinkFailureScreen(failure: .expired, again: {}, otherPath: {}) } }

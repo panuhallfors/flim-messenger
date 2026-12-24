@@ -56,6 +56,9 @@ pub enum Error {
     /// The group's rules do not let the user do this (decision 014).
     #[error("not allowed in this group")]
     NotAllowed,
+    /// Signal did not answer a lookup, or answered that it will not.
+    #[error("Signal did not answer")]
+    NoAnswer,
     #[error("another process is fetching")]
     Busy,
     #[error("unknown chat")]
@@ -83,6 +86,15 @@ boxed!(
     Network(reqwest::Error),
     Send(MessageSenderError)
 );
+
+impl From<libsignal_service::StorageServiceError> for Error {
+    fn from(error: libsignal_service::StorageServiceError) -> Self {
+        match error {
+            libsignal_service::StorageServiceError::Invalid => Self::Invalid("account storage"),
+            libsignal_service::StorageServiceError::Service(error) => error.into(),
+        }
+    }
+}
 
 impl From<ProvisioningError> for Error {
     fn from(error: ProvisioningError) -> Self {
@@ -146,7 +158,7 @@ impl Error {
                 }
                 _ => None,
             },
-            Self::Network(_) | Self::Io(_) => Some(Problem::Unreachable),
+            Self::Network(_) | Self::Io(_) | Self::NoAnswer => Some(Problem::Unreachable),
             _ => None,
         }
     }

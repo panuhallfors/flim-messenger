@@ -13,13 +13,19 @@ final class FakeLinking: LinkingBackend {
     private let calls = Mutex<[String]>([])
     private let outcome: Mutex<(any Swift.Error)?>
 
-    init(failing error: (any Swift.Error)? = nil) { outcome = Mutex(error) }
+    private let answers: Bool
+
+    init(failing error: (any Swift.Error)? = nil, answering: Bool = false) {
+        outcome = Mutex(error)
+        answers = answering
+    }
 
     var names: [String] { calls.withLock { $0 } }
 
     func link(deviceName: String, observer: any LinkObserver) throws {
         calls.withLock { $0.append("direct:\(deviceName)") }
         observer.code(url: "sgnl://linkdevice?uuid=\(calls.withLock { $0.count })")
+        if answers { observer.answered() }
         if let error = outcome.withLock({ $0 }) { throw error }
         Thread.sleep(forTimeInterval: 60)  // until the process ends: nobody scans
     }
@@ -96,10 +102,8 @@ final class FakeLinking: LinkingBackend {
         model.nameConfirmed()
         model.pairingScanned("flim-link:abc:def")
         #expect(model.step == .waitingForSignal)
-        try await waitUntil { model.step == .syncing }
+        try await waitUntil { model.step == .done }
         #expect(backend.names == ["helper:https://link.example:flim-link:abc:def:Flim on my iPhone"])
-        model.syncFinished()
-        #expect(model.step == .done)
     }
 
     @MainActor @Test func aReplyThatWaitedTooLongOffersToLinkAgain() async throws {
@@ -139,6 +143,56 @@ final class FakeLinking: LinkingBackend {
         model.tick()
         #expect(model.codesRanOut)
         #expect(model.code == nil)
+    }
+
+    @MainActor @Test func d008_aFailureAfterTheCodeWasScannedIsShownAtOnce() async throws {
+        let backend = FakeLinking(failing: FlimCoreBindings.Error.Database(message: ""), answering: true)
+        let model = LinkModel(backend: backend)
+        model.choose(.otherPhone)
+        model.nameConfirmed()
+        try await waitUntil { model.step == .failed(.other) }
+    }
+
+    @MainActor @Test func d008_onceAnsweredNoNewCodeIsStartedAndNoneIsShown() {
+        let clock = Mutex(Date(timeIntervalSince1970: 5000))
+        let model = LinkModel(backend: FakeLinking(), now: { clock.withLock { $0 } })
+        model.choose(.otherPhone)
+        model.nameConfirmed()
+        model.receivedCode("sgnl://first")
+        model.receivedAnswer()
+        #expect(model.answered)
+        #expect(model.code == nil)
+        clock.withLock { $0 = $0.addingTimeInterval(300) }
+        model.tick()
+        model.receivedCode("sgnl://late")
+        #expect(model.code == nil)
+        #expect(!model.codesRanOut)
+    }
+
+    @MainActor @Test func d008_aConnectionThatNeverGaveACodeFailsOnlyWithNothingToScan() {
+        let unreachable = FlimCoreBindings.Error.Service(message: "")
+        let model = LinkModel(backend: FakeLinking())
+        model.choose(.otherPhone)
+        model.nameConfirmed()
+        model.receivedCode("sgnl://first")
+        model.attemptFailed(unreachable, attempt: LinkAttempt(), round: model.round)
+        #expect(model.step == .code)
+        model.showCode()
+        model.attemptFailed(unreachable, attempt: LinkAttempt(), round: model.round)
+        #expect(model.step == .failed(.unreachable))
+    }
+
+    @MainActor @Test func d008_aCodeThatClosesUnscannedAndAnEarlierRoundAreIgnored() {
+        let closed = FlimCoreBindings.Error.Provisioning(message: "")
+        let model = LinkModel(backend: FakeLinking())
+        model.choose(.otherPhone)
+        model.nameConfirmed()
+        model.attemptFailed(closed, attempt: LinkAttempt(showedCode: true), round: model.round)
+        #expect(model.step == .code)
+        let earlier = model.round
+        model.showCode()
+        model.attemptFailed(closed, attempt: LinkAttempt(), round: earlier)
+        #expect(model.step == .code)
     }
 
     @MainActor @Test func theAnswerToReplacingAnotherAccountReachesTheCoreThread() async throws {

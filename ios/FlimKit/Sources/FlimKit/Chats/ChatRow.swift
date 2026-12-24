@@ -45,6 +45,8 @@ public enum RowPreview: Equatable, Sendable {
     case unsupported
     /// A quiet line: a timer, a pin, a group change.
     case event(ChatEvent)
+    /// Who is in a group nothing has been said in: the user first, if a member.
+    case members([DisplayName], you: Bool, more: Int)
     case empty
 }
 

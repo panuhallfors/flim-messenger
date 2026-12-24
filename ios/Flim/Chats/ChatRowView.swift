@@ -60,7 +60,7 @@ struct ChatRowView: View {
     @ViewBuilder private var mark: some View {
         switch row.unread {
         case .none: EmptyView()
-        case .count(let count): UnreadMark(count: row.muted ? nil : count).opacity(row.muted ? 0.6 : 1).overlay { if row.muted { Text("\(count)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(palette.canvas)) } }
+        case .count(let count): UnreadMark(count: row.muted ? nil : count).opacity(row.muted ? 0.6 : 1).overlay { if row.muted { Text(count, format: .number).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(palette.canvas)) } }
         case .dot: UnreadMark(count: nil)
         }
     }

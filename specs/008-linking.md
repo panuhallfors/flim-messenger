@@ -55,6 +55,7 @@ Check these on real devices or services as soon as the code allows, before build
 - How long Flim can wait between Signal's reply and finishing the link. The helper's holding time must be shorter. Measured on 2026-12-16: 300 seconds works and 600 does not, so Signal's limit is about 5 minutes and the helper holds a reply for 4.
 - Signal accepts linking connections that come from a server address.
 - The full path on one iPhone: Flim, computer, Signal, back to Flim.
+- A linked device can read a real account's storage with the pinned library: contacts, groups, pins and mutes.
 
 ### core
 
@@ -63,7 +64,11 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-20: after linking, the core asks the main device for the contacts and the block list (`request_contacts`, `request_list`); the contacts file is fetched and read after the fetch (`import_waiting`), and not inside the transaction that stores the message. Tests (`d010_contacts_from_the_main_device_give_the_chats_their_names`, `d010_a_contacts_file_that_is_cut_short_is_an_error_and_changes_nothing`) read a contacts file; downloading it from Signal's file server and answering from a real main device are not yet seen live.
 - Tests (2026-12-20, pass): `d008_the_helper_client_gives_its_key_sealed_for_the_page_and_returns_the_reply` (the key is sealed with the pairing secret and bound to the session; the helper is not given the secret), `d008_a_session_the_helper_has_forgotten_is_reported_as_link_expired`, `d008_a_pairing_code_is_read_as_the_page_writes_it_and_others_are_refused`.
 - Built: the pairing code, the sealed key, picking up the reply through the helper, finishing the link. The helper's session is now started by the page (the app no longer makes it), so the earlier form of the helper's interface is gone.
-- Not in the core: groups and pinned and muted chats arrive from Signal's storage service, which is decision 032 and out of this run. Groups are therefore known from the first message in them (decision 014), and pins and mutes are columns waiting for 032.
+- 2026-12-24: the account's storage is read (`storage`): contacts, groups, pins, mutes, archived and unread marks. The old contact-sync request is gone. Tests (`d008_groups_and_pinned_chats_appear_without_a_message`, `d008_what_the_storage_no_longer_says_is_undone`, `d008_a_group_deleted_here_stays_away_when_the_storage_is_read_again`) use records made in the test. Not seen: reading from Signal, the key from a real linking reply or a Keys message, and the groups' fetch after it.
+- 2026-12-25, command-line tool and a real account: the storage was read with the key from the linking reply, and the first sync ended as done. Contacts, a pinned chat and muted chats (for good and for a day) came through (`d008_a_mute_is_kept_for_a_contact_without_messages`). Not seen, as the account has no groups: groups and their fetch. Also not seen: the key from a Keys message, and the app following a change made on the phone.
+- 2026-12-24: linking directly from the app in the simulator stopped at "invalid linking reply": the core read only the text account field of the main device's reply. It now reads the 16-byte field too (`d008_the_account_of_a_linking_reply_is_read_from_its_bytes_or_its_text`), after which linking worked with a real main device.
+- 2026-12-24: a failure to link is shown at once: after the main device has answered, or when no code could be made at all. A failure to keep the registration up after the account is saved no longer fails the link. Tests pass (`d008_*` in `LinkModelTests`); not yet seen on the Mac.
+
 ### ios
 
 - Tests (2026-12-20, pass): `LinkModelTests` (both paths, the rotating codes, every failure and what it offers, replacing another account's chats, too many devices).
@@ -96,3 +101,7 @@ Check these on real devices or services as soon as the code allows, before build
 - 2026-12-16: the wait between Signal's reply and finishing was measured: 60 and 300 seconds work, 600 does not. The design now has the helper hold a reply for 4 minutes (was: up to 10 minutes from the start of the session), and says what the user sees when linking took too long. Edited in place at the project owner's instruction, although core and server were already implementing; the helper and the core were changed to match.
 - 2026-12-20: server and site built; the page, not the app, starts the helper's session
 - 2026-12-20: iOS written (built), not yet compiled on the Mac
+- 2026-12-24: core reads the storage; iOS no longer has the syncing screen. The live read is not yet checked
+- 2026-12-24: the design says how the account's storage is read. Edited in place at the project owner's instruction
+- 2026-12-24: the design no longer has a syncing screen; iOS back to accepted until it is removed. Edited in place at the project owner's instruction
+- 2026-12-25: contacts, pins and mutes read from Signal; groups are left for later

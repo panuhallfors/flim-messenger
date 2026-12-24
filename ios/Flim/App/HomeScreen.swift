@@ -52,7 +52,7 @@ struct HomeScreen: View {
                 if environment.app.phase == .unlinkedElsewhere { UnlinkedBanner(app: environment.app) }
                 UpdateNotice(model: environment.updates)
                 ChatListScreen(
-                    model: list, search: search, openChat: openChat, openSettings: { showingSettings = true }, newChat: { Task { await loadContacts() } })
+                    model: list, search: search, openChat: openChat, openSettings: { showingSettings = true }, newChat: { Task { await loadContacts(); showingNewChat = true } })
             }
             if let open {
                 ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
@@ -121,7 +121,7 @@ struct HomeScreen: View {
             }
         }
         .sheet(isPresented: $showingNewChat) {
-            NewChatSheet(contacts: contacts, open: { id in
+            NewChatSheet(contacts: contacts, syncing: list.sync != .done, finder: environment.core, open: { id in
                 showingNewChat = false
                 openChat(id, nil)
             }, newGroup: {
@@ -140,8 +140,14 @@ struct HomeScreen: View {
         }
         .task {
             await list.reload()
-            for await _ in environment.changes.changes() { await list.reload() }
+            for await _ in environment.changes.changes() {
+                await list.reload()
+                await followOpenChat()
+            }
         }
+        .task { await list.followSync() }
+        // Contacts that arrive while New chat is open show up in it.
+        .onChange(of: list.sync) { if showingNewChat { Task { await loadContacts() } } }
     }
 
     private func openChat(_ id: String, _ frame: CGRect?) {
@@ -152,6 +158,17 @@ struct HomeScreen: View {
         open = OpenChat(
             id: id, origin: origin, model: model, trust: TrustModel(chatID: id, source: environment.core),
             info: ChatInfoModel(chatID: id, source: environment.core), recording: recording(for: id))
+    }
+
+    /// A chat begun by phone number becomes the account's when the person answers: stay in it.
+    private func followOpenChat() async {
+        // Not in the middle of a recording: the next change tries again.
+        guard let id = open?.id, open?.recording.state == .idle else { return }
+        let core = environment.core
+        guard let now = try? await FlimKit.background({ try core.currentChat(chatId: id) }), now != id, open?.id == id else { return }
+        let typed = open?.model.text ?? ""
+        openChat(now, nil)
+        if !typed.isEmpty { open?.model.text = typed }
     }
 
     private func recording(for id: String) -> RecordingModel {
@@ -175,7 +192,6 @@ struct HomeScreen: View {
         contacts = loaded.map {
             NewChatSheet.Contact(id: $0.id, name: Words.name(DisplayName(Title(name: $0.name, number: $0.number))))
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        showingNewChat = true
     }
 }
 

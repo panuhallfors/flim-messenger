@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+# Runs flim-cli, from any directory. For dedicated test accounts only.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+exec cargo run --locked -p flim-cli -- "$@"
