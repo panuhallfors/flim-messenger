@@ -54,3 +54,4 @@ Design: [`013-unsupported-messages.design.md`](013-unsupported-messages.design.m
 - 2026-12-20: core built: placeholders, kept originals and reading them again
 - 2026-12-20: iOS written (built), not yet compiled on the Mac
 - 2026-12-20: the line for a message that could not be read is not built: it waits for the decryption retry request
+- 2026-12-24: the retry request is outlined in specs/future/decryption-retry.md
