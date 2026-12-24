@@ -77,7 +77,7 @@ struct SettingsScreen: View {
                         toggle("settings.linkPreviews", model.linkPreviews, note: "settings.linkPreviews.note") { await model.setLinkPreviews($0) }
                         RowDivider(inset: 16)
                         Button { showingBlocked = true } label: {
-                            row("settings.blocked") { Text("\(model.blockedCount)").foregroundStyle(Color(palette.textSecondary)); Image(systemName: "chevron.right").foregroundStyle(Color(palette.textSecondary)) }
+                            row("settings.blocked") { Text(model.blockedCount, format: .number).foregroundStyle(Color(palette.textSecondary)); Image(systemName: "chevron.right").foregroundStyle(Color(palette.textSecondary)) }
                         }.buttonStyle(.plain)
                     }
                     Text("settings.signalNotTold").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)).padding(.horizontal, Metrics.screenMargin + 4)

@@ -106,7 +106,7 @@ struct MediaGrid: View {
                         AttachmentTile(attachment: attachments[at]).frame(width: range.count == 1 ? 240 : 118.5, height: 118.5)
                             .overlay {
                                 if layout.more > 0, at == 3 {
-                                    Color.black.opacity(0.5).overlay { Text("+\(layout.more)").font(.title2.bold()).foregroundStyle(.white) }
+                                    Color.black.opacity(0.5).overlay { Text(verbatim: "+\(layout.more)").font(.title2.bold()).foregroundStyle(.white) }
                                 }
                             }
                     }

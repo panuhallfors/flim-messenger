@@ -77,7 +77,7 @@ struct PollBubble: View {
                 .foregroundStyle(Color(option.mine ? palette.controlAccent : palette.textSecondary))
             Text(option.text).foregroundStyle(Color(palette.textPrimary)).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            Text("\(option.voters.count)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(palette.textSecondary))
+            Text(option.voters.count, format: .number).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(palette.textSecondary))
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .background(alignment: .leading) {

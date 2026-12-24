@@ -215,7 +215,7 @@ struct UnreadMark: View {
 
     var body: some View {
         if let count, count > 0 {
-            Text("\(count)")
+            Text(count, format: .number)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color(palette.canvas))
                 .padding(.horizontal, 6)

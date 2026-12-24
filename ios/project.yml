@@ -13,6 +13,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    # The compiler reads the texts, with their types, into the string catalogs.
+    SWIFT_EMIT_LOC_STRINGS: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
