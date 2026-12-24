@@ -123,3 +123,9 @@ Not possible with one account and one phone. Do these when you have a second tes
 | A link preview is made for a real page, and the page sees only an address and nothing else | 012 | The real app, a page you control with an access log. |
 | The whole same-phone linking path: the `/link` page on a computer, the pairing code scanned by Flim, the Signal code scanned in Signal, and Flim finishing by itself | 008 | The real app, the hosted helper and page, a computer, the Signal phone |
 | One hour with Flim open and idle uses no more battery than one hour with Signal's own app open, and a message sent from another phone appears within a few seconds | 035 | A usable build, two phones, Settings → Battery |
+| In the viewer, Save puts the photo or video in the library (asking only to add, and only on the tap), Share hands over a working file, Forward sends it on, Reply returns to the chat with the quote; none of the four is offered for what is seen once | 016 | The real app, a second account for the forward. |
+| A picture drawn on in the preview arrives with the drawing, at the size of the picture, and taking the drawing off sends the picture as it was | 016 | The real app, with a finger and with a pencil if there is one. |
+| A voice caption is recorded in the preview and arrives as a voice message right after the photo, in the official apps too | 016 | The real app, a second account. |
+| HD sends the picture at its full size (up to 4096 px) and standard at 1600 px, and neither shows where it was taken | 016 | The real app, a second account. |
+| Everything shared (media, files, links) lists what the chat has, a file opens in the system's viewer, and the grid opens the viewer at the right picture | 016 | The real app, a chat with all three. |
+

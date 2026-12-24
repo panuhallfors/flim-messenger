@@ -5,7 +5,7 @@ title: Media, files and other attachments
 kind: product
 status:
   core: built
-  ios: implementing
+  ios: built
   android: deferred
 created: 2026-12-13
 amends: []
@@ -42,6 +42,7 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - Built: attachments as a list on a message, fetching (not before a request is accepted), writing several files, metadata stripped for JPEG, PNG and WebP, view-once, the shared-media view, files removed with their message.
 - Built later the same day: polls (create, vote, change or take back a vote, close; older votes, closed polls and invalid choices are ignored), contact cards (sent and received), a place sent as a link to a map (`https://www.google.com/maps?q=…`), and forwarding a message with its files to other chats. Tests in `tests/shared.rs` and the forward test in `tests/media.rs`.
 - Waiting for the app: camera and picking, thumbnails and the grid, cleaning of HEIC and video (the core refuses what it cannot clean), full-screen viewing. Waiting for live Signal: real uploads and downloads in both directions with the official apps. Files over 64 MB need streaming and are refused.
+- A copy opened for viewing, sharing or saving ends in what the file is when it was sent without a name (2026-12-24, pass): `d016_a_copy_opened_for_viewing_ends_in_what_the_file_is_when_it_was_sent_without_a_name`.
 - After a review (2026-12-20, pass): `d016_details_after_the_start_of_the_picture_go_too`.
 
 ### ios
@@ -49,7 +50,9 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - Tests (2026-12-20, pass): `MediaTests` (the layout of one and several, sizes and lengths, quality, preparing, view once, the shared media by month).
 - Built: the tray with gallery, camera and files, the preview before sending, the grid, files, the viewer with swipe and the controls, and view once.
 - Built later the same day: the tray rows for contact, location and poll, the poll with a bar for each choice and one tap to vote, the contact card with a way to save it, sending the place as a link, and forwarding from the message menu (`PollTests`, `CardTests`, `SharingSendTests`, `ForwardTests`).
-- Not built: drawing, a voice caption, the screen of everything shared (S33, its model is done) and the viewer's Save, Share and Forward. The system camera is used for now, by the user's choice (2026-12-24); Flim's own camera with tap and hold is outlined in `specs/future/own-camera.md`. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
+- Built on 2026-12-24 (`MediaTests`, `ViewerTests`): the viewer of S30 to S32 with sender, time, place in the set, caption, a strip of pictures, and Share, Forward, Save and Reply (Reply only when opened from the chat; nothing of it for what is seen once); the screen of everything shared (S33: Media, Files, Links by month, reached from the chat's info); files open in the system's viewer; the preview of S26 with the picture large, drawing with PencilKit (taken off again, starting over when opened again), HD, "1×", more pictures, and a voice caption recorded there and sent as a voice message right after the pictures (a failed second send does not send the pictures again).
+- HD did nothing before: pictures were made at standard quality when chosen. They are now prepared at the highest quality and made smaller only when sent at standard.
+- Left out: the "⋯" button of S30 (its content is not in the design), and the length on video tiles of S33 (the core does not keep it). The system camera is used, by the user's choice (2026-12-24); Flim's own with tap and hold is outlined in `specs/future/own-camera.md`. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -66,3 +69,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - 2026-12-20: iOS: tray rows, poll, contact card, place and forwarding written; the rest of the decision stays to do
 - 2026-12-24: votes that arrive before their poll wait for it, as edits and deletes do
 - 2026-12-24: the system camera is used for now; an outline for Flim's own camera is in specs/future
+- 2026-12-24: iOS built: the viewer with its actions, everything shared, drawing, a voice caption and the preview of S26; HD now takes effect

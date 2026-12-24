@@ -314,19 +314,19 @@ pub fn open_copy(db: &Db, files: &Path, id: i64) -> Result<Option<PathBuf>> {
     };
     // The message may have gone meanwhile, and then nothing would remove it.
     let transaction = db.transaction()?;
-    let file_name: Option<Option<String>> = db.run(|c| {
+    let named: Option<(Option<String>, String)> = db.run(|c| {
         rusqlite::OptionalExtension::optional(c.query_row(
-            "SELECT file_name FROM attachments WHERE id = ?1",
+            "SELECT file_name, content_type FROM attachments WHERE id = ?1",
             [id],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         ))
     })?;
-    let Some(file_name) = file_name else {
+    let Some((file_name, content_type)) = named else {
         return Ok(None);
     };
     let folder = files.join(OPEN).join(format!("{id}-{}", fresh_name()));
     std::fs::create_dir_all(&folder)?;
-    let path = folder.join(safe_name(file_name.as_deref()));
+    let path = folder.join(copy_name(file_name.as_deref(), &content_type));
     if let Err(error) = write_private(&path, &bytes) {
         let _ = std::fs::remove_dir_all(&folder);
         return Err(error);
@@ -337,10 +337,38 @@ pub fn open_copy(db: &Db, files: &Path, id: i64) -> Result<Option<PathBuf>> {
 
 /// The name a file was sent with, if it can be a file's name here. It comes
 /// from the sender, so it must not lead to another folder.
-fn safe_name(name: Option<&str>) -> &str {
+fn safe_name(name: Option<&str>) -> Option<&str> {
     name.and_then(|name| Path::new(name).file_name()?.to_str())
         .filter(|name| name.len() <= 255 && !name.contains('\0'))
-        .unwrap_or("file")
+}
+
+/// The name of an opened copy. Photos and videos are usually sent without a
+/// name, and the system's viewers, sharing and playing need an ending that says
+/// what the file is.
+fn copy_name(name: Option<&str>, content_type: &str) -> String {
+    if let Some(name) = safe_name(name) {
+        return name.to_owned();
+    }
+    let ending = match content_type.to_ascii_lowercase().as_str() {
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/png" => "png",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/heic" => "heic",
+        "video/mp4" => "mp4",
+        "video/quicktime" => "mov",
+        "audio/aac" => "aac",
+        "audio/mp4" | "audio/m4a" => "m4a",
+        "audio/mpeg" => "mp3",
+        "application/pdf" => "pdf",
+        "text/plain" => "txt",
+        _ => "",
+    };
+    if ending.is_empty() {
+        "file".to_owned()
+    } else {
+        format!("file.{ending}")
+    }
 }
 
 /// Removes a copy that [`open_copy`] made.

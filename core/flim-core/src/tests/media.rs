@@ -690,6 +690,29 @@ fn own_document(pair: &Pair, name: &str) -> i64 {
 }
 
 #[tokio::test]
+async fn d016_a_copy_opened_for_viewing_ends_in_what_the_file_is_when_it_was_sent_without_a_name() {
+    let pair = pair().await;
+    let folder = pair.directory.path().join("files");
+    let mut unnamed = file(&pair, "source", "text/plain", b"hello");
+    unnamed.file_name = None;
+    let files = [unnamed];
+    let media = media_of(&files, &folder, false);
+    let id = send::write_media(&pair.client, &pair.chat(), "", None, media)
+        .unwrap()
+        .attachments[0]
+        .id;
+    let copy = attachments::open_copy(pair.db(), &folder, id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(copy.file_name().unwrap(), "file.txt");
+    // A name that was sent is kept, and one that leads elsewhere is not used.
+    let named = attachments::open_copy(pair.db(), &folder, own_document(&pair, "../a.txt"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(named.file_name().unwrap(), "a.txt");
+}
+
+#[tokio::test]
 async fn d009_each_file_is_kept_encrypted_with_a_key_of_its_own() {
     let pair = pair().await;
     let folder = pair.directory.path().join("files");
