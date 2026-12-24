@@ -1,0 +1,9 @@
+# Copyright 2026 Panu Hällfors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Findings of the image scan that are accepted, each with its reason and a date
+# after which the scan reports it again.
+
+# glibc: buffer overflow when converting to the CP1255 or CP1258 character set.
+# Debian has no fixed package, and the servers convert to neither.
+CVE-2026-146838 exp:2027-03-24

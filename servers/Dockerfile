@@ -21,7 +21,9 @@ COPY core/vendor/libsignal-service-rs/certs core/vendor/libsignal-service-rs/cer
 WORKDIR /src/servers/${SERVICE}
 RUN cargo build --release --locked && cp target/release/${SERVICE} /out
 
-FROM gcr.io/distroless/cc-debian12:nonroot
+# Its Debian may be newer than the build image's, never older: a program built
+# against a newer C library does not start.
+FROM gcr.io/distroless/cc-debian13:nonroot
 COPY --from=build /out /server
 USER 10001:10001
 ENTRYPOINT ["/server"]
