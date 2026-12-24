@@ -1,6 +1,6 @@
 # Asking for a message to be sent again: outline
 
-Status: outline, not a decision. Date: 2026-12-24. No design yet.
+Status: outline, written up as draft decision 036 on 2026-12-24. Date: 2026-12-24. No design yet.
 
 ## Why this note exists
 

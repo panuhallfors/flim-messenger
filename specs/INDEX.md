@@ -68,3 +68,4 @@ Status is per component: `draft` | `accepted` | `implementing` | `built` | `done
 |----|------|------|-----|---------|--------|------|--------|--------|
 | 032 | [account-changes-from-flim](032-account-changes-from-flim.md) | deferred | deferred | deferred | — | — | Pin, mute, archive and mark as unread in Flim, synced to all devices | — |
 | 033 | [reaction-doorbell](033-reaction-doorbell.md) | deferred | deferred | deferred | — | — | Reactions ring too, and nothing empty is shown, once Apple allows it | — |
+| 036 | [decryption-retry](036-decryption-retry.md) | draft | draft | deferred | — | — | An unreadable message is asked for again from its sender, and a line shows only if no copy comes | [design](036-decryption-retry.design.md) |
