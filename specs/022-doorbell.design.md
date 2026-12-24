@@ -71,23 +71,28 @@ On iOS the generic text can therefore also appear for a message that was already
 
 ### Telling the user (S04b)
 
-Shown once after linking, before the phone's own permission question:
+Shown once after linking, before the phone's own permission question. The title is "About notifications", followed by: Flim isn't the official Signal app, so notifications work a little differently.
 
-- Messages from Flim users arrive right away.
-- Messages from Signal users sometimes arrive late, and are always there when Flim is opened.
-- Notifications go through Flim's own service. It never sees what is written, the user's number or their contacts.
-- If Signal is on this phone too, the same message may be notified twice. Notifications can be turned off in either app: with Signal's off, some messages arrive late; with Flim's off, Signal still notifies about everything.
+**When messages arrive**
 
-One action: "Turn on notifications". If permission is refused, everything else still works.
+- From people who use Flim: right away.
+- From people who use Signal: sometimes late, and always there when Flim is opened.
+
+**Good to know**
+
+- Private: notifications go through Flim's own service. It never sees what is written, the user's number or their contacts.
+- Signal on this phone too? The user may be notified twice. Notifications can be turned off in either app; with Signal's off, some messages arrive later.
+
+Two actions: "Turn on notifications" and "Not now". If notifications are not turned on, or permission is refused, everything else still works.
 
 ### What others can learn
 
-| Who | What |
-|---|---|
-| Relay, stored data | Push addresses, and how many chats each device can be rung for |
+| Who                    | What                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relay, stored data     | Push addresses, and how many chats each device can be rung for                                                                                       |
 | Relay, if watched live | When a token is rung and from which network address. Because tokens do not change, a pair's activity could be followed without knowing who they are. |
-| Apple, Google | That a phone received a push, and when |
-| Contacts | That the user runs Flim. Not whether they are muted. |
+| Apple, Google          | That a phone received a push, and when                                                                                                               |
+| Contacts               | That the user runs Flim. Not whether they are muted.                                                                                                 |
 
 ## Platform notes
 
@@ -105,3 +110,4 @@ _(none)_
 - 2026-12-13: titles and summaries do not ring; the receiving side waits up to 20 seconds for a title
 - 2026-12-13: rings only for new messages; mutes come from Signal; registrations are removed when unlinked or no longer valid
 - 2026-12-13: the relay supports both of Apple's push services
+- 2026-12-24: new layout and wording for telling the user (S04b), edited in place although built; no longer says that Signal still notifies when Flim's notifications are off

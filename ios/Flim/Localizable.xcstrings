@@ -2380,42 +2380,119 @@
         }
       }
     },
-    "doorbell.both" : {
-      "extractionState" : "stale",
+    "doorbell.arrival" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If Signal is on this phone too, the same message may be notified twice. You can turn notifications off in either app: with Signal’s off, some messages arrive late; with Flim’s off, Signal still notifies about everything."
+            "value" : "When messages arrive"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jos Signal on myös tässä puhelimessa, sama viesti voi ilmoittaa kahdesti. Voit sammuttaa ilmoitukset kummasta tahansa: jos Signalin ilmoitukset ovat pois, osa viesteistä saapuu myöhässä; jos Flimin ovat pois, Signal ilmoittaa silti kaikesta."
+            "value" : "Milloin viestit saapuvat"
+          }
+        }
+      }
+    },
+    "doorbell.both" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You may be notified twice. You can turn notifications off in either app; with Signal’s off, some messages arrive later."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viesti voi ilmoittaa kahdesti. Voit sammuttaa ilmoitukset kummasta tahansa sovelluksesta; jos Signalin ilmoitukset ovat pois, osa viesteistä saapuu myöhemmin."
+          }
+        }
+      }
+    },
+    "doorbell.both.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal on this phone too?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onko Signal myös tässä puhelimessa?"
           }
         }
       }
     },
     "doorbell.flim" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Messages from people who use Flim arrive right away."
+            "value" : "Right away."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flimiä käyttävien viestit saapuvat heti."
+            "value" : "Heti."
+          }
+        }
+      }
+    },
+    "doorbell.flim.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From people who use Flim"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flimiä käyttäviltä"
+          }
+        }
+      }
+    },
+    "doorbell.goodToKnow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good to know"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hyvä tietää"
+          }
+        }
+      }
+    },
+    "doorbell.intro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim isn’t the official Signal app, so notifications work a little differently."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flim ei ole virallinen Signal-sovellus, joten ilmoitukset toimivat hieman eri tavalla."
           }
         }
       }
     },
     "doorbell.notNow" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2432,7 +2509,6 @@
       }
     },
     "doorbell.relay" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2448,19 +2524,50 @@
         }
       }
     },
-    "doorbell.signal" : {
-      "extractionState" : "stale",
+    "doorbell.relay.title" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Messages from people who use Signal sometimes arrive late. They are always there when you open Flim."
+            "value" : "Private"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signalia käyttävien viestit saapuvat joskus myöhässä. Ne ovat aina perillä, kun avaat Flimin."
+            "value" : "Yksityinen"
+          }
+        }
+      }
+    },
+    "doorbell.signal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sometimes late. Always there when you open Flim."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joskus myöhässä. Aina perillä, kun avaat Flimin."
+          }
+        }
+      }
+    },
+    "doorbell.signal.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From people who use Signal"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signalia käyttäviltä"
           }
         }
       }
@@ -2470,19 +2577,18 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifications"
+            "value" : "About notifications"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ilmoitukset"
+            "value" : "Tietoa ilmoituksista"
           }
         }
       }
     },
     "doorbell.turnOn" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
