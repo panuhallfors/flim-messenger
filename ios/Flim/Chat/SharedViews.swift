@@ -182,7 +182,7 @@ struct ContactPicker: UIViewControllerRepresentable {
 
 /// Where the user is, once, when they choose to share a place (decision 016).
 @MainActor
-final class PlaceFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class PlaceFinder: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     enum State: Equatable { case waiting, found(Double, Double), refused, failed }
     @Published private(set) var state = State.waiting
     private let manager = CLLocationManager()
@@ -214,7 +214,7 @@ final class PlaceFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
         state = .found(place.coordinate.latitude, place.coordinate.longitude)
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { state = .failed }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: any Swift.Error) { state = .failed }
 }
 
 /// "Send my location": shown once the phone has it, sent as a link to a map.

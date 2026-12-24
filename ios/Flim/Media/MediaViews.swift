@@ -9,7 +9,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Pictures from the core, decrypted in memory and kept for a short while only.
-final class PictureCache: Sendable {
+@MainActor
+final class PictureCache {
     static let shared = PictureCache()
     private let cache = NSCache<NSNumber, UIImage>()
 
@@ -156,7 +157,7 @@ struct AttachmentTile: View {
         guard let core, !fetching else { return }
         fetching = true
         Task {
-            _ = try? await background { try core.fetchAttachment(attachmentId: attachment.id) }
+            _ = try? await FlimKit.background { try core.fetchAttachment(attachmentId: attachment.id) }
             fetching = false
         }
     }
@@ -186,7 +187,7 @@ struct FileRow: View {
 
     private func open() async {
         guard attachment.state == .present, let core,
-            let path = try? await background({ try core.attachmentOpen(attachmentId: attachment.id) })
+            let path = try? await FlimKit.background({ try core.attachmentOpen(attachmentId: attachment.id) })
         else { return }
         opened = SharedFile(url: URL(fileURLWithPath: path), path: path)
     }
@@ -237,6 +238,7 @@ struct AttachTray: View {
     let poll: () -> Void
     @State private var pickedItems: [PhotosPickerItem] = []
     @State private var importing = false
+    @State private var picking = false
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
 
@@ -244,7 +246,7 @@ struct AttachTray: View {
         VStack(spacing: 14) {
             SheetHeader(title: "media.attach", close: { dismiss() })
             Card {
-                PhotosPicker(selection: $pickedItems, maxSelectionCount: MediaSendModel.maximumItems, matching: .any(of: [.images, .videos])) { row("media.gallery", "photo.on.rectangle") }
+                Button { picking = true } label: { row("media.gallery", "photo.on.rectangle") }.buttonStyle(.plain)
                 RowDivider(inset: 14)
                 Button { camera() } label: { row("media.camera", "camera") }.buttonStyle(.plain)
                 RowDivider(inset: 14)
@@ -260,6 +262,7 @@ struct AttachTray: View {
         }
         .background(Color(palette.sheetCanvas))
         .presentationDetents([.medium, .large])
+        .photosPicker(isPresented: $picking, selection: $pickedItems, maxSelectionCount: MediaSendModel.maximumItems, matching: .any(of: [.images, .videos]))
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let urls = try? result.get() else { return }
             let files = urls.compactMap { try? MediaPreparer.file(at: $0) }
@@ -340,7 +343,7 @@ struct ViewerPage: View {
             if !current { player?.pause(); return }
             if attachment.contentType.hasPrefix("video/") {
                 if let player { player.play(); return }
-                if let opened = try? await background({ try core.attachmentOpen(attachmentId: attachment.id) }) {
+                if let opened = try? await FlimKit.background({ try core.attachmentOpen(attachmentId: attachment.id) }) {
                     path = opened
                     player = AVPlayer(url: URL(fileURLWithPath: opened))
                     player?.play()
@@ -354,7 +357,7 @@ struct ViewerPage: View {
             player = nil
             if let path, let core {
                 self.path = nil
-                Task { _ = try? await background { try core.attachmentClose(path: path) } }
+                Task { _ = try? await FlimKit.background { try core.attachmentClose(path: path) } }
             }
         }
     }

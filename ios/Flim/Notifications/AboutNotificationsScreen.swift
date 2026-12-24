@@ -1,6 +1,7 @@
 // Copyright 2026 Panu Hällfors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import FlimKit
 import SwiftUI
 
 /// Told once after linking, before the phone's own permission question (decision 022, board S04b).

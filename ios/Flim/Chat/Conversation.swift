@@ -70,8 +70,8 @@ struct ConversationScreen: View {
                 guard let voice = message.voiceAttachment else { return .some(nil) }
                 return .some(PlaybackPlanner.Entry(attachmentID: voice.id, messageID: message.message.id, played: voice.played, outgoing: message.outgoing))
             }
-            if let next = PlaybackPlanner.next(after: ended, in: entries), let core = environment.core as? (any MediaReading & VoicePlayed) {
-                PlaybackCenter.shared.toggle(attachmentID: next, core: core, onEnd: { _ in })
+            if let next = PlaybackPlanner.next(after: ended, in: entries) {
+                PlaybackCenter.shared.toggle(attachmentID: next, core: environment.core, onEnd: { _ in })
             }
         }
         .environment(\.openViewer) { id in viewing = viewerSet(around: id) }

@@ -26,15 +26,16 @@ final class NotificationService: UNNotificationServiceExtension {
             // While the app is open it listens and holds the lock: what arrives
             // is in the database within moments (decision 035).
             let report: FetchReport?
-            let notices: [Notice]
             do {
                 report = try core.fetch(notificationMode: true, timeoutSeconds: 25, lingerSeconds: 20)
-                // The core says what to show, once; the first notice is this push's.
-                notices = try core.noticesDue(openChat: nil)
             } catch FlimCoreBindings.Error.Busy {
                 report = nil
-                notices = try WhileAppListens.notices(limit: .seconds(20), interval: .milliseconds(500)) { try core.noticesDue(openChat: nil) }
             }
+            // The core says what to show, once; the first notice is this push's.
+            let due = { try core.noticesDue(openChat: nil) }
+            let notices = report == nil
+                ? try WhileAppListens.notices(limit: .seconds(20), interval: .milliseconds(500), due: due)
+                : try due()
             let hide = Mutex(false)
             let semaphore = DispatchSemaphore(value: 0)
             UNUserNotificationCenter.current().getNotificationSettings { settings in

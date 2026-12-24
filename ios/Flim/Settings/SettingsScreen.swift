@@ -176,7 +176,14 @@ extension URL: @retroactive Identifiable {
 /// The system's share sheet.
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    var finished: () -> Void = {}
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in finished() }
+        return controller
+    }
+
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 

@@ -27,75 +27,23 @@ struct ChatInfoScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    VStack(spacing: 10) {
-                        AvatarView(content: info.kind == .group ? .group : .initials(info.name.initials), size: 96)
-                        Text(Words.name(info.name)).font(.flim(Typography.heroName)).multilineTextAlignment(.center)
-                        if info.kind == .group { Text("chat.members \(info.members.count)").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)) }
-                    }
-                    .padding(.top, 20)
-                    if !info.description.isEmpty {
-                        Card { Text(info.description).font(.system(size: 15.5)).padding(14).frame(maxWidth: .infinity, alignment: .leading) }
-                    }
-                    Card {
-                        row("info.disappearing", detail: info.kind == .group ? timerText(info.timer) : timerText(conversation.disappearingSeconds)) { showingTimer = true }
-                            .disabled(info.kind == .group && !(info.permissions?.canEditDetails ?? false))
-                        if info.kind == .person {
-                            RowDivider(inset: 14)
-                            row("info.safetyNumber", detail: info.verified ? String(localized: "info.verified") : "") { showingSafety = true }
-                        }
-                        RowDivider(inset: 14)
-                        row("info.media", detail: "\(info.mediaCount)") { showingShared = true }
-                    }
-                    if info.kind == .group, let edit {
-                        groupSections(edit)
-                    }
-                    Card {
-                        Button(role: .destructive) { asking = true } label: {
-                            Text(trust.state == .blocked ? "blocked.unblock" : (info.kind == .group ? "info.blockGroup" : "info.block"))
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        }
-                    }
+            sheets
+                .confirmationDialog("group.leave.message", isPresented: $asksToLeave, titleVisibility: .visible) {
+                    Button("group.leave", role: .destructive) { Task { if await edit?.leave() == true { dismiss() } } }
+                    Button("common.cancel", role: .cancel) {}
                 }
-                .padding(.bottom, 30)
-            }
-            .background(Canvas())
-            .navigationTitle(info.kind == .group ? "info.groupTitle" : "info.contactTitle")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("common.done") { dismiss() } } }
-            .confirmationDialog(trust.state == .blocked ? "blocked.unblockPerson.message" : "info.block.message", isPresented: $asking, titleVisibility: .visible) {
-                Button(trust.state == .blocked ? "blocked.unblock" : "info.block", role: trust.state == .blocked ? nil : .destructive) {
-                    Task { if trust.state == .blocked { await trust.unblock() } else { await trust.block() }; await info.load() }
+                .alert("group.leave.pickAdmin", isPresented: $leaveBlocked) { Button("common.done", role: .cancel) {} }
+                .confirmationDialog("group.removeMember.message", isPresented: removing, titleVisibility: .visible) {
+                    Button("group.removeMember", role: .destructive) {
+                        if let member = memberToRemove { Task { await edit?.remove(member.id); await info.load() } }
+                        memberToRemove = nil
+                    }
+                    Button("common.cancel", role: .cancel) { memberToRemove = nil }
                 }
-                Button("common.cancel", role: .cancel) {}
-            }
-            .sheet(isPresented: $showingTimer) { DisappearingScreen(current: info.kind == .group ? info.timer : conversation.disappearingSeconds) { seconds in
-                Task {
-                    if info.kind == .group { await edit?.setTimer(seconds) } else { await conversation.setTimer(seconds: seconds) }
-                    await info.load()
+                .navigationDestination(isPresented: $showingShared) {
+                    SharedMediaScreen(model: SharedMediaModel(chatID: info.chatID, source: environment.core), info: info, environment: environment)
                 }
-            } }
-            .sheet(isPresented: $showingDetails) { if let edit { GroupDetailsScreen(edit: edit, info: info) } }
-            .sheet(isPresented: $showingRules) { if let edit { GroupRulesScreen(edit: edit, info: info) } }
-            .sheet(isPresented: $showingLink) { if let edit { GroupLinkScreen(edit: edit, info: info) } }
-            .sheet(isPresented: $showingAdd) { if let edit { AddMembersScreen(edit: edit, info: info, environment: environment) } }
-            .confirmationDialog("group.leave.message", isPresented: $asksToLeave, titleVisibility: .visible) {
-                Button("group.leave", role: .destructive) { Task { if await edit?.leave() == true { dismiss() } } }
-                Button("common.cancel", role: .cancel) {}
-            }
-            .alert("group.leave.pickAdmin", isPresented: $leaveBlocked) { Button("common.done", role: .cancel) {} }
-            .confirmationDialog("group.removeMember.message", isPresented: Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } }), titleVisibility: .visible) {
-                Button("group.removeMember", role: .destructive) {
-                    if let member = memberToRemove { Task { await edit?.remove(member.id); await info.load() } }
-                    memberToRemove = nil
-                }
-                Button("common.cancel", role: .cancel) { memberToRemove = nil }
-            }
-            .navigationDestination(isPresented: $showingShared) {
-                SharedMediaScreen(model: SharedMediaModel(chatID: info.chatID, source: environment.core), info: info, environment: environment)
-            }
-            .sheet(isPresented: $showingSafety) { SafetyNumberScreen(model: SafetyNumberModel(chatID: info.chatID, source: environment.core)) }
+                .sheet(isPresented: $showingSafety) { SafetyNumberScreen(model: SafetyNumberModel(chatID: info.chatID, source: environment.core)) }
         }
         .task {
             await info.load()
@@ -106,6 +54,91 @@ struct ChatInfoScreen: View {
                 await model.loadLink()
             }
         }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                identity
+                if !info.description.isEmpty {
+                    Card { Text(info.description).font(.system(size: 15.5)).padding(14).frame(maxWidth: .infinity, alignment: .leading) }
+                }
+                overview
+                if info.kind == .group, let edit {
+                    groupSections(edit)
+                }
+                Card {
+                    Button(role: .destructive) { asking = true } label: {
+                        Text(blockRowTitle).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    }
+                }
+            }
+            .padding(.bottom, 30)
+        }
+        .background(Canvas())
+        .navigationTitle(screenTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("common.done") { dismiss() } } }
+    }
+
+    /// The page with what edits it. The modifiers are in two parts so that the compiler can type-check them.
+    private var sheets: some View {
+        page
+            .confirmationDialog(blockMessage, isPresented: $asking, titleVisibility: .visible) {
+                Button(blockAction, role: blockRole) { Task { await toggleBlock() } }
+                Button("common.cancel", role: .cancel) {}
+            }
+            .sheet(isPresented: $showingTimer) {
+                DisappearingScreen(current: timer) { seconds in Task { await setTimer(seconds) } }
+            }
+            .sheet(isPresented: $showingDetails) { if let edit { GroupDetailsScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingRules) { if let edit { GroupRulesScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingLink) { if let edit { GroupLinkScreen(edit: edit, info: info) } }
+            .sheet(isPresented: $showingAdd) { if let edit { AddMembersScreen(edit: edit, info: info, environment: environment) } }
+    }
+
+    private var identity: some View {
+        VStack(spacing: 10) {
+            AvatarView(content: info.kind == .group ? .group : .initials(info.name.initials), size: 96)
+            Text(Words.name(info.name)).font(.flim(Typography.heroName)).multilineTextAlignment(.center)
+            if info.kind == .group { Text("chat.members \(info.members.count)").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.textSecondary)) }
+        }
+        .padding(.top, 20)
+    }
+
+    private var overview: some View {
+        Card {
+            row("info.disappearing", detail: timerText(timer)) { showingTimer = true }
+                .disabled(info.kind == .group && !(info.permissions?.canEditDetails ?? false))
+            if case .person = info.kind {
+                RowDivider(inset: 14)
+                row("info.safetyNumber", detail: info.verified ? String(localized: "info.verified") : "") { showingSafety = true }
+            }
+            RowDivider(inset: 14)
+            row("info.media", detail: "\(info.mediaCount)") { showingShared = true }
+        }
+    }
+
+    private var timer: UInt32 { info.kind == .group ? info.timer : conversation.disappearingSeconds }
+    private var blocked: Bool { trust.state == .blocked }
+    private var screenTitle: LocalizedStringKey { info.kind == .group ? "info.groupTitle" : "info.contactTitle" }
+    private var blockRowTitle: LocalizedStringKey { blocked ? "blocked.unblock" : (info.kind == .group ? "info.blockGroup" : "info.block") }
+    private var blockMessage: LocalizedStringKey { blocked ? "blocked.unblockPerson.message" : "info.block.message" }
+    private var blockAction: LocalizedStringKey { blocked ? "blocked.unblock" : "info.block" }
+    private var blockRole: ButtonRole? { blocked ? nil : .destructive }
+
+    private var removing: Binding<Bool> {
+        Binding(get: { memberToRemove != nil }, set: { if !$0 { memberToRemove = nil } })
+    }
+
+    private func toggleBlock() async {
+        if blocked { await trust.unblock() } else { await trust.block() }
+        await info.load()
+    }
+
+    private func setTimer(_ seconds: UInt32) async {
+        if info.kind == .group { await edit?.setTimer(seconds) } else { await conversation.setTimer(seconds: seconds) }
+        await info.load()
     }
 
     @ViewBuilder private func groupSections(_ edit: GroupEditModel) -> some View {

@@ -9,7 +9,7 @@ import UserNotifications
 /// Puts Flim's notifications on the screen with the system's own (decision 020).
 /// Nothing leaves the phone: the texts are made here, from what the core says.
 final class SystemNoticeBoard: NoticeBoard {
-    private let center = UNUserNotificationCenter.current()
+    private var center: UNUserNotificationCenter { .current() }
 
     /// Asks once, when the first notification could be shown.
     func requestPermission() async {

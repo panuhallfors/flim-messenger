@@ -155,7 +155,7 @@ struct QuoteView: View {
 }
 
 struct LinkPreviewCard: View {
-    let preview: Preview
+    let preview: FlimCoreBindings.Preview
     @Environment(\.palette) private var palette
 
     var body: some View {

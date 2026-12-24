@@ -64,9 +64,11 @@ final class PlaybackCenter {
         }
         UIDevice.current.isProximityMonitoringEnabled = true
         proximityObserver = NotificationCenter.default.addObserver(forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { _ in
-            // Held to the ear: the earpiece; otherwise the speaker.
-            let near = UIDevice.current.proximityState
-            try? AVAudioSession.sharedInstance().overrideOutputAudioPort(near ? .none : .speaker)
+            MainActor.assumeIsolated {
+                // Held to the ear: the earpiece; otherwise the speaker.
+                let near = UIDevice.current.proximityState
+                try? AVAudioSession.sharedInstance().overrideOutputAudioPort(near ? .none : .speaker)
+            }
         }
         resume()
         let id = attachmentID

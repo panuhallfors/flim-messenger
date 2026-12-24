@@ -59,7 +59,7 @@ struct MediaViewer: View {
                 let core = environment.core
                 Task { await file.close(core) }
             }
-        }) { file in ShareSheet(url: file.url) { sharing = nil } }
+        }) { file in ShareSheet(items: [file.url]) { sharing = nil } }
     }
 
     private var header: some View {
@@ -141,7 +141,7 @@ struct MediaViewer: View {
     private func share() async {
         let core = environment.core
         guard let item = model.current,
-            let path = try? await background({ try core.attachmentOpen(attachmentId: item.attachment.id) })
+            let path = try? await FlimKit.background({ try core.attachmentOpen(attachmentId: item.attachment.id) })
         else { return flash("viewer.failed") }
         let file = SharedFile(url: URL(fileURLWithPath: path), path: path)
         handedOut = file
@@ -218,19 +218,6 @@ struct SharedFile: Identifiable {
     func close(_ core: any MediaReading) async {
         _ = try? await background { try core.attachmentClose(path: path) }
     }
-}
-
-struct ShareSheet: UIViewControllerRepresentable {
-    let url: URL
-    let finished: () -> Void
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        controller.completionWithItemsHandler = { _, _, _, _ in finished() }
-        return controller
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 /// Saving to the photo library, which asks only to add and only when the user taps Save.

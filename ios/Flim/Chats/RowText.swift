@@ -64,27 +64,33 @@ extension ChatRow {
     /// The preview line, as one text.
     func previewText(palette: Palette) -> Text {
         var line = Text("")
-        if let sender = senderFirstName { line = line + Text("\(sender): ") }
+        if let sender = senderFirstName { line = Text("\(sender): ") }
         switch preview {
         case .draft(let text):
-            return Text("chats.draft").foregroundStyle(Color(palette.accentDraft)).fontWeight(.semibold) + Text(" \(text)")
-        case .request(let text): return line + Text(text ?? "")
+            return joined(Text("chats.draft").foregroundStyle(Color(palette.accentDraft)).fontWeight(.semibold), Text(" \(text)"))
+        case .request(let text): return joined(line, Text(text ?? ""))
         case .missedCall(let kind):
             let key: LocalizedStringKey = kind == .video ? "chat.call.videoMissed" : (kind == .group ? "chat.call.group" : "chat.call.voiceMissed")
             return Text(key).foregroundStyle(Color(palette.critical))
         case .voice(let title):
             let content = title.map { Text($0) } ?? Text("chats.voiceMessage")
-            return line + Text(Image(systemName: "mic")) + Text(" ") + content
+            return joined(line, Text(Image(systemName: "mic")), Text(" "), content)
         case .attachment(let summary, let caption):
             let words = Words.attachment(summary)
-            return line + Text(Image(systemName: iconName ?? "paperclip")) + Text(" \(words)") + (caption.map { Text(" · \($0)") } ?? Text(""))
-        case .text(let text): return line + Text(text)
-        case .deleted: return line + Text("chats.deleted")
-        case .poll(let question): return line + Text(Image(systemName: "chart.bar")) + Text(" \(question)")
-        case .contact(let name): return line + Text(Image(systemName: "person.crop.circle")) + Text(" \(name)")
-        case .unsupported: return line + Text("chats.unsupported")
+            let tail = caption.map { Text(" · \($0)") } ?? Text("")
+            return joined(line, Text(Image(systemName: iconName ?? "paperclip")), Text(" \(words)"), tail)
+        case .text(let text): return joined(line, Text(text))
+        case .deleted: return joined(line, Text("chats.deleted"))
+        case .poll(let question): return joined(line, Text(Image(systemName: "chart.bar")), Text(" \(question)"))
+        case .contact(let name): return joined(line, Text(Image(systemName: "person.crop.circle")), Text(" \(name)"))
+        case .unsupported: return joined(line, Text("chats.unsupported"))
         case .event(let event): return Text(Words.event(event))
         case .empty: return Text("")
         }
     }
+}
+
+/// Texts one after another, each keeping its own style.
+private func joined(_ parts: Text...) -> Text {
+    parts.reduce(Text("")) { line, part in Text("\(line)\(part)") }
 }

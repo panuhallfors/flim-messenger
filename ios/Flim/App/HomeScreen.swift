@@ -1,6 +1,7 @@
 // Copyright 2026 Panu Hällfors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import FlimCoreBindings
 import FlimKit
 import SwiftUI
 
@@ -56,12 +57,12 @@ struct HomeScreen: View {
             if let open {
                 ChatPopup(origin: open.origin, otherChatsUnread: list.rows.contains { $0.isUnread && $0.id != open.id }, keyboardUp: false, close: close) {
                     ConversationScreen(
-                        model: open.model, trust: open.trust, recording: open.recording,
+                        model: open.model, trust: open.trust,
                         confirmSend: {
                             await SendConfirmation.confirm(chatID: open.id, source: environment.core)
                             return true
                         },
-                        openInfo: { showingInfo = true }, close: close, environment: environment)
+                        openInfo: { showingInfo = true }, close: close, recording: open.recording, environment: environment)
                 }
                 .id(open.id)
                 .transition(.identity)
@@ -170,7 +171,7 @@ struct HomeScreen: View {
 
     private func loadContacts() async {
         let core = environment.core
-        let loaded = (try? await background { try core.contacts() }) ?? []
+        let loaded = (try? await FlimKit.background { try core.contacts() }) ?? []
         contacts = loaded.map {
             NewChatSheet.Contact(id: $0.id, name: Words.name(DisplayName(Title(name: $0.name, number: $0.number))))
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }

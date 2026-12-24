@@ -107,8 +107,9 @@ struct GroupCreateScreen: View {
             }, confirmEnabled: model.canCreate)
             ScrollView {
                 VStack(spacing: 14) {
+                    let picture = model.picture
                     PhotosPicker(selection: $pickedPicture, matching: .images) {
-                        if let data = model.picture, let image = UIImage(data: data) {
+                        if let data = picture, let image = UIImage(data: data) {
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(Circle())
                         } else {
                             AvatarView(content: .group, size: 96).overlay(alignment: .bottomTrailing) { Image(systemName: "camera.circle.fill").font(.system(size: 28)) }
@@ -155,8 +156,9 @@ struct GroupDetailsScreen: View {
             }, confirmEnabled: !title.trimmingCharacters(in: .whitespaces).isEmpty)
             ScrollView {
                 VStack(spacing: 14) {
+                    let picture = edit.picture
                     PhotosPicker(selection: $pickedPicture, matching: .images) {
-                        if let data = edit.picture, let image = UIImage(data: data) {
+                        if let data = picture, let image = UIImage(data: data) {
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 96, height: 96).clipShape(Circle())
                         } else {
                             AvatarView(content: .group, size: 96)

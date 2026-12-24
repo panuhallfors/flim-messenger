@@ -101,9 +101,10 @@ struct MediaPreview: View {
                         .onTapGesture { model.select(offset) }
                 }
                 if model.items.count < MediaSendModel.maximumItems {
+                    let tile = Color(palette.surface.top)
                     PhotosPicker(selection: $added, maxSelectionCount: MediaSendModel.maximumItems - model.items.count, matching: .any(of: [.images, .videos])) {
                         Image(systemName: "plus").font(.system(size: 22)).foregroundStyle(.white).frame(width: 54, height: 54)
-                            .background(Color(palette.surface.top), in: RoundedRectangle(cornerRadius: 10))
+                            .background(tile, in: RoundedRectangle(cornerRadius: 10))
                     }
                     .accessibilityLabel("media.addMore")
                 }

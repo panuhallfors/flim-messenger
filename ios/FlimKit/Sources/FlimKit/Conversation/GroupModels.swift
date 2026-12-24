@@ -232,7 +232,7 @@ public final class GroupJoinModel {
         case asked
     }
 
-    public let link: String
+    public nonisolated let link: String
     public private(set) var info: JoinInfo?
     public private(set) var outcome: Outcome?
     public private(set) var failed = false

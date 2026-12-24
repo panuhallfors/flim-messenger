@@ -10,7 +10,7 @@ import Security
 /// (decision 024).
 final class KeychainMethodStore: MethodStore {
     private let service = "me.flim.transcription"
-    private let defaults = UserDefaults.standard
+    private var defaults: UserDefaults { .standard }
     private enum Name {
         static let transcriptionKey = "customTranscriptionKey"
         static let summaryKey = "customSummaryKey"

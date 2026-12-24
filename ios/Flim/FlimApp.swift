@@ -47,7 +47,7 @@ struct FlimApp: App {
     }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
     /// Set once the core is open: push and background fetching need it (decisions 020 and 022).
     @MainActor var environment: AppEnvironment?
 
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// A notification was tapped: open its chat.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let chat = response.notification.request.content.userInfo["chat"] as? String else { return }
-        await MainActor.run { environment?.pendingChat = chat }
+        environment?.pendingChat = chat
     }
 
     /// A message for a chat other than the open one shows as a quiet banner inside Flim.

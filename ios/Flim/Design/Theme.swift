@@ -55,7 +55,7 @@ extension LinearGradient {
 
 extension Font {
     /// The design's size, scaled with Dynamic Type relative to the body style.
-    static func flim(_ style: TextStyle) -> Font {
+    static func flim(_ style: FlimKit.TextStyle) -> Font {
         let weight: Font.Weight =
             switch style.weight {
             case ..<450: .regular

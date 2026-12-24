@@ -1,7 +1,8 @@
 // Copyright 2026 Panu Hällfors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import AVFoundation
+// AVCaptureSession is not marked Sendable, and it has to be started and stopped off the main thread.
+@preconcurrency import AVFoundation
 import CoreImage
 import FlimKit
 import SwiftUI
@@ -33,7 +34,7 @@ struct QRScanner: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: ScannerController, context: Context) {}
 
-    final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    final class ScannerController: UIViewController, @preconcurrency AVCaptureMetadataOutputObjectsDelegate {
         private let session = AVCaptureSession()
         private let found: (ScannedCode) -> Void
         private let denied: () -> Void
