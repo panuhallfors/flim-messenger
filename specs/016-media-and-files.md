@@ -49,7 +49,7 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - Tests (2026-12-20, pass): `MediaTests` (the layout of one and several, sizes and lengths, quality, preparing, view once, the shared media by month).
 - Built: the tray with gallery, camera and files, the preview before sending, the grid, files, the viewer with swipe and the controls, and view once.
 - Built later the same day: the tray rows for contact, location and poll, the poll with a bar for each choice and one tap to vote, the contact card with a way to save it, sending the place as a link, and forwarding from the message menu (`PollTests`, `CardTests`, `SharingSendTests`, `ForwardTests`).
-- Not built: drawing, a voice caption, Flim's own camera with tap and hold, the screen of everything shared (S33, its model is done) and the viewer's Save, Share and Forward. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
+- Not built: drawing, a voice caption, the screen of everything shared (S33, its model is done) and the viewer's Save, Share and Forward. The system camera is used for now, by the user's choice (2026-12-24); Flim's own camera with tap and hold is outlined in `specs/future/own-camera.md`. Not run: the views are only syntax-checked here, and the snapshots and the real phone checks wait for step 4 on the Mac.
 
 ### android
 
@@ -65,3 +65,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - 2026-12-20: core built: polls, contact cards, places as links and forwarding
 - 2026-12-20: iOS: tray rows, poll, contact card, place and forwarding written; the rest of the decision stays to do
 - 2026-12-24: votes that arrive before their poll wait for it, as edits and deletes do
+- 2026-12-24: the system camera is used for now; an outline for Flim's own camera is in specs/future
