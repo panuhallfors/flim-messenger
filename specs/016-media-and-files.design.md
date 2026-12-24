@@ -39,6 +39,7 @@ The board also shows GIF. It is left out, because GIF search would send the user
 - Sender, date and place in the set, with caption, thumbnails, Share, Forward, Save and Reply.
 - A tap hides or shows the controls, and dragging down closes.
 - A video opens with its controls visible and starts playing. Clicking on the video surface hides them, and a tap brings them back.
+- The "⋯" button drawn on S30 is not part of the design and is not built: its actions (Share, Forward, Save, Reply) already have their own buttons, so it would have nothing to hold.
 
 ### View once
 
@@ -69,3 +70,4 @@ _(none)_
 - 2026-12-13: first write
 - 2026-12-13: said what a shared location contains and who draws the map
 - 2026-12-13: Google Maps on Android
+- 2026-12-24: remark that the "⋯" button of S30 is not built, as it has nothing to hold
