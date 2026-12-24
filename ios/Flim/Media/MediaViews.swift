@@ -162,9 +162,12 @@ struct AttachmentTile: View {
     }
 }
 
+/// A file: its name and size. A tap opens it in the system's viewer.
 struct FileRow: View {
     let attachment: FlimCoreBindings.Attachment
     @Environment(\.palette) private var palette
+    @Environment(\.mediaCore) private var core
+    @State private var opened: SharedFile?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -175,6 +178,17 @@ struct FileRow: View {
             }
         }
         .frame(minWidth: 200, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { Task { await open() } }
+        .accessibilityAddTraits(.isButton)
+        .sheet(item: $opened) { file in FilePreview(url: file.url) { Task { if let core { await file.close(core) } } } }
+    }
+
+    private func open() async {
+        guard attachment.state == .present, let core,
+            let path = try? await background({ try core.attachmentOpen(attachmentId: attachment.id) })
+        else { return }
+        opened = SharedFile(url: URL(fileURLWithPath: path), path: path)
     }
 
     private var icon: String {
@@ -255,7 +269,7 @@ struct AttachTray: View {
             guard !items.isEmpty else { return }
             Task {
                 var files: [OutgoingFile] = []
-                for item in items { if let file = try? await MediaPreparer.prepare(item, quality: .standard) { files.append(file) } }
+                for item in items { if let file = try? await MediaPreparer.prepare(item, quality: .high) { files.append(file) } }
                 pickedItems = []
                 if !files.isEmpty { chooseFiles(files) }
             }
@@ -264,66 +278,6 @@ struct AttachTray: View {
 
     private func row(_ title: LocalizedStringKey, _ image: String) -> some View {
         HStack { Image(systemName: image).frame(width: 28); Text(title); Spacer() }.padding(14).foregroundStyle(Color(palette.textPrimary))
-    }
-}
-
-/// Before sending (board S26): caption, standard or high quality, view once.
-struct MediaPreview: View {
-    @Bindable var model: MediaSendModel
-    let close: () -> Void
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                GlassCircleButton(systemImage: "xmark", label: "common.cancel", surface: .media) { MediaPreparer.clean(model.items.map(\.file)); close() }
-                Spacer()
-                Picker("media.quality", selection: $model.quality) {
-                    Text("media.standard").tag(SendQuality.standard)
-                    Text("media.high").tag(SendQuality.high)
-                }.pickerStyle(.segmented).frame(width: 180)
-            }
-            .padding(.horizontal, Metrics.screenMargin).padding(.top, 12)
-            if model.failure != nil { Text("media.failed").font(.flim(Typography.footnote)).foregroundStyle(Color(palette.critical)) }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(model.items) { item in
-                        PreviewThumbnail(file: item.file).overlay(alignment: .topTrailing) {
-                            Button { model.remove(item) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white, .black.opacity(0.5)) }.padding(4)
-                        }
-                    }
-                }.padding(.horizontal, Metrics.screenMargin)
-            }
-            Spacer()
-            HStack(spacing: 8) {
-                TextField("media.caption", text: $model.caption, axis: .vertical).padding(.horizontal, 16).frame(minHeight: 42)
-                    .background(Color(palette.surface.top), in: RoundedRectangle(cornerRadius: 21))
-                if model.viewOnceAllowed {
-                    Button { model.setViewOnce(!model.viewOnce) } label: {
-                        Image(systemName: model.viewOnce ? "flame.fill" : "flame").frame(width: 42, height: 42).glass(in: Circle())
-                    }.accessibilityLabel("media.viewOnce")
-                }
-                PrimaryCircleButton(systemImage: "paperplane", label: "chat.send") {
-                    Task { await model.send(); if model.sent { MediaPreparer.clean(model.items.map(\.file)); close() } }
-                }
-            }
-            .padding(.horizontal, 12).padding(.bottom, 8)
-        }
-        .background(Canvas())
-    }
-}
-
-struct PreviewThumbnail: View {
-    let file: OutgoingFile
-    var body: some View {
-        Group {
-            if file.contentType.hasPrefix("image/"), let image = UIImage(contentsOfFile: file.path) {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
-                Image(systemName: file.contentType.hasPrefix("video/") ? "video" : "doc").font(.largeTitle).frame(maxWidth: .infinity, maxHeight: .infinity).background(.quaternary)
-            }
-        }
-        .frame(width: 200, height: 260).clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -358,37 +312,8 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
-/// A photo or video in full (boards S30 to S32): a tap hides or shows the controls, dragging down closes.
-struct MediaViewer: View {
-    let attachments: [FlimCoreBindings.Attachment]
-    @State var index: Int
-    let close: () -> Void
-    @State private var controlsHidden = false
-    @State private var drag = 0.0
-    @Environment(\.mediaCore) private var core
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Color.black.opacity(1 - min(drag / 400, 0.6)).ignoresSafeArea()
-            TabView(selection: $index) {
-                ForEach(Array(attachments.enumerated()), id: \.element.id) { offset, attachment in
-                    ViewerPage(attachment: attachment, current: offset == index, controlsHidden: $controlsHidden).tag(offset)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .offset(y: drag)
-            .gesture(DragGesture().onChanged { drag = max($0.translation.height, 0) }.onEnded { value in
-                if value.translation.height > 120 { close() } else { withAnimation { drag = 0 } }
-            })
-            if !controlsHidden {
-                HStack { GlassCircleButton(systemImage: "xmark", label: "common.close", surface: .media, action: close); Spacer() }.padding(20)
-            }
-        }
-        .statusBarHidden(controlsHidden)
-    }
-}
-
-private struct ViewerPage: View {
+/// One page of the viewer: the picture, or the video and its player.
+struct ViewerPage: View {
     let attachment: FlimCoreBindings.Attachment
     let current: Bool
     @Binding var controlsHidden: Bool

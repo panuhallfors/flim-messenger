@@ -17,7 +17,7 @@ struct ConversationScreen: View {
     @State private var showingTray = false
     @State private var showingCamera = false
     @State private var sending: MediaSendModel?
-    @State private var viewing: ViewerSet?
+    @State private var viewing: ViewerModel?
     let environment: AppEnvironment
     @State private var actions: MessageItem?
     @State private var forwarding: ForwardModel?
@@ -74,12 +74,12 @@ struct ConversationScreen: View {
                 PlaybackCenter.shared.toggle(attachmentID: next, core: core, onEnd: { _ in })
             }
         }
-        .environment(\.openViewer) { id in viewing = ViewerSet.make(around: id, in: model.items) }
+        .environment(\.openViewer) { id in viewing = viewerSet(around: id) }
         .sheet(isPresented: $showingTray) {
             AttachTray(
                 chooseFiles: { files in
                     showingTray = false
-                    sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: files, source: environment.core)
+                    sending = makeSending(files)
                 },
                 camera: { showingTray = false; showingCamera = true },
                 contact: { showingTray = false; showingContacts = true },
@@ -103,22 +103,22 @@ struct ConversationScreen: View {
                 showingCamera = false
                 Task {
                     if let movie, let file = try? await MediaPreparer.exportVideo(movie) {
-                        sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: [file], source: environment.core)
-                    } else if let picture, let data = picture.jpegData(compressionQuality: 1), let file = try? MediaPreparer.image(data, contentType: "image/jpeg", quality: .standard) {
-                        sending = MediaSendModel(chatID: model.chatID, replyTo: model.replyingTo?.id, files: [file], source: environment.core)
+                        sending = makeSending([file])
+                    } else if let picture, let data = picture.jpegData(compressionQuality: 1), let file = try? MediaPreparer.image(data, contentType: "image/jpeg", quality: .high) {
+                        sending = makeSending([file])
                     }
                 }
             }.ignoresSafeArea()
         }
         .fullScreenCover(item: $sending) { send in
-            MediaPreview(model: send) {
+            MediaPreview(model: send, recipient: model.title, isGroup: model.isGroup) {
                 if send.sent { model.cancelReply() }
                 sending = nil
                 Task { await model.load() }
             }
         }
         .fullScreenCover(item: $viewing) { set in
-            MediaViewer(attachments: set.attachments, index: set.index) { viewing = nil }.environment(\.mediaCore, environment.core)
+            MediaViewer(model: set, environment: environment, reply: replyTo) { viewing = nil }
         }
         .alert("chat.safetyChanged.title", isPresented: $asksToConfirm) {
             Button("chat.safetyChanged.send") { Task { if await confirmSend() { await model.send() } } }
@@ -126,6 +126,29 @@ struct ConversationScreen: View {
         } message: {
             Text("chat.safetyChanged.message")
         }
+    }
+
+    /// What is prepared before sending: the pictures at high quality, lowered when the user sends at standard.
+    private func makeSending(_ files: [OutgoingFile]) -> MediaSendModel {
+        MediaSendModel(
+            chatID: model.chatID, replyTo: model.replyingTo?.id, files: files, source: environment.core,
+            recorder: environment.recorder, lowering: { try MediaPreparer.lowered($0) })
+    }
+
+    private func replyTo(_ message: StoredMessage) {
+        for case .message(let item) in model.items where item.message.id == message.id {
+            model.reply(to: item)
+            return
+        }
+    }
+
+    /// The photos and videos of the chat, to page through from the one tapped.
+    private func viewerSet(around attachmentID: Int64) -> ViewerModel? {
+        var messages: [(message: StoredMessage, sender: DisplayName?)] = []
+        for case .message(let item) in model.items {
+            messages.append((item.message, item.outgoing ? nil : (item.senderName ?? (model.isGroup ? .unknown : model.title))))
+        }
+        return ViewerModel(items: ViewerModel.items(from: messages), around: attachmentID, replyAllowed: model.canWrite)
     }
 
     /// Sending to someone whose safety number changed needs a confirmation first (decision 015).
@@ -249,20 +272,8 @@ struct SwipeToReply<Content: View>: View {
     }
 }
 
-/// The photos and videos of a chat, to page through from the one tapped.
-struct ViewerSet: Identifiable {
-    let id = UUID()
-    let attachments: [FlimCoreBindings.Attachment]
-    let index: Int
-
-    @MainActor static func make(around attachmentID: Int64, in items: [TimelineItem]) -> ViewerSet? {
-        var all: [FlimCoreBindings.Attachment] = []
-        for case .message(let item) in items where !item.message.viewOnce {
-            all += item.message.attachments.filter { ($0.contentType.hasPrefix("image/") || $0.contentType.hasPrefix("video/")) && $0.state == .present }
-        }
-        guard let index = all.firstIndex(where: { $0.id == attachmentID }) else { return nil }
-        return ViewerSet(attachments: all, index: index)
-    }
+extension ViewerModel: @retroactive Identifiable {
+    public nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
 }
 
 extension MediaSendModel: @retroactive Identifiable {

@@ -4,6 +4,7 @@
 import AVFoundation
 import FlimCoreBindings
 import FlimKit
+import PencilKit
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -56,6 +57,30 @@ enum MediaPreparer {
         let url = folder.appending(path: "\(UUID().uuidString).jpg")
         try drawn.write(to: url)
         return OutgoingFile(path: url.path(percentEncoded: false), contentType: "image/jpeg", fileName: nil, voiceMessage: false, width: UInt32(size.width), height: UInt32(size.height))
+    }
+
+    /// The copy of a prepared picture that is sent at standard quality; anything else is as it is.
+    static func lowered(_ file: OutgoingFile) throws -> OutgoingFile {
+        guard file.contentType.hasPrefix("image/"), file.contentType != "image/gif" else { return file }
+        let data = try Data(contentsOf: URL(fileURLWithPath: file.path))
+        return try image(data, contentType: file.contentType, quality: .standard)
+    }
+
+    /// A picture with a drawing on it, as a JPEG the size of the picture.
+    static func drawn(_ picture: UIImage, drawing: PKDrawing, canvas: CGRect) throws -> OutgoingFile {
+        let pixels = CGSize(width: picture.size.width * picture.scale, height: picture.size.height * picture.scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let scale = pixels.width / max(canvas.width, 1)
+        var strokes = UIImage()
+        UITraitCollection(userInterfaceStyle: .light).performAsCurrent { strokes = drawing.image(from: canvas, scale: scale) }
+        let data = UIGraphicsImageRenderer(size: pixels, format: format).jpegData(withCompressionQuality: SendQuality.high.jpegQuality) { _ in
+            picture.draw(in: CGRect(origin: .zero, size: pixels))
+            strokes.draw(in: CGRect(origin: .zero, size: pixels))
+        }
+        let url = folder.appending(path: "\(UUID().uuidString).jpg")
+        try data.write(to: url)
+        return OutgoingFile(path: url.path(percentEncoded: false), contentType: "image/jpeg", fileName: nil, voiceMessage: false, width: UInt32(pixels.width), height: UInt32(pixels.height))
     }
 
     /// Exports a video again without its metadata, so that where it was filmed is not sent.

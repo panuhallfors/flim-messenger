@@ -19,10 +19,10 @@ func message(
         edited: false, deleted: deleted, read: false)
 }
 
-func attachment(_ type: String, voice: Bool = false, gif: Bool = false) -> FlimCoreBindings.Attachment {
+func attachment(_ type: String, voice: Bool = false, gif: Bool = false, id: Int64 = 1, state: AttachmentState = .present) -> FlimCoreBindings.Attachment {
     FlimCoreBindings.Attachment(
-        id: 1, contentType: type, fileName: nil, size: 1, voiceMessage: voice, gif: gif, width: nil, height: nil, caption: nil,
-        state: .present, played: false)
+        id: id, contentType: type, fileName: nil, size: 1, voiceMessage: voice, gif: gif, width: nil, height: nil, caption: nil,
+        state: state, played: false)
 }
 
 func summary(

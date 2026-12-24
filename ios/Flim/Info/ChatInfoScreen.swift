@@ -18,6 +18,7 @@ struct ChatInfoScreen: View {
     @State private var showingRules = false
     @State private var showingLink = false
     @State private var showingAdd = false
+    @State private var showingShared = false
     @State private var asksToLeave = false
     @State private var leaveBlocked = false
     @State private var memberToRemove: ChatInfoModel.Member?
@@ -45,7 +46,7 @@ struct ChatInfoScreen: View {
                             row("info.safetyNumber", detail: info.verified ? String(localized: "info.verified") : "") { showingSafety = true }
                         }
                         RowDivider(inset: 14)
-                        row("info.media", detail: "\(info.mediaCount)") {}
+                        row("info.media", detail: "\(info.mediaCount)") { showingShared = true }
                     }
                     if info.kind == .group, let edit {
                         groupSections(edit)
@@ -90,6 +91,9 @@ struct ChatInfoScreen: View {
                     memberToRemove = nil
                 }
                 Button("common.cancel", role: .cancel) { memberToRemove = nil }
+            }
+            .navigationDestination(isPresented: $showingShared) {
+                SharedMediaScreen(model: SharedMediaModel(chatID: info.chatID, source: environment.core), info: info, environment: environment)
             }
             .sheet(isPresented: $showingSafety) { SafetyNumberScreen(model: SafetyNumberModel(chatID: info.chatID, source: environment.core)) }
         }

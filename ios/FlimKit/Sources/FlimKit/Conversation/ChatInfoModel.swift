@@ -99,6 +99,13 @@ public final class ChatInfoModel {
         }
     }
 
+    /// Who sent this message, for the viewer: nil for the user.
+    public func senderName(of message: StoredMessage) -> DisplayName? {
+        if message.outgoing { return nil }
+        if kind == .group { return members.first { $0.id == message.sender }?.name ?? .unknown }
+        return name
+    }
+
     private static func text(_ member: Member) -> String {
         if case .text(let text) = member.name { return text }
         return ""
