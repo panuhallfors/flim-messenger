@@ -196,17 +196,34 @@ pub(crate) fn apply(db: &Db, delete: DeleteForMe) -> Result<()> {
             crate::chats::delete(db, &chat)?;
             continue;
         }
-        // Not all of it: what was sent up to the newest of those named.
-        let newest = deletes
-            .most_recent_messages
-            .iter()
-            .filter_map(|m| m.sent_timestamp)
-            .max();
+        // Not all of it: what came in up to the newest of those named. The
+        // order is the one here, since the other device's clocks may be wrong.
+        let mut newest = None;
+        for named in &deletes.most_recent_messages {
+            let (
+                Some(sent_at),
+                Some(libsignal_service::proto::addressable_message::Author::AuthorServiceId(
+                    author,
+                )),
+            ) = (named.sent_timestamp, named.author.as_ref())
+            else {
+                continue;
+            };
+            if let Some(found) = messages::find(db, &chat.to_text(), author, sent_at)? {
+                newest = newest.max(Some(found.id));
+            }
+        }
+        // None of them is known here: nothing says how far to go.
         if let Some(newest) = newest {
-            db.run(|c| {
+            db.atomically(|c| {
                 c.execute(
-                    "DELETE FROM messages WHERE chat_id = ?1 AND sent_at <= ?2",
-                    params![chat.to_text(), newest as i64],
+                    "DELETE FROM reactions WHERE chat_id = ?1 AND (target_author, target_sent_at) IN
+                     (SELECT sender, sent_at FROM messages WHERE chat_id = ?1 AND id <= ?2)",
+                    params![chat.to_text(), newest],
+                )?;
+                c.execute(
+                    "DELETE FROM messages WHERE chat_id = ?1 AND id <= ?2",
+                    params![chat.to_text(), newest],
                 )
             })?;
         }

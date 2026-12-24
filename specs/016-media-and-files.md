@@ -64,3 +64,4 @@ Design: [`016-media-and-files.design.md`](016-media-and-files.design.md)
 - 2026-12-20: iOS written (part is built), not yet compiled on the Mac
 - 2026-12-20: core built: polls, contact cards, places as links and forwarding
 - 2026-12-20: iOS: tray rows, poll, contact card, place and forwarding written; the rest of the decision stays to do
+- 2026-12-24: votes that arrive before their poll wait for it, as edits and deletes do

@@ -55,6 +55,15 @@ pub struct CreatedGroup {
     pub invited: Vec<String>,
 }
 
+/// What came of adding several people.
+#[derive(Clone, Default, uniffi::Record)]
+pub struct AddedMembers {
+    /// Added only as invitations: Flim has not seen their profile key.
+    pub invited: Vec<String>,
+    /// Not added, because a change failed. The people before them were added.
+    pub left: Vec<String>,
+}
+
 /// What the link of a group shows before joining.
 #[derive(Clone, uniffi::Record)]
 pub struct JoinInfo {
@@ -563,43 +572,58 @@ pub async fn set_timer(client: &mut Client, chat: &ChatId, seconds: u32) -> Resu
 }
 
 /// Adds people, one change each. Those whose profile key is not known are
-/// invited; they are returned.
+/// invited. If a change fails after others went through, what was done and
+/// who is left are returned; if the first one fails, the error is.
 pub async fn add_members(
     client: &mut Client,
     chat: &ChatId,
     ids: &[String],
-) -> Result<Vec<String>> {
+) -> Result<AddedMembers> {
     permitted(client, chat, |p| p.can_add_members)?;
     let params = client.configuration().zkgroup_server_public_params;
     let state = group_state::load(&client.db, chat)?.ok_or(Error::UnknownChat)?;
-    let mut invited = Vec::new();
-    for id in ids {
-        if state.members.iter().any(|m| &m.id == id) || state.invited.contains(id) {
-            continue;
-        }
-        let aci = aci_of(id)?;
-        let credential = match crate::profile::key_of(&client.db, id)? {
-            Some(key) => credential(client, aci, key, &params).await.ok(),
-            None => None,
-        };
-        match credential {
-            Some(credential) => {
-                change(
-                    client,
-                    chat,
-                    Edit::AddMember {
-                        credential: Box::new(credential),
-                    },
-                )
-                .await?
-            }
-            None => {
-                change(client, chat, Edit::Invite(aci)).await?;
-                invited.push(id.clone());
+    let todo: Vec<&String> = ids
+        .iter()
+        .filter(|id| !state.members.iter().any(|m| &m.id == *id) && !state.invited.contains(id))
+        .collect();
+    let mut result = AddedMembers::default();
+    for (done, id) in todo.iter().enumerate() {
+        match add_one(client, chat, id, &params).await {
+            Ok(true) => result.invited.push((*id).clone()),
+            Ok(false) => {}
+            Err(error) if done == 0 => return Err(error),
+            Err(_) => {
+                result.left = todo[done..].iter().map(|id| (*id).clone()).collect();
+                break;
             }
         }
     }
-    Ok(invited)
+    Ok(result)
+}
+
+/// One person. True if they could only be invited.
+async fn add_one(
+    client: &mut Client,
+    chat: &ChatId,
+    id: &str,
+    params: &libsignal_service::zkgroup::ServerPublicParams,
+) -> Result<bool> {
+    let aci = aci_of(id)?;
+    let credential = match crate::profile::key_of(&client.db, id)? {
+        Some(key) => credential(client, aci, key, params).await.ok(),
+        None => None,
+    };
+    match credential {
+        Some(credential) => {
+            let credential = Box::new(credential);
+            change(client, chat, Edit::AddMember { credential }).await?;
+            Ok(false)
+        }
+        None => {
+            change(client, chat, Edit::Invite(aci)).await?;
+            Ok(true)
+        }
+    }
 }
 
 /// Takes someone out, withdraws an invitation, or turns a request down.

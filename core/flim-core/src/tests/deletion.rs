@@ -161,6 +161,47 @@ async fn d010_a_chat_deleted_on_another_device_goes_here_and_a_partial_delete_go
 }
 
 #[tokio::test]
+async fn d010_a_partial_delete_follows_the_order_here_and_not_the_clock_of_the_sender() {
+    let pair = pair().await;
+    pair.they_write(1_000, "a");
+    // Written with a clock that runs ahead, and one that runs behind.
+    pair.they_write(9_000, "early, clock ahead");
+    pair.they_write(2_000, "b");
+    pair.they_write(500, "late, clock behind");
+
+    from_own_device(
+        &pair,
+        4_000,
+        DeleteForMe {
+            conversation_deletes: vec![ConversationDelete {
+                conversation: Some(chat_of(&pair)),
+                most_recent_messages: vec![named(&pair, 2_000)],
+                is_full_delete: Some(false),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+    );
+    assert_eq!(pair.bodies_all(), ["late, clock behind"]);
+
+    // Naming nothing that is known here deletes nothing.
+    from_own_device(
+        &pair,
+        5_000,
+        DeleteForMe {
+            conversation_deletes: vec![ConversationDelete {
+                conversation: Some(chat_of(&pair)),
+                most_recent_messages: vec![named(&pair, 7_777)],
+                is_full_delete: Some(false),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+    );
+    assert_eq!(count(&pair), 1);
+}
+
+#[tokio::test]
 async fn d012_a_deletion_from_someone_else_changes_nothing() {
     let pair = pair().await;
     pair.they_write(1_000, "mine now");

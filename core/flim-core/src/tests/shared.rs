@@ -109,6 +109,31 @@ async fn d016_only_the_newest_vote_of_each_person_counts_and_a_vote_can_be_taken
 }
 
 #[tokio::test]
+async fn d016_votes_that_arrive_before_their_poll_wait_for_it() {
+    let pair = pair().await;
+    they_vote(&pair, 2_000, 1_000, 1, &[0]);
+    they_vote(&pair, 3_000, 1_000, 2, &[1]);
+    // A vote for a message that is not a poll is not kept.
+    pair.they_write(1_500, "not a poll");
+    they_vote(&pair, 3_500, 1_500, 1, &[0]);
+    let waiting = |pair: &Pair| -> i64 {
+        pair.db()
+            .run(|c| c.query_row("SELECT COUNT(*) FROM waiting_changes", [], |r| r.get(0)))
+            .unwrap()
+    };
+    assert_eq!(waiting(&pair), 2);
+
+    they_ask(&pair, 1_000, false);
+    let poll = view(&pair, 1_000);
+    // Only the newest of the person's votes counts.
+    assert_eq!(
+        (poll.options[0].voters.len(), poll.options[1].voters.len()),
+        (0, 1)
+    );
+    assert_eq!(waiting(&pair), 0);
+}
+
+#[tokio::test]
 async fn d016_a_vote_the_poll_cannot_take_is_not_counted() {
     let pair = pair().await;
     they_ask(&pair, 1_000, false);

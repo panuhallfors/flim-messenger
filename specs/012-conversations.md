@@ -61,3 +61,4 @@ Design: [`012-conversations.design.md`](012-conversations.design.md)
 - 2026-12-20: review fixes in the core
 - 2026-12-20: iOS written (built), not yet compiled on the Mac
 - 2026-12-20: delete for me and forwarding added to the core and iOS
+- 2026-12-24: a partial delete made on another device follows the order of arrival here, not the sender's clock

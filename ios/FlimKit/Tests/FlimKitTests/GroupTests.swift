@@ -29,9 +29,13 @@ final class FakeGroups: GroupSource {
     func groupSetDescription(chatId: String, text: String) throws { try record("description \(text)") }
     func groupSetPicture(chatId: String, picture: Data?) throws { try record("picture") }
     func groupSetTimer(chatId: String, seconds: UInt32) throws { try record("timer \(seconds)") }
-    func groupAddMembers(chatId: String, people: [String]) throws -> [String] {
+    func groupAddMembers(chatId: String, people: [String]) throws -> AddedMembers {
         try record("add \(people.joined(separator: ","))")
-        return [people.last ?? ""]
+        // "z" is where a change fails: those from it on are left.
+        if let stop = people.firstIndex(of: "z"), stop > 0 {
+            return AddedMembers(invited: [], left: Array(people[stop...]))
+        }
+        return AddedMembers(invited: [people.last ?? ""], left: [])
     }
     func groupRemove(chatId: String, person: String) throws { try record("remove \(person)") }
     func groupSetAdmin(chatId: String, person: String, admin: Bool) throws { try record("admin \(person) \(admin)") }
@@ -88,6 +92,15 @@ final class FakeGroups: GroupSource {
         #expect(await model.add(["a", "b"]))
         #expect(model.invited == ["b"])
         #expect(!(await model.add([])))
+    }
+
+    @MainActor @Test func whenAnAddFailsPartwayTheRestAreLeftAndTheFailureIsShown() async {
+        let source = FakeGroups()
+        let model = GroupEditModel(chatID: "g:1", source: source)
+        #expect(!(await model.add(["a", "b", "z", "c"])))
+        #expect(model.notAdded == ["z", "c"] && model.failure == .notDone)
+        #expect(await model.add(["a"]))
+        #expect(model.notAdded.isEmpty && model.failure == nil)
     }
 
     @MainActor @Test func theLinkIsShownWhenTurnedOnAndGoneWhenTurnedOff() async {

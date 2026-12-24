@@ -245,6 +245,27 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         )? {
             let (count, indexes) = crate::shared::vote_of(vote);
             crate::shared::vote_cast(db, target, &sender_text, count, &indexes)?;
+        } else if let Some(author) = vote
+            .target_author_aci_binary
+            .as_deref()
+            .and_then(|a| uuid::Uuid::from_slice(a).ok())
+            && let Some(sent_at) = vote.target_sent_timestamp
+        {
+            // The poll has not arrived yet: the vote waits for it. A message
+            // that is not a poll gets no votes.
+            let author = ServiceId::from(libsignal_core::Aci::from(author)).service_id_string();
+            if messages::find(db, &chat.to_text(), &author, sent_at)?.is_some() {
+                return Ok(Outcome::Nothing);
+            }
+            wait(
+                db,
+                &chat,
+                &author,
+                sent_at,
+                WaitingKind::Vote,
+                message.encode_to_vec(),
+                Some(&sender_text),
+            )?;
         }
         return Ok(Outcome::Nothing);
     }
@@ -338,6 +359,7 @@ pub(crate) fn apply_data(db: &Db, incoming: Incoming<'_>) -> Result<Outcome> {
         MessageKind::Poll => {
             if let Some(create) = &message.poll_create {
                 crate::shared::poll_created(db, stored.id, create)?;
+                apply_waiting_votes(db, &stored)?;
             }
         }
         MessageKind::Contact => {
@@ -423,6 +445,7 @@ pub(crate) fn apply_edit(
             target,
             WaitingKind::Edit,
             edited.encode_to_vec(),
+            None,
         ),
     }
 }
@@ -484,7 +507,15 @@ pub(crate) fn delete_for_everyone(db: &Db, chat: &ChatId, author: &str, target: 
             })?;
             Ok(())
         }
-        None => wait(db, chat, author, target, WaitingKind::Delete, Vec::new()),
+        None => wait(
+            db,
+            chat,
+            author,
+            target,
+            WaitingKind::Delete,
+            Vec::new(),
+            None,
+        ),
     }
 }
 
@@ -536,6 +567,7 @@ pub(crate) fn react(
 enum WaitingKind {
     Edit = 0,
     Delete = 1,
+    Vote = 2,
 }
 
 fn wait(
@@ -545,23 +577,26 @@ fn wait(
     target: u64,
     kind: WaitingKind,
     payload: Vec<u8>,
+    voter: Option<&str>,
 ) -> Result<()> {
     db.run(|c| {
         c.execute(
-            "INSERT INTO waiting_changes (chat_id, target_author, target_sent_at, kind, payload, at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![chat.to_text(), author, target as i64, kind as u8, payload, messages::now() as i64],
+            "INSERT INTO waiting_changes (chat_id, target_author, target_sent_at, kind, payload, at, voter)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![chat.to_text(), author, target as i64, kind as u8, payload, messages::now() as i64, voter],
         )
     })?;
     Ok(())
 }
 
-/// Applies the edits and deletions that arrived before this message.
+/// Applies the edits and deletions that arrived before this message. The votes
+/// wait until the poll itself is kept (`apply_waiting_votes`).
 pub(crate) fn apply_waiting(db: &Db, message: &StoredMessage) -> Result<()> {
     let waiting: Vec<(i64, u8, Vec<u8>)> = db.run(|c| {
         c.prepare(
             "SELECT rowid, kind, payload FROM waiting_changes
-             WHERE chat_id = ?1 AND target_author = ?2 AND target_sent_at = ?3 ORDER BY at, rowid",
+             WHERE chat_id = ?1 AND target_author = ?2 AND target_sent_at = ?3 AND kind != 2
+             ORDER BY at, rowid",
         )?
         .query_map(
             params![message.chat_id, message.sender, message.sent_at as i64],
@@ -582,6 +617,32 @@ pub(crate) fn apply_waiting(db: &Db, message: &StoredMessage) -> Result<()> {
             } else if let Ok(edited) = DataMessage::decode(payload.as_slice()) {
                 edit(db, &current, edited.body.as_deref().unwrap_or_default())?;
             }
+        }
+        db.run(|c| c.execute("DELETE FROM waiting_changes WHERE rowid = ?1", [rowid]))?;
+    }
+    Ok(())
+}
+
+/// Counts the votes that arrived before this poll, once its choices are kept.
+pub(crate) fn apply_waiting_votes(db: &Db, poll: &StoredMessage) -> Result<()> {
+    let waiting: Vec<(i64, String, Vec<u8>)> = db.run(|c| {
+        c.prepare(
+            "SELECT rowid, voter, payload FROM waiting_changes
+             WHERE chat_id = ?1 AND target_author = ?2 AND target_sent_at = ?3 AND kind = 2
+             ORDER BY at, rowid",
+        )?
+        .query_map(
+            params![poll.chat_id, poll.sender, poll.sent_at as i64],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?
+        .collect()
+    })?;
+    for (rowid, voter, payload) in waiting {
+        if let Ok(vote) = DataMessage::decode(payload.as_slice())
+            && let Some(vote) = &vote.poll_vote
+        {
+            let (count, indexes) = crate::shared::vote_of(vote);
+            crate::shared::vote_cast(db, poll.id, &voter, count, &indexes)?;
         }
         db.run(|c| c.execute("DELETE FROM waiting_changes WHERE rowid = ?1", [rowid]))?;
     }

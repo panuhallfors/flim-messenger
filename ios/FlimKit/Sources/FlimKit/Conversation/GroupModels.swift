@@ -13,7 +13,7 @@ public protocol GroupSource: Sendable {
     func groupSetDescription(chatId: String, text: String) throws
     func groupSetPicture(chatId: String, picture: Data?) throws
     func groupSetTimer(chatId: String, seconds: UInt32) throws
-    func groupAddMembers(chatId: String, people: [String]) throws -> [String]
+    func groupAddMembers(chatId: String, people: [String]) throws -> AddedMembers
     func groupRemove(chatId: String, person: String) throws
     func groupSetAdmin(chatId: String, person: String, admin: Bool) throws
     func groupSetWhoCanEditDetails(chatId: String, who: Who) throws
@@ -49,6 +49,8 @@ public final class GroupEditModel {
     public private(set) var link: String?
     /// People who could only be invited, since their profile key is not known.
     public private(set) var invited: [String] = []
+    /// People who were not added because a change failed after others went through.
+    public private(set) var notAdded: [String] = []
     public private(set) var picture: Data?
     public private(set) var left = false
     private let source: any GroupSource
@@ -108,9 +110,12 @@ public final class GroupEditModel {
         guard !people.isEmpty else { return false }
         let (source, id) = (source, chatID)
         do {
-            invited = try await background { try source.groupAddMembers(chatId: id, people: people) }
-            failure = nil
-            return true
+            let added = try await background { try source.groupAddMembers(chatId: id, people: people) }
+            invited = added.invited
+            notAdded = added.left
+            // Some went through and the rest did not: say so, and who is left.
+            failure = added.left.isEmpty ? nil : .notDone
+            return added.left.isEmpty
         } catch let error as FlimCoreBindings.Error {
             if case .NotAllowed = error { failure = .notAllowed } else { failure = .notDone }
             return false

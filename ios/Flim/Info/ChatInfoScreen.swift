@@ -241,7 +241,12 @@ struct AddMembersScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(title: "group.addMembers", close: { dismiss() }, confirm: {
-                Task { if await edit.add(chosen) { await info.load(); dismiss() } }
+                Task {
+                    let done = await edit.add(chosen)
+                    await info.load()
+                    // Those added stay added; the rest can be tried again.
+                    if done { dismiss() } else if !edit.notAdded.isEmpty { chosen = edit.notAdded }
+                }
             }, confirmEnabled: !chosen.isEmpty)
             PeoplePicker(people: people, excluding: Set(info.members.map(\.id)), chosen: chosen) { id in
                 if let index = chosen.firstIndex(of: id) { chosen.remove(at: index) } else { chosen.append(id) }

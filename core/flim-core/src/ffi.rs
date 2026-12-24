@@ -24,7 +24,7 @@ use crate::{
     db::{Db, DbKey},
     deletion,
     doorbell::{self, PushService},
-    group_edit::{self, CreatedGroup, JoinInfo, Joined, NewGroup},
+    group_edit::{self, AddedMembers, CreatedGroup, JoinInfo, Joined, NewGroup},
     group_state::{self, GroupState, Permissions, Who},
     link,
     link_preview::{self, Preview},
@@ -488,8 +488,9 @@ impl Core {
         ))
     }
 
-    /// Adds people. Those whose profile key has not been seen are invited, and are returned.
-    pub fn group_add_members(&self, chat_id: String, people: Vec<String>) -> Result<Vec<String>> {
+    /// Adds people. Those whose profile key has not been seen are invited. If a
+    /// change fails after others went through, the rest are returned as `left`.
+    pub fn group_add_members(&self, chat_id: String, people: Vec<String>) -> Result<AddedMembers> {
         edit!(self, chat_id, |client, chat| group_edit::add_members(
             client, chat, &people
         ))

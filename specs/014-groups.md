@@ -58,3 +58,4 @@ Design: [`014-groups.design.md`](014-groups.design.md)
 - 2026-12-20: core implementing: group state, change lines and the rules; changing groups waits for live tests
 - 2026-12-20: iOS written (part is built), not yet compiled on the Mac
 - 2026-12-20: core and iOS built: making and managing groups, the link, requests, leaving and joining; live checks wait for a second account
+- 2026-12-24: adding several people reports who was added and who is left when a change fails partway

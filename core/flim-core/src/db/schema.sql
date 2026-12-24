@@ -300,14 +300,16 @@ CREATE TABLE profile_keys (
   key BLOB NOT NULL
 ) WITHOUT ROWID;
 
--- An edit or a deletion that arrived before its message (0 edit, 1 delete).
+-- An edit, a deletion or a poll vote that arrived before its message (0 edit,
+-- 1 delete, 2 vote). `voter` is who cast the vote.
 CREATE TABLE waiting_changes (
   chat_id TEXT NOT NULL,
   target_author TEXT NOT NULL,
   target_sent_at INTEGER NOT NULL,
   kind INTEGER NOT NULL,
   payload BLOB NOT NULL,
-  at INTEGER NOT NULL
+  at INTEGER NOT NULL,
+  voter TEXT
 );
 
 -- What the user has begun to write, for each chat, on this device only.
