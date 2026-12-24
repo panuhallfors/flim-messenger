@@ -16,6 +16,8 @@ COPY servers/${SERVICE} servers/${SERVICE}
 COPY core/Cargo.toml core/Cargo.toml
 COPY core/flim-brief core/flim-brief
 COPY servers/flim-postgres servers/flim-postgres
+# The link helper builds Signal's root certificates into the program.
+COPY core/vendor/libsignal-service-rs/certs core/vendor/libsignal-service-rs/certs
 WORKDIR /src/servers/${SERVICE}
 RUN cargo build --release --locked && cp target/release/${SERVICE} /out
 
