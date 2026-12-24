@@ -99,8 +99,9 @@ struct WelcomeScreen: View {
         VStack(alignment: .leading, spacing: 22) {
             Spacer()
             HStack(spacing: 12) {
-                Image(systemName: "bubble.left.fill").font(.system(size: 24)).foregroundStyle(Color(palette.primaryOnFill))
-                    .frame(width: 56, height: 56).background(Color(palette.primaryFill), in: RoundedRectangle(cornerRadius: 18))
+                Image("Logo").clipShape(RoundedRectangle(cornerRadius: 18))
+                    .shadow(color: Color(palette.primaryShadow.color), radius: 6, y: 3)
+                    .accessibilityHidden(true)
                 Text("Flim").font(.system(size: 44, weight: .heavy)).tracking(-1.2)
             }
             Text("link.welcome.heading").font(.system(size: 30, weight: .bold)).tracking(-0.8)
