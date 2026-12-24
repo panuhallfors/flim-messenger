@@ -4597,7 +4597,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puheeseen perustuva viestisovellus, joka toimii Signalin kanssa"
+            "value" : "Ääniviesteille optimoitu Signal-yhteensopiva viestisovellus"
           }
         }
       }
@@ -4613,7 +4613,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flim on riippumaton avoimen lähdekoodin sovellus. Signal Messenger ei ole tehnyt sitä eikä ole sidoksissa siihen."
+            "value" : "Flim on riippumaton avoimen lähdekoodin sovellus. Flim ei ole Signal Messengerin tekemä, eikä Flim ole mitenkään sidoksissa siihen."
           }
         }
       }
@@ -4630,7 +4630,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ääniviestit otsikolla ja tiivistelmällä"
+            "value" : "Saat ääniviesteillesi otsikon ja tiivistelmän"
           }
         }
       }
@@ -4641,13 +4641,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fast navigation from the bottom of the screen"
+            "value" : "Navigate fast with your thumb at the bottom of the screen"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nopea siirtyminen näytön alareunasta"
+            "value" : "Navigoi nopeasti peukalolla näytön alareunassa"
           }
         }
       }
