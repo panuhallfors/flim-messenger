@@ -93,7 +93,8 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - run: docker build -f servers/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:build .
       # Scanned before it can be pushed.
-      - uses: aquasecurity/trivy-action@0.28.0
+      # Pinned to a commit: this action's tags were once moved to malicious code.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}:build
           severity: HIGH,CRITICAL
