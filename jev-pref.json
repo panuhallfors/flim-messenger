@@ -15,7 +15,7 @@
       "scope": "change",
       "gate": false,
       "question": "Does this change add or move a decision or design file to a path outside specs/?",
-      "guidance": "Count only new or moved files whose role is a Flim decision or design. A component's own README or AGENTS.md does not count."
+      "guidance": "Count only new or moved files whose role is a Flim decision or design. A component's own README or AGENTS.md does not count. A source or resource folder that happens to be named Design, Designs or similar, and any file that is not a Markdown decision (specs/NNN-slug.md) or design (NNN-slug.design.md), does not count."
     },
     {
       "id": "flim_authored_copyright",
@@ -24,7 +24,7 @@
       "scope": "hunk",
       "gate": false,
       "question": "Does this change add a new source file written for Flim that lacks \"Copyright <year> Panu Hällfors\" or \"SPDX-License-Identifier: AGPL-3.0-only\"?",
-      "guidance": "Files taken from another project keep their own header and do not count. Generated files, configuration, Markdown, HTML templates and files in formats without comments do not count."
+      "guidance": "Files taken from another project keep their own header and do not count. Generated files, configuration, Markdown, HTML templates and files in formats without comments do not count. Count only files that the diff creates (new file mode). A missing or old header in a file that already existed and is only edited does not count."
     },
     {
       "id": "no_sensitive_logging",
@@ -51,7 +51,7 @@
       "scope": "hunk",
       "gate": false,
       "question": "Does this change show user-facing text in an app that is written directly in code, or add a catalog text in only one of English and Finnish?",
-      "guidance": "Log messages, test data, previews and accessibility identifiers do not count. Text returned from the core to be shown as is counts as true."
+      "guidance": "Log messages, test data, previews and accessibility identifiers do not count. Text returned from the core to be shown as is counts as true. Numeric, unit and format literals such as \"1.5×\", \"mm:ss\", \"%d\", times, symbols and punctuation are not words and do not count; only sentences or words a user reads do."
     },
     {
       "id": "no_duplication",
