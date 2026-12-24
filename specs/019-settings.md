@@ -42,6 +42,8 @@ Design: [`019-settings.design.md`](019-settings.design.md)
 - Built later the same day: the user's own name and picture, fetched from Signal and kept (`own_profile`, `refresh_own_profile`; `d019_*` in `tests/settings.rs`).
 - Waiting for the app: the page, appearance, the share sheet and the text before it. Transcription rows follow decisions 023 and 024. Blocked people: decision 015.
 
+- 2026-12-24: the app had never started the log, so the file was empty. It is started now, and takes only the core's own lines, since the libraries log full account identifiers (`d019_the_log_takes_only_the_cores_own_lines`). Not yet seen on the Mac.
+
 ### ios
 
 - Tests (2026-12-20, pass): `SettingsTests` (switches that follow the account until changed, appearance, the log file).

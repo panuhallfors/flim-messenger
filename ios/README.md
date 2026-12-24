@@ -15,4 +15,6 @@ xcodegen generate
 open Flim.xcodeproj
 ```
 
+After a problem in the simulator, `scripts/get-log.sh` copies the app's log to `build/flim.log`.
+
 The first time, `me.flim`, `me.flim.notifications` and `group.me.flim` are registered in Flim's developer team (decision 005). Use a phone that does not hold a personal Flim.

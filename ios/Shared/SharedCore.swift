@@ -34,7 +34,10 @@ enum SharedCore {
     static func open(creatingKey: Bool) throws -> Core {
         let key = try storedKey() ?? (creatingKey ? makeKey() : nil)
         guard let key else { throw Failure.noKey }
-        return try Core(directory: directory().path(percentEncoded: false), key: key)
+        let path = try directory().path(percentEncoded: false)
+        // The log is for finding faults: without it Flim still works (decision 019).
+        try? startLogging(directory: path)
+        return try Core(directory: path, key: key)
     }
 
     // A fresh dictionary each call. A stored `[CFString: Any]` is not

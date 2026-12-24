@@ -80,3 +80,43 @@ fn d002_no_log_line_names_what_must_not_be_logged() {
         }
     }
 }
+
+#[test]
+fn d019_the_log_takes_only_the_cores_own_lines() {
+    use tracing_subscriber::layer::SubscriberExt;
+
+    let lines = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(Captured(lines.clone()))
+        .finish()
+        .with(log::own_lines());
+    tracing::subscriber::with_default(subscriber, || {
+        tracing::info!(target: "libsignal_service::sender", "a line of a library");
+        tracing::info!(target: "flim_core::link", "a line of the core");
+    });
+    let text = String::from_utf8(lines.lock().unwrap().clone()).unwrap();
+    assert!(text.contains("a line of the core"), "{text}");
+    assert!(!text.contains("a line of a library"), "{text}");
+}
+
+#[derive(Clone)]
+struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl tracing_subscriber::fmt::MakeWriter<'_> for Captured {
+    type Writer = Self;
+
+    fn make_writer(&self) -> Self {
+        self.clone()
+    }
+}

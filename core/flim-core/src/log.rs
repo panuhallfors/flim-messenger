@@ -14,7 +14,8 @@ use std::{
     sync::OnceLock,
 };
 
-use tracing_subscriber::fmt::MakeWriter;
+use tracing::level_filters::LevelFilter;
+use tracing_subscriber::{filter::Targets, fmt::MakeWriter, layer::SubscriberExt};
 
 use crate::Result;
 
@@ -74,6 +75,12 @@ impl<'a> MakeWriter<'a> for Writer {
     }
 }
 
+/// Only the core's own lines go to the file: the libraries log full account
+/// identifiers, which must not be in it (decision 002).
+pub(crate) fn own_lines() -> Targets {
+    Targets::new().with_target("flim_core", LevelFilter::INFO)
+}
+
 static STARTED: OnceLock<()> = OnceLock::new();
 
 /// Starts keeping the log in `directory`. Calling it again does nothing.
@@ -89,8 +96,8 @@ pub fn start(directory: &Path) -> Result<()> {
         })
         .with_ansi(false)
         .with_target(true)
-        .with_max_level(tracing::Level::INFO)
-        .finish();
+        .finish()
+        .with(own_lines());
     // Another subscriber may be set already, such as in a test.
     let _ = tracing::subscriber::set_global_default(subscriber);
     Ok(())
